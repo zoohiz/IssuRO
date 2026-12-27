@@ -179,6 +179,9 @@ try:
     pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
     check('프로필 메뉴: 인증 상태 · 조회 한도 · 로그아웃', '로그인으로 조회' in pg.inner_text('#auth-slot .auth-menu') and '로그아웃' in pg.inner_text('#auth-slot .auth-menu') and '5,000회' in pg.inner_text('#auth-slot .auth-menu'), pg.inner_text('#auth-slot .auth-menu'))
     pg.screenshot(path=OUT + '/2-login-menu-desktop.png'); pg.keyboard.press('Escape')
+    # 초기화 시각이 지나면 다시 불러오지 않아도 가득 찬 한도를 보여 준다
+    keep = pg.evaluate("(()=>{const k=RATE+identity(),v=store.get(k),r=rate;rate=null;store.set(k,JSON.stringify({id:identity(),remaining:12,limit:5000,reset:Date.now()-1000}));renderRate();const t=document.querySelector('#auth-slot .menu-rate').textContent,low=document.querySelector('#auth-slot .menu-rate').classList.contains('low');rate=r;store.set(k,v);renderRate();return [t,low]})()")
+    check('조회 한도: 초기화 시각이 지나면 5,000회로 표시', '5,000 / 5,000회' in keep[0] and '다시 채워졌어요' in keep[0] and not keep[1], keep)
     # 승인 안 된 PR: 없으면 0개, 있으면 개수 · 시간 · GitHub 목록 링크
     check('승인 안 된 PR이 없으면 0개로 표시 (시간은 없음)', '0개' in pg.inner_text('#lay-pr') and pg.locator('#lay-pr .pr-ago').count() == 0, pg.inner_text('#lay-pr'))
     pg.route('**/api/github/open-prs**', lambda r: r.fulfill(status=502, content_type='application/json', body='{}'))

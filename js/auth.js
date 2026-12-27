@@ -100,7 +100,9 @@ function menuTop(name,state,pic){
 // 남은 조회 횟수: 숫자 · 막대 · 다시 채워지는 시각 (내용은 renderRate가 채운다)
 function rateBox(){const b=el('div',undefined,'menu-rate');b.dataset.rate='1';return b}
 function fillRateBox(b,r){
-  b.replaceChildren();const on=r&&!r.stale;
+  // 초기화 시각이 지났으면 한도가 다시 채워진 것이니, 새로 불러오지 않아도 가득 찬 숫자로 보여 준다
+  const full=r&&r.stale&&r.limit;if(full)r={...r,remaining:r.limit};
+  b.replaceChildren();const on=r&&(!r.stale||full);
   const row=el('div',undefined,'mr-row');row.append(el('span','남은 GitHub 조회','mr-label'));
   if(on){const n=el('span',undefined,'mr-num');n.append(el('b',fmt(r.remaining)),(r.limit?' / '+fmt(r.limit):'')+'회');row.append(n)}
   b.append(row);
@@ -108,7 +110,7 @@ function fillRateBox(b,r){
     const bar=el('div',undefined,'mr-bar'),i=el('i');bar.setAttribute('aria-hidden','true');i.style.width=Math.max(0,Math.min(100,r.remaining/r.limit*100))+'%';bar.append(i);b.append(bar);
     b.classList.toggle('low',r.remaining<=Math.max(5,Math.floor(r.limit*0.1)));
   }
-  b.append(el('p',on?(r.reset?timeKo(r.reset)+'에 다시 채워져요':''):'GitHub에서 불러오면 표시돼요','mr-reset'));
+  b.append(el('p',full?'한도가 다시 채워졌어요':on?(r.reset?timeKo(r.reset)+'에 다시 채워져요':''):'GitHub에서 불러오면 표시돼요','mr-reset'));
 }
 function outButton(text,fn){const b=menuButton(text,fn,'menu-item danger');b.prepend(svgIcon(OUT_ICON,'out-ico'));return b}
 // 상단 메뉴: 로그인 버튼 또는 프로필(아이디 · 사진) + 드롭다운
