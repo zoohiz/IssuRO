@@ -276,9 +276,11 @@ try:
 
     # 만료 토큰 자동 갱신 + 두 탭 동시 업데이트
     ctl(accessTtl=60, reset=True)
-    pg.click('#auth-slot .profile'); pg.click('#auth-slot .menu-item.danger'); pg.wait_for_timeout(300)
-    check('로그아웃: 로그인 버튼으로 돌아오고 데이터는 유지', pg.locator('#auth-slot .gh-login').count() == 1 and pg.locator('.line-row').count() >= 2)
+    pg.click('#auth-slot .profile'); pg.click('#auth-slot .menu-item.danger'); pg.wait_for_selector('#gh-login', timeout=8000)
+    left = pg.evaluate("Object.keys(localStorage).filter(k=>k.includes('oauth:alice')&&/^issue-map:(v2|prs|rate|retry)/.test(k))")
+    check('로그아웃: 보던 저장소에 남지 않고 첫 화면으로, 저장한 내용도 지움', pg.url == APP + '/' and not pg.locator('#dash').is_visible() and left == [], (pg.url, left))
     check('로그아웃: 서버에서 토큰 폐기', mstate()['counts']['revoke'] == 1, mstate()['counts'])
+    pg.goto(APP + '/t/r'); loaded(pg)
     pg.click('#auth-slot .gh-login'); pg.wait_for_url(re.compile(r'(\?repo=|/t/r(\?|$))'), timeout=15000); loaded(pg)
     pg2 = watch(ctx.new_page()); pg2.goto(APP + '/?repo=t/r'); settled(pg2); settled(pg)
     # 갱신으로 새로 받는 토큰은 실제처럼 길게(8시간) 두고, 지금 토큰만 만료시킨다
@@ -305,7 +307,7 @@ try:
     pg.evaluate("localStorage.setItem('issue-map:token','pat-ok')")
     pg.click('#auth-slot .gh-login'); pg.wait_for_url(re.compile(r'(\?repo=|/t/r(\?|$))'), timeout=15000); loaded(pg)
     check('토큰이 있어도 방금 로그인하면 GitHub 로그인 사용', pg.inner_text('#auth-slot .profile').startswith('@alice'))
-    pg.click('#auth-slot .profile'); pg.click('#auth-slot .menu-item.danger'); pg.wait_for_timeout(300)
+    pg.click('#auth-slot .profile'); pg.click('#auth-slot .menu-item.danger'); pg.wait_for_selector('#gh-login', timeout=8000); pg.goto(APP + '/t/r'); loaded(pg)
     check('로그아웃 뒤 개인 토큰 자동 적용 안 함', pg.locator('#auth-slot .gh-login').count() == 1 and pg.locator('#rate >> text=저장된 개인 토큰 쓰기').count() == 1, pg.inner_text('#rate'))
     direct['log'].clear(); pg.evaluate('lastFetchAt=0'); press(pg); loaded(pg)
     check('로그아웃 뒤 요청에 토큰 없음', direct['log'] and all(x['auth'] is None for x in direct['log']), direct['log'][:2])
