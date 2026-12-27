@@ -57,6 +57,7 @@ export function createMock({ port = 3200 } = {}) {
       for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs', 'restrictedOrgs', 'installs', 'installsForbidden', 'installFlow']) if (k in c) st[k] = c[k];
       if (c.revokeUser) { for (const t of st.access.values()) if (t.user === c.revokeUser) t.revoked = true; for (const t of st.refresh.values()) if (t.user === c.revokeUser) t.used = true; }
       if (c.expireAccessOf) for (const t of st.access.values()) if (t.user === c.expireAccessOf) t.exp = Date.now() - 1;
+      if (c.rename) users[c.rename.user].login = c.rename.login; // GitHub에서 아이디를 바꾼 상황
       if (c.repo) repos.set(c.repo.name, c.repo);
       if (c.reset) { st.counts = { exchange: 0, refresh: 0, refreshRejected: 0, revoke: 0, api: 0, api304: 0 }; st.apiLog = []; st.authorizeLog = []; }
       return send(res, 200, { ok: true });

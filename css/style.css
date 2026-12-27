@@ -1,8 +1,12 @@
 /* IssuRO 디자인 토큰 */
-/* 넓은 화면(1025px 이상)의 기본 크기 75%. 브라우저 배율을 75%로 줄인 것과 같게,
+/* 넓은 화면(1025px 이상)의 기본 크기: 노선도 75%, 첫 화면 90%. 브라우저 배율을 줄인 것과 같게,
    화면 크기 단위(vh · vw)는 줄어든 만큼 늘려서 쓴다. 새 스타일에서도 var(--vh) · var(--vw)를 쓸 것 */
 :root{--zoom:1;--vh:calc(1vh / var(--zoom));--vw:calc(1vw / var(--zoom));--dvh:calc(1dvh / var(--zoom))}
-@media(min-width:1025px){:root{--zoom:.75;zoom:.75}}
+@media(min-width:1025px){
+  :root{--zoom:.75;zoom:.75}
+  /* 첫 화면(로그인 · 저장소 고르기)은 90% */
+  :root:has(#setup:not([hidden])){--zoom:.9;zoom:.9}
+}
 :root{
   --bg:#F8F7FF;--surface:#fff;--ink:#11111B;--muted:#626275;--rule:#E2DDF8;--edge:#E6E1F8;--soft:#F0EDFB;
   --primary:#5035F5;--primary-hover:#4024DB;--primary-light:#EEE9FF;--grid:#DCD4FF;
@@ -308,13 +312,6 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .profile img{width:26px;height:26px;border-radius:50%;background:var(--soft);flex:none}
 .profile .who-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .profile .caret{font-size:11px;color:var(--muted)}
-.auth-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(300px,calc(calc(100 * var(--vw)) - 32px));background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgba(23,32,43,.12)}
-.menu-head{font-weight:700;font-size:14px}
-.menu-sub{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
-.menu-rate{font-size:12.5px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--soft)}
-.menu-item{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:none;padding:8px;border-radius:8px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
-.menu-item:hover{background:#F4F1FF}
-.menu-item.danger{color:#B3261E}
 .rate{display:flex;flex-direction:column;gap:3px;margin-top:10px;font-size:13.5px}
 .rate:empty{display:none}
 .rate-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
@@ -329,7 +326,6 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .auth-notice.muted{background:#4A525B}
 @media(max-width:760px){
   .profile{max-width:180px}
-  .auth-menu{left:0;right:auto;width:min(300px,calc(calc(100 * var(--vw)) - 32px))}
 }
 
 /* 누가 누구를 기다리나 */
@@ -402,13 +398,6 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .profile:has(img) .who-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .profile:not(:has(img)){border:1.5px solid var(--rule);padding:8px 14px;border-radius:12px;background:#fff}
 .profile .caret{font-size:11px;color:var(--muted)}
-.auth-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(300px,calc(calc(100 * var(--vw)) - 32px));background:var(--surface);border:1px solid var(--edge);border-radius:14px;box-shadow:0 18px 40px -12px rgba(40,24,140,.25);padding:12px}
-.menu-head{font-weight:700;font-size:14px}
-.menu-sub{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
-.menu-rate{font-size:12.5px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--soft)}
-.menu-item{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:none;padding:8px;border-radius:8px;font-size:14px;text-decoration:none;color:var(--ink)}
-.menu-item:hover{background:#F4F1FF}
-.menu-item.danger{color:#B3261E}
 .rate{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:14.5px}
 .rate:empty{display:none}
 .rate-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
@@ -453,7 +442,6 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
   .xrow{grid-template-columns:44px minmax(0,1fr);grid-template-areas:"hub dest" "hub feeds"}
   .hub{grid-area:hub}.dest{grid-area:dest;padding-bottom:0}.feeds{grid-area:feeds;align-items:stretch;padding:8px 0 12px 22px}.nofeed{display:none}
   .profile{max-width:180px}
-  .auth-menu{right:0;left:auto}
 }
 
 /* ================= 홈 ================= */
@@ -916,7 +904,6 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .pf-ini{font-size:14px;font-weight:800;color:var(--primary);letter-spacing:-.02em}
 .profile.is-avatar:hover .pf-av,.profile.is-avatar[aria-expanded="true"] .pf-av{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--primary)}
 .profile.is-avatar:focus-visible{outline:none}.profile.is-avatar:focus-visible .pf-av{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--primary)}
-.menu-user{font-size:16px;font-weight:800;color:var(--ink);margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:760px){.pf-av{width:36px;height:36px}.pf-ini{font-size:12px}}
 /* 좁은 화면: 상단의 「이슈 만드는 법」은 숨긴다 */
 @media(max-width:760px){
@@ -981,3 +968,37 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .crumb-go{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:13px;font-weight:600;color:var(--primary);background:#EEE9FF;border-radius:999px;padding:3px 11px}
 .crumb-go::after{content:"↗";font-size:12px;line-height:1}
 .crumb:hover .crumb-go{background:#E1D8FF}
+
+/* 담당자 고르기 카드: 조금 더 높고 또렷하게 */
+@media(min-width:761px){
+  .tab{gap:10px;padding:6px 18px 6px 8px;font-size:16px;border-radius:14px}
+  .tab .badge{width:32px;height:32px;font-size:12px}
+  .tab small{font-size:14.5px;font-weight:600;color:#55556A}
+  .tab[aria-pressed=true] small{color:#fff}
+}
+
+/* 프로필 메뉴: 누구로 로그인했는지 → 남은 조회 → 로그아웃 */
+.auth-menu{position:absolute;left:auto;right:0;top:calc(100% + 10px);z-index:30;width:min(320px,calc(100 * var(--vw) - 32px));padding:18px;background:#fff;border:1px solid var(--edge);border-radius:18px;box-shadow:0 20px 48px -12px rgba(40,24,140,.28)}
+.menu-top{display:flex;align-items:center;gap:13px}
+.menu-top .pf-av{width:46px;height:46px}
+.menu-id{min-width:0}
+.menu-user{font-size:17px;font-weight:800;line-height:1.35;letter-spacing:-.01em;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-state{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;color:#4A4A5E}
+.menu-state::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#22A565}
+.menu-rate{margin-top:16px;padding:13px 15px;border-radius:13px;background:#F4F1FF}
+.mr-row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px}
+.mr-label{font-size:13.5px;font-weight:600;color:#3A3A4C}
+.mr-num{font-size:14px;font-weight:600;color:#4A4A5E}
+.mr-num b{font-size:20px;font-weight:800;letter-spacing:-.01em;color:var(--primary)}
+.mr-bar{height:7px;margin:7px 0 8px;border-radius:99px;background:#DDD5FF;overflow:hidden}
+.mr-bar i{display:block;height:100%;border-radius:inherit;background:var(--primary)}
+.mr-reset{font-size:13px;color:#4A4A5E}
+.menu-rate.low{background:#FFF4E0}.menu-rate.low .mr-num b{color:#9A5B00}.menu-rate.low .mr-bar{background:#F6DDB0}.menu-rate.low .mr-bar i{background:#D98A00}
+.menu-sub{margin:12px 2px 14px;font-size:13.5px;line-height:1.55;color:#4A4A5E}
+.menu-item{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:1.5px solid var(--rule);border-radius:12px;background:#fff;font-size:15px;font-weight:700;color:var(--ink);text-decoration:none}
+.menu-item:hover{background:#F4F1FF;border-color:#C9BEF7}
+.menu-item.danger{color:#B3261E;background:#FFF5F4;border-color:#F1C4C0}
+.menu-item.danger:hover{background:#FDE7E5;border-color:#DF9A94}
+.out-ico{width:17px;height:17px;flex:none}
+/* 노선도 화면은 75%로 줄어드니 메뉴 글자를 그만큼 키운다 */
+@media(min-width:1025px){#dash .auth-menu{zoom:1.2}}

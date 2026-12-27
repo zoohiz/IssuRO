@@ -39,9 +39,27 @@ async function initAuth(force){
     store.del(NOAUTH);auth.available=true;
     // GitHub App 방식이면 설치 화면 주소를 받는다 (https://github.com/apps/<이름>/installations/select_target 모양만)
     if(d.mode==='app'&&typeof d.install_url==='string'){try{const u=new URL(d.install_url);if(/^https?:$/.test(u.protocol)&&/^\/apps\/[a-z0-9-]+\/installations\/(new|select_target)$/.test(u.pathname)){auth.mode='app';auth.installUrl=u.href}}catch{}}
-    if(d.loggedIn===true&&typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)){auth.loggedIn=true;auth.login=d.login;auth.avatar=safeAvatar(d.avatar_url)}
+    if(d.loggedIn===true&&typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)){auth.loggedIn=true;auth.login=d.login;auth.avatar=safeAvatar(d.avatar_url);auth.stale=d.stale===true;moveAccount(d.renamed_from)}
     else auth.expired=d.expired===true;
   }catch{store.set(NOAUTH,String(Date.now()+5*60e3))}
+}
+
+// GitHub에서 아이디를 바꿨으면 예전 아이디 이름으로 저장한 내용을 지운다 (마지막에 고른 저장소는 옮긴다)
+function moveAccount(from){
+  if(typeof from!=='string'||!from||from.toLowerCase()===auth.login.toLowerCase())return;
+  const old='oauth:'+from.toLowerCase(),now='oauth:'+auth.login.toLowerCase(),last=store.get('issue-map:picked:'+old);
+  if(last){store.set('issue-map:picked:'+now,last);store.del('issue-map:picked:'+old)}
+  dropCaches(old);dropAccountLists();
+}
+// 토큰이 막 갱신된 뒤 아이디 · 사진을 한 번 더 확인하고, 바뀌었으면 화면에도 바로 반영한다
+async function recheckProfile(){
+  try{
+    const d=await withLock(async()=>{const r=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});return r.ok?r.json():null});
+    if(!d||d.loggedIn!==true||!auth.loggedIn||!/^[A-Za-z0-9-]{1,39}$/.test(d.login||''))return;
+    const avatar=safeAvatar(d.avatar_url);if(d.login===auth.login&&avatar===auth.avatar)return;
+    auth.login=d.login;auth.avatar=avatar;moveAccount(d.renamed_from);
+    renderAuth();renderRate();if(!$('dash').hidden&&list.length)render();
+  }catch{}
 }
 
 function closeMenus(){for(const m of document.querySelectorAll('.auth-menu'))m.hidden=true;for(const b of document.querySelectorAll('.profile'))b.setAttribute('aria-expanded','false')}
@@ -69,6 +87,30 @@ function clearToken(){
   renderAuth();renderRate();if($('token-saved'))$('token-saved').hidden=true;
 }
 
+function avatarPic(){
+  const av=el('span',undefined,'pf-av'),ini=()=>{av.replaceChildren(el('span',auth.login.slice(0,2).toUpperCase(),'pf-ini'))};
+  if(auth.avatar){const img=new Image();img.alt='';img.src=auth.avatar+(auth.avatar.includes('?')?'&':'?')+'s=88';img.width=44;img.height=44;img.onerror=ini;av.append(img)}else ini();
+  return av;
+}
+const OUT_ICON='M6.5 2H3.8C2.8 2 2 2.8 2 3.8v8.4c0 1 .8 1.8 1.8 1.8h2.7v-1.5H3.8a.3.3 0 0 1-.3-.3V3.8c0-.2.1-.3.3-.3h2.7V2zm3.9 2.4L9.3 5.5l1.8 1.8H5.8v1.5h5.3L9.3 10.6l1.1 1 3.6-3.6-3.6-3.6z';
+function menuTop(name,state,pic){
+  const top=el('div',undefined,'menu-top'),t=el('div',undefined,'menu-id');
+  t.append(el('p',name,'menu-user'),el('p',state,'menu-state'));if(pic)top.append(pic);top.append(t);return top;
+}
+// 남은 조회 횟수: 숫자 · 막대 · 다시 채워지는 시각 (내용은 renderRate가 채운다)
+function rateBox(){const b=el('div',undefined,'menu-rate');b.dataset.rate='1';return b}
+function fillRateBox(b,r){
+  b.replaceChildren();const on=r&&!r.stale;
+  const row=el('div',undefined,'mr-row');row.append(el('span','남은 GitHub 조회','mr-label'));
+  if(on){const n=el('span',undefined,'mr-num');n.append(el('b',fmt(r.remaining)),(r.limit?' / '+fmt(r.limit):'')+'회');row.append(n)}
+  b.append(row);
+  if(on&&r.limit){
+    const bar=el('div',undefined,'mr-bar'),i=el('i');bar.setAttribute('aria-hidden','true');i.style.width=Math.max(0,Math.min(100,r.remaining/r.limit*100))+'%';bar.append(i);b.append(bar);
+    b.classList.toggle('low',r.remaining<=Math.max(5,Math.floor(r.limit*0.1)));
+  }
+  b.append(el('p',on?(r.reset?timeKo(r.reset)+'에 다시 채워져요':''):'GitHub에서 불러오면 표시돼요','mr-reset'));
+}
+function outButton(text,fn){const b=menuButton(text,fn,'menu-item danger');b.prepend(svgIcon(OUT_ICON,'out-ico'));return b}
 // 상단 메뉴: 로그인 버튼 또는 프로필(아이디 · 사진) + 드롭다운
 function authBox(){
   const mode=authMode(),box=el('div',undefined,'auth-box');
@@ -80,19 +122,16 @@ function authBox(){
   const menu=el('div',undefined,'auth-menu');menu.hidden=true;
   if(mode==='oauth'){
     // 상단에는 프로필 사진만. 사진이 없거나 못 불러오면 아이디 첫 글자 동그라미. 아이디는 메뉴 안에서 보여 준다.
-    const av=el('span',undefined,'pf-av'),ini=()=>{av.replaceChildren(el('span',auth.login.slice(0,2).toUpperCase(),'pf-ini'))};
-    if(auth.avatar){const img=new Image();img.alt='';img.src=auth.avatar+(auth.avatar.includes('?')?'&':'?')+'s=88';img.width=44;img.height=44;img.onerror=ini;av.append(img)}else ini();
-    btn.classList.add('is-avatar');btn.append(av,el('span','@'+auth.login,'who-name'));btn.setAttribute('aria-label','@'+auth.login+' 로그인 메뉴');btn.title='@'+auth.login;
-    menu.append(el('p','@'+auth.login,'menu-user'),el('p','GitHub 로그인으로 조회하고 있어요.','menu-head'),el('p',auth.mode==='app'?'연결한 저장소는 비공개도 읽기 전용으로 볼 수 있어요.':'공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
+    btn.classList.add('is-avatar');btn.append(avatarPic(),el('span','@'+auth.login,'who-name'));btn.setAttribute('aria-label','@'+auth.login+' 로그인 메뉴');btn.title='@'+auth.login;
+    menu.append(menuTop('@'+auth.login,'GitHub 로그인으로 조회 중',avatarPic()),rateBox(),el('p',auth.mode==='app'?'연결한 저장소는 비공개도 읽기 전용으로 볼 수 있어요.':'공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
     if(getToken())menu.append(menuButton('저장된 개인 토큰 쓰기',()=>useMode('token')));
-    menu.append(menuButton('로그아웃',logout,'menu-item danger'));
+    menu.append(outButton('로그아웃',logout));
   }else{
     btn.append(el('span','개인 토큰','who-name'));btn.setAttribute('aria-label','개인 토큰 메뉴');
-    menu.append(el('p','개인 토큰으로 조회하고 있어요.','menu-head'),el('p','토큰 권한이 있으면 비공개 저장소도 볼 수 있어요.','menu-sub'));
+    menu.append(menuTop('개인 토큰','개인 토큰으로 조회 중'),rateBox(),el('p','토큰 권한이 있으면 비공개 저장소도 볼 수 있어요.','menu-sub'));
     if(auth.available)menu.append(auth.loggedIn?menuButton('GitHub 로그인으로 바꾸기',()=>useMode('oauth')):loginLink('GitHub로 로그인','menu-item gh-inline'));
-    menu.append(menuButton('개인 토큰 지우기',clearToken,'menu-item danger'));
+    menu.append(outButton('개인 토큰 지우기',clearToken));
   }
-  const rateP=el('p','','menu-rate');rateP.dataset.rate='1';menu.append(rateP);
   if(!btn.classList.contains('is-avatar'))btn.append(el('span','▾','caret'));
   btn.onclick=e=>{e.stopPropagation();const open=menu.hidden;closeMenus();menu.hidden=!open;btn.setAttribute('aria-expanded',String(open));if(open)renderRate()};
   box.append(btn,menu);return box;
@@ -120,9 +159,7 @@ function renderAuth(){
 // 조회 한도 안내 (마지막으로 받은 GitHub 응답 기준)
 function renderRate(){
   const mode=authMode(),r=currentRate();
-  const parts=[];
-  if(r&&!r.stale)parts.push('남은 GitHub 조회 '+fmt(r.remaining)+(r.limit?' / '+fmt(r.limit):'')+'회'+(r.reset?' · '+timeKo(r.reset)+' 초기화 예정':''));
-  for(const p of document.querySelectorAll('[data-rate]'))p.textContent=parts[0]||'남은 조회 횟수는 GitHub에서 불러오면 표시돼요.';
+  for(const b of document.querySelectorAll('[data-rate]'))fillRateBox(b,r);
   const box=$('rate');if(!box)return;box.replaceChildren();
   const low=r&&!r.stale&&r.limit&&r.remaining<=Math.max(5,Math.floor(r.limit*0.1));
   // 로그인 · 개인 토큰이면 남은 횟수는 프로필 메뉴에 있다. 여기서는 얼마 남지 않았을 때만 알린다

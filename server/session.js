@@ -31,9 +31,10 @@ export async function readTx(request, cfg) {
 }
 
 // ---------- 로그인 세션 ----------
-// { v, at, atExp, rt, rtExp, scope, login, id, avatar, iat }
+// { v, at, atExp, rt, rtExp, scope, login, id, avatar, iat, chk }
 //   at/atExp: Access Token과 만료 시각(ms, 0이면 만료 없음)
 //   rt/rtExp: Refresh Token과 만료 시각(ms)
+//   chk: 아이디 · 사진이 최신인지 GitHub에서 마지막으로 확인한 시각(ms)
 
 export const accessUsable = (s, now = Date.now()) => !s.atExp || now < s.atExp - SKEW_MS;
 export const accessAlive = (s, now = Date.now()) => !s.atExp || now < s.atExp;

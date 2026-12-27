@@ -170,6 +170,12 @@ try:
     pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
     check('프로필 메뉴: 인증 상태 · 조회 한도 · 로그아웃', '로그인으로 조회' in pg.inner_text('#auth-slot .auth-menu') and '로그아웃' in pg.inner_text('#auth-slot .auth-menu') and '5,000회' in pg.inner_text('#auth-slot .auth-menu'), pg.inner_text('#auth-slot .auth-menu'))
     pg.screenshot(path=OUT + '/2-login-menu-desktop.png'); pg.keyboard.press('Escape')
+    # 토큰이 만료된 채로 열어도, 갱신된 뒤 GitHub에서 바꾼 아이디가 화면에 바로 반영된다
+    pg.route('**/api/auth/me', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps({'enabled': True, 'loggedIn': True, 'login': 'alice', 'avatar_url': '', 'mode': 'oauth', 'stale': True}) if not getattr(pg, '_me', 0) else json.dumps({'enabled': True, 'loggedIn': True, 'login': 'alice-new', 'avatar_url': '', 'mode': 'oauth', 'renamed_from': 'alice'})) or setattr(pg, '_me', 1))
+    pg.reload(); loaded(pg); pg.click('#refresh') if pg.locator('#refresh').is_enabled() else None
+    pg.wait_for_function("document.querySelector('#auth-slot .menu-user').textContent==='@alice-new'", timeout=8000)
+    check('아이디를 바꾸면: 토큰 갱신 뒤 새 아이디 표시 · 예전 아이디 저장 내용 삭제', pg.evaluate("Object.keys(localStorage).every(k=>!/oauth:alice(:|$)/.test(k))"), pg.evaluate('Object.keys(localStorage)'))
+    pg.unroute('**/api/auth/me'); pg.reload(); loaded(pg)
 
     # 중복 클릭 · 30초 안 다시 누르기 · ETag 304
     pg.evaluate('lastFetchAt=0'); ctl(reset=True); pg._reqs.clear()

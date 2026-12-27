@@ -66,10 +66,10 @@ export async function hasNoInstallations(cfg, token) {
   } catch { return false; }
 }
 
-export async function fetchUser(cfg, token) {
+export async function fetchUser(cfg, token, timeoutMs = 10000) {
   let r;
   try {
-    r = await fetch(cfg.githubApi + '/user', { headers: apiHeaders(token), signal: AbortSignal.timeout(10000) });
+    r = await fetch(cfg.githubApi + '/user', { headers: apiHeaders(token), signal: AbortSignal.timeout(timeoutMs) });
   } catch { return null; }
   if (!r.ok) return null;
   let u;

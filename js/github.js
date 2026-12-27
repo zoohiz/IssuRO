@@ -41,7 +41,10 @@ const fmt=n=>Number(n).toLocaleString('ko-KR');
 // ---------- 요청 ----------
 // 로그인 사용자는 이 사이트의 서버를 거치고, 나머지는 브라우저가 GitHub에 바로 묻는다.
 // 서버를 거치는 요청은 탭이 여러 개여도 한 번에 하나씩 보낸다 (토큰 갱신이 겹치지 않게).
-function withLock(fn){return navigator.locks&&navigator.locks.request?navigator.locks.request('issue-map-github',fn):fn()}
+function withLock(fn){
+  const run=async()=>{try{return await fn()}finally{if(auth.stale){auth.stale=false;setTimeout(recheckProfile,0)}}};
+  return navigator.locks&&navigator.locks.request?navigator.locks.request('issue-map-github',run):run();
+}
 async function ghGet(kind,page,etag){
   const extra=etag?{'If-None-Match':etag}:{};
   if(authMode()==='oauth'){
