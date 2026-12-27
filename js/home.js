@@ -1,7 +1,7 @@
 // 홈: 저장소 입력 카드 / 로그인 승차권, 마감일, 저장소 목록, 하단 예시 노선도, 예시 보기
 'use strict';
 
-let justLoggedIn=false,picked='',homeRepos=[],homeReposState='idle',homeShownTicket=null;
+let picked='',homeRepos=[],homeReposState='idle',homeShownTicket=null;
 const REPOS='issue-map:repos:',REPOS_TTL=10*60*1000,PICKED='issue-map:picked:',DDSRC='issue-map:ddsrc:',ORGS='issue-map:orgs:',ORGREPOS='issue-map:orgrepos:';
 let ddSrc='mine',ddOrg='',homeOrgs=[],homeOrgsState='idle',homeOrgsPublicOnly=false;
 // GitHub App 방식: 설치(계정 · 조직)마다 허용된 저장소
@@ -17,17 +17,16 @@ function renderHome(){
   const loginOnly=!logged&&auth.available;
   $('setup-form').classList.toggle('login-only',loginOnly);
   $('gh-login').href=loginHref();
-  // 최근 저장소: 비로그인 카드 아래에만 (로그인하면 저장소 목록에서 고른다)
+  // 최근 저장소: 로그인 서버가 없어 주소를 직접 넣는 곳에서만. 로그인을 쓰는 곳에서는 로그인 전에 저장소 이름이 보이지 않게 한다
   const r=recent(),box=$('recent');box.replaceChildren();
-  for(const x of r.slice(0,6)){const b=el('button',x);b.type='button';b.onclick=()=>{if(loginOnly)goRepo(x);else{$('repo-input').value=x;$('repo-input').focus()}};box.append(b)}
-  $('recent-wrap').hidden=logged||!r.length;
+  for(const x of r.slice(0,6)){const b=el('button',x);b.type='button';b.onclick=()=>{$('repo-input').value=x;$('repo-input').focus()};box.append(b)}
+  $('recent-wrap').hidden=logged||loginOnly||!r.length;
   $('token-box').hidden=logged||loginOnly;
   requestAnimationFrame(placeTip);if(document.fonts)document.fonts.ready.then(()=>placeTip());
   if(logged){
     if(homeShownTicket!==auth.login){
       homeShownTicket=auth.login;
       fillTicket();
-      if(justLoggedIn&&!reduceMotion()){justLoggedIn=false;const t=$('ticket');t.classList.remove('issuing');void t.offsetWidth;t.classList.add('issuing');setTimeout(()=>t.classList.remove('issuing'),1100)}
       if(auth.mode==='app')loadInstalls(false);else loadRepos(false);
     }
   }else if(homeShownTicket!==null){

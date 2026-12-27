@@ -540,19 +540,10 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .pass .row2{margin-top:auto;padding-top:20px}
 .pass .go-btn{width:100%}
 .pass .due-add{font-size:21px}
-/* 발급 · 복귀 연출 */
+/* 첫 화면 등장: 떠오르거나 차례로 나오지 않고, 제자리에서 한 번에 은은하게 진해진다 */
 @media (prefers-reduced-motion:no-preference){
-  .h-title,.h-sub,.h-stage{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
-  .h-sub{animation-delay:.08s}.h-stage{animation-duration:.55s;animation-delay:.16s}
-  @keyframes rise{from{opacity:0;transform:translateY(12px)}}
-  .pass.issuing .t-stub{animation:stub .45s cubic-bezier(.3,.8,.2,1) both;transform-origin:left center}
-  .pass.issuing .t-perf{animation:fadein .25s .3s both}
-  .pass.issuing .t-train,.pass.issuing .t-barcode,.pass.issuing .t-brand{animation:rise .35s .35s both}
-  .pass.issuing .t-main>*{animation:rise .35s both}
-  .pass.issuing .t-user{animation-delay:.42s}.pass.issuing .dd{animation-delay:.5s}.pass.issuing .row2{animation-delay:.58s}
-  @keyframes stub{from{transform:scaleX(.2);opacity:.2}}
-  @keyframes fadein{from{opacity:0}}
-  .h-card.back{animation:rise .4s both}
+  .h-title,.h-sub,.h-stage,.h-card.back{animation:settle .35s ease-out both}
+  @keyframes settle{from{opacity:.5}}
 }
 .h-extra{max-width:918px;margin:14px auto 0;display:flex;flex-direction:column;align-items:center;gap:8px}
 .recent{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;font-size:13px;color:#6B6B7E}
