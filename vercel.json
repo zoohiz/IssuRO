@@ -8,6 +8,9 @@
     { "source": "/package.json", "destination": "/", "permanent": false },
     { "source": "/package-lock.json", "destination": "/", "permanent": false }
   ],
+  "rewrites": [
+    { "source": "/((?!(?:api|js|css|server|tests|tools|templates|node_modules)/)[A-Za-z0-9_-]+/[A-Za-z0-9._-]+)", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

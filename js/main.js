@@ -4,7 +4,7 @@
 // ---------- 시작 화면 ----------
 function showSetup(){
   $('setup').hidden=false;$('dash').hidden=true;document.title='IssuRO — GitHub 이슈 노선도';
-  $('repo-input').value=parseRepo(new URLSearchParams(location.search).get('repo')||'')||'';
+  $('repo-input').value=parseRepo(routeQuery().get('repo')||'')||'';
   $('token-saved').hidden=!getToken();
   renderHome();
 }
@@ -17,9 +17,10 @@ $('setup-form').onsubmit=e=>{
   goRepo(r,e.submitter||$('setup-form').querySelector('.go-btn'));
 };
 $('token-clear').onclick=clearToken;
-$('change').onclick=()=>{location.search='?change=1&repo='+encodeURIComponent(repo)};
+$('change').onclick=()=>{location.assign('/?change=1&repo='+repo)};
 $('share').onclick=async()=>{
-  const u=new URL(location.href);u.searchParams.delete('change');
+  // 받는 사람은 마감일을 모르니 복사하는 링크에는 함께 넣는다
+  const u=new URL(repo&&repo!=='example/issuro'?repoUrl(repo,due):location.href,location.href);
   try{await navigator.clipboard.writeText(u.href);$('share').querySelector('.share-t').textContent='링크를 복사했어요'}catch{prompt('이 링크를 복사해서 공유하세요',u.href)}
   setTimeout(()=>$('share').querySelector('.share-t').textContent='링크 복사',2000);
 };
@@ -32,12 +33,16 @@ for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
   try{await navigator.clipboard.writeText(t);b.textContent='복사했어요'}catch{const r=document.createRange();r.selectNodeContents($(b.dataset.copy));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='선택했어요'}
   setTimeout(()=>b.textContent='복사',1800);
 };
-// 마감일 고치기: 주소의 due 값만 바꾸고 다시 불러오지 않는다
+// 주소 정리: 저장소만 짧게. 마감일은 이 브라우저에 기억해 두므로, 기억하지 못했을 때만 주소에 남긴다
+function tidyUrl(){
+  const kept=auth.available&&store.get(DUEKEY+repo.toLowerCase())===due;
+  history.replaceState(null,'',repoUrl(repo,kept?'':due)+location.hash);
+}
+// 마감일 고치기: 다시 불러오지 않고 표시와 주소만 바꾼다
 function setDue(v){
   due=/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
   saveDue();
-  const q=new URLSearchParams(location.search);if(due)q.set('due',due);else q.delete('due');
-  history.replaceState(null,'',location.pathname+'?'+q.toString());updateDeadline();
+  if(repo!=='example/issuro')tidyUrl();updateDeadline();
   $('due-pop').hidden=true;$('due-btn').setAttribute('aria-expanded','false');
 }
 $('due-btn').onclick=e=>{e.stopPropagation();const p=$('due-pop'),open=p.hidden;closeMenus();p.hidden=!open;$('due-btn').setAttribute('aria-expanded',String(open));if(open){$('due-edit').value=due;$('due-edit').focus()}};
@@ -69,7 +74,7 @@ function saveDue(){if(!repo||repo==='example/issuro')return;if(due)store.set(DUE
   }
   const authResult=q.get('auth');
   if(authResult!==null){q.delete('auth');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}
-  repo=parseRepo(q.get('repo')||'');due=/^\d{4}-\d{2}-\d{2}$/.test(q.get('due')||'')?q.get('due'):'';
+  repo=parseRepo(routeQuery().get('repo')||'');due=/^\d{4}-\d{2}-\d{2}$/.test(q.get('due')||'')?q.get('due'):'';
   await initAuth(authResult!==null||justInstalled);
   // 설치하고 돌아왔는데 로그인 전이면 바로 GitHub 로그인으로 이어 준다 (설치만으로는 로그인되지 않는다)
   if(justInstalled&&auth.available&&auth.mode==='app'&&!auth.loggedIn&&!repo){location.replace(loginHref());return}
@@ -83,8 +88,9 @@ function saveDue(){if(!repo||repo==='example/issuro')return;if(due)store.set(DUE
   $('setup').hidden=true;$('dash').hidden=false;
   const name=repo.split('/')[1];document.title=name+' 노선도 | IssuRO';$('title').textContent=name+' 노선도';
   const a=$('repo-link');a.href='https://github.com/'+repo;a.replaceChildren(el('span',repo.replace('/',' / '),'crumb-repo'),el('span','저장소 바로가기','crumb-go'));a.title='GitHub에서 저장소 열기 (새 창)';
-  if(!due){const d=store.get(DUEKEY+repo.toLowerCase())||'';if(/^\d{4}-\d{2}-\d{2}$/.test(d)){due=d;const u=new URLSearchParams(location.search);u.set('due',d);history.replaceState(null,'',location.pathname+'?'+u.toString())}}
+  if(!due){const d=store.get(DUEKEY+repo.toLowerCase())||'';if(/^\d{4}-\d{2}-\d{2}$/.test(d))due=d}
   else saveDue();
+  tidyUrl();
   updateDeadline();renderRate();
   const cached=readCache();
   if(cached){

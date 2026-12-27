@@ -56,6 +56,8 @@ http.createServer(async (req, res) => {
     let file = path.join(ROOT, pathname);
     if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
     if (existsSync(file) && (await stat(file)).isDirectory()) file = path.join(file, 'index.html');
+    // Vercel처럼: 파일이 없으면 rewrites를 본다 (/owner/repo → index.html)
+    if (!existsSync(file)) { const to = (vercel.rewrites || []).find((r) => new RegExp('^' + r.source + '/?$').test(pathname)); if (to) file = path.join(ROOT, to.destination); }
     if (!existsSync(file)) { res.writeHead(404); return res.end('Not Found'); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', ...staticHeaders });
     res.end(await readFile(file));
