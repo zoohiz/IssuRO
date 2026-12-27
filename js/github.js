@@ -73,8 +73,9 @@ async function loadPrs(){
     }
   }catch{}
   if(key!==prKey())return;
-  prInfo=p&&Number.isInteger(p.count)?{count:p.count,newest:p.newest||null}:null;
-  if(prInfo)store.set(key,JSON.stringify(prInfo));else store.del(key);
+  // 확인하지 못했을 때 0개로 보이면 안 되므로 failed로 구분한다 (저장하지 않는다)
+  prInfo=p&&Number.isInteger(p.count)?{count:p.count,newest:p.newest||null}:{failed:true};
+  if(prInfo.failed)store.del(key);else store.set(key,JSON.stringify(prInfo));
   drawPrs();
 }
 const agoKo=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'방금 전':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'};
