@@ -1014,7 +1014,14 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .pr-ago{font-size:13.5px;color:var(--muted)}
 @media(max-width:760px){.lay-hrow{margin:28px 0 10px}.pr-pill{font-size:14px}.pr-ago{font-size:13px}}
 
-/* 프로필 메뉴 오른쪽 위 새로고침 */
-.menu-sync{flex:none;align-self:flex-start;margin:-4px -4px 0 auto;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:#626275}
+/* 프로필 메뉴 오른쪽 위: 닉네임 · 사진만 새로 가져오는 아이콘과 설명 말풍선 */
+.menu-sync-wrap{position:relative;flex:none;align-self:flex-start;margin:-4px -4px 0 auto}
+.menu-sync{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:#626275}
 .menu-sync svg{width:18px;height:18px}
 .menu-sync:hover{background:#F4F1FF;color:var(--primary)}
+.menu-sync.spin svg{animation:spin .9s linear infinite}
+.sync-tip{position:absolute;right:0;top:calc(100% + 7px);z-index:2;width:max-content;max-width:186px;padding:8px 12px;border-radius:10px;background:#24223A;color:#fff;font-size:13px;font-weight:500;line-height:1.45;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s}
+.sync-tip::before{content:"";position:absolute;right:13px;top:-4px;width:9px;height:9px;background:inherit;transform:rotate(45deg)}
+.menu-sync:hover+.sync-tip,.menu-sync:focus-visible+.sync-tip,.sync-tip.show{opacity:1;visibility:visible}
+.menu-auto{margin:10px 2px 0;font-size:13.5px;line-height:1.5;color:#4A4A5E}
+.menu-sub{margin-bottom:4px}.menu-auto+.menu-item{margin-top:14px}
