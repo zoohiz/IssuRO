@@ -15,7 +15,7 @@ if (existsSync(envFile)) {
   }
 }
 const PORT = Number(process.env.PORT || 3000);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
 const vercel = JSON.parse(readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
 const staticHeaders = Object.fromEntries((vercel.headers || []).filter((r) => r.source === '/(.*)').flatMap((r) => r.headers.map((h) => [h.key, h.value])));
 const BLOCKED = /^\/(server|node_modules|tests|tools)(\/|$)|^\/(package(-lock)?\.json|\.env.*)$/;
