@@ -79,8 +79,9 @@ async function logout(){
   auth.loggedIn=false;auth.login='';auth.avatar='';store.set(AUTHPREF,'none');
   if(id.startsWith('oauth:'))dropCaches(id);
   dropAccountLists();
+  // 보던 저장소에 남지 않고 첫 화면으로 간다 (뒤로 가기로도 돌아오지 않게 바꿔치기)
+  if(!$('dash').hidden){location.replace('/');return}
   renderAuth();renderRate();
-  if($('status')&&!$('dash').hidden)setStatus('로그아웃했어요. 지금 보이는 내용은 그대로 두었어요.'+(getToken()?' 저장된 개인 토큰은 쓰지 않아요. 쓰려면 노선도 아래 안내에서 「저장된 개인 토큰 쓰기」를 눌러 주세요.':''));
 }
 function useMode(mode){
   store.set(AUTHPREF,mode);renderAuth();renderRate();
