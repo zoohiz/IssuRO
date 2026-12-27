@@ -269,9 +269,9 @@ function renderPerson(focus){
     const hub=el('div',undefined,'hub');hub.append(station(i,person,p));
     const dest=el('div',undefined,'dest'),card=el('div',undefined,'dcard');
     const top=el('div',undefined,'top'),idt=el('span',undefined,'d-id');idt.append(badge(person,true),el('span',nickOf(person),'c-who'),el('b',code(i)));top.append(idt);
-    // 진행 중이면 연결된 PR 번호도: 누르면 GitHub의 그 PR로 간다
+    // 진행 중이면 연결된 최신 PR 번호도: 누르면 GitHub의 그 PR로 간다
     const st=el('span',undefined,'d-state');
-    if(p==='work')for(const x of openPrs(i)){const pr=el('a',prText(x),'d-pr');if(repo!=='example/issuro'){pr.href='https://github.com/'+repo+'/pull/'+x.pr;pr.target='_blank';pr.rel='noopener';pr.title='GitHub에서 PR 보기 (새 창)'}st.append(pr)}
+    if(p==='work')if(prText(i)){const all=openPrs(i),pr=el('a',prText(i),'d-pr');if(all.length>1)pr.title='열린 PR: '+all.map(x=>'#'+x.pr).join(', ');if(repo!=='example/issuro'){pr.href='https://github.com/'+repo+'/pull/'+all[0].pr;pr.target='_blank';pr.rel='noopener';pr.title=pr.title||'GitHub에서 PR 보기 (새 창)'}st.append(pr)}
     st.append(paint(el('span',states[p],'pill '+p),person));top.append(st);
     card.append(top,el('div',bare(i),'nm'));
     const loop=(cycleOf.get(i.number)||[]).filter(n=>n!==i.number);
