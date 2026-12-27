@@ -164,7 +164,7 @@ function rootBlockers(issues,m){
 function ticket(i,m){
   const box=paint(el('article',undefined,'ticket'),owner(i));
   const b=el('button',undefined,'stop');b.type='button';b.onclick=()=>selectIssue(i.number);
-  const head=el('span',undefined,'head');head.append(badge(owner(i),true),el('strong',code(i)),el('span',states[phase(i,m)],'state'));
+  const head=el('span',undefined,'head');head.append(badge(owner(i),true),el('strong',code(i)),el('span',stateText(i,phase(i,m)),'state'));
   b.append(head,el('span',bare(i)));
   const a=el('a','GitHub에서 열기');a.href=issueUrl(i.number);a.target='_blank';a.rel='noopener';
   box.append(b,a);return box;
@@ -196,7 +196,7 @@ function feedCard(n,m){
     const top=el('span',undefined,'top');top.append(el('b','#'+n),el('em','목록에 없음'));a.append(top,el('span','GitHub에서 확인해 주세요','nm'));return a}
   const ph=phase(d,m),k=group(d).includes(person)?person:owner(d);
   const b=paint(el('button',undefined,'feed '+ph),owner(d));b.type='button';
-  const top=el('span',undefined,'top');top.append(badge(owner(d),true),el('span',nickOf(owner(d)),'c-who'),el('b',code(d)),el('em',ph==='done'?'완료':states[ph]));
+  const top=el('span',undefined,'top');top.append(badge(owner(d),true),el('span',nickOf(owner(d)),'c-who'),el('b',code(d)),el('em',stateText(d,ph)));
   b.append(top,el('span',bare(d),'nm'));
   const more=deps(d).filter(x=>!completed(m.get(x))).length;
   if(d.state==='open'&&more)b.append(el('span','이 이슈도 선행 '+more+'개를 기다려요','deep'));
@@ -268,7 +268,11 @@ function renderPerson(focus){
     for(const n of outer)feeds.append(feedCard(n,m));
     const hub=el('div',undefined,'hub');hub.append(station(i,person,p));
     const dest=el('div',undefined,'dest'),card=el('div',undefined,'dcard');
-    const top=el('div',undefined,'top'),idt=el('span',undefined,'d-id');idt.append(badge(person,true),el('span',nickOf(person),'c-who'),el('b',code(i)));top.append(idt,paint(el('span',states[p],'pill '+p),person));
+    const top=el('div',undefined,'top'),idt=el('span',undefined,'d-id');idt.append(badge(person,true),el('span',nickOf(person),'c-who'),el('b',code(i)));top.append(idt);
+    // 진행 중이면 연결된 PR 번호도: 누르면 GitHub의 그 PR로 간다
+    const st=el('span',undefined,'d-state');
+    if(p==='work')for(const x of openPrs(i)){const pr=el('a',prText(x),'d-pr');if(repo!=='example/issuro'){pr.href='https://github.com/'+repo+'/pull/'+x.pr;pr.target='_blank';pr.rel='noopener';pr.title='GitHub에서 PR 보기 (새 창)'}st.append(pr)}
+    st.append(paint(el('span',states[p],'pill '+p),person));top.append(st);
     card.append(top,el('div',bare(i),'nm'));
     const loop=(cycleOf.get(i.number)||[]).filter(n=>n!==i.number);
     const pend=ds.filter(n=>!completed(m.get(n))),ul=opensAfter(i.number,next,m).filter(d=>!loop.includes(d.number));

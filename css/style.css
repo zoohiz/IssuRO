@@ -1041,3 +1041,10 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
   #person .tabs:not(.is-many){position:sticky;top:calc(var(--nav-h,60px) - 1px);z-index:7;margin:0 0 2px;padding:10px 0;background:var(--bg)}
   #detail{scroll-margin-top:calc(var(--nav-h,60px) + var(--tabs-h,64px))}
 }
+
+/* 진행 중인 이슈에 연결된 PR 번호 */
+.d-state{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 10px;margin-left:auto}.d-state .pill{margin-left:0}
+.d-pr{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;text-decoration:none}
+.d-pr[href]{text-decoration:underline;text-underline-offset:3px}
+.feed .top,.dcard .top,.ticket .stop .head{flex-wrap:wrap;row-gap:0}
+.feed .top em,.ticket .state{white-space:normal;text-align:right}
