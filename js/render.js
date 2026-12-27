@@ -80,6 +80,20 @@ function trackPath(pts){
   }
   const z=pts[pts.length-1];return d+' L'+(z.x+14)+' '+z.y;
 }
+// 이슈가 많아 노선이 칸보다 길면: 지금 진행 중인 역이 보이게 옮겨 두고, 잘린 쪽 끝을 흐리게 하고 옆으로 넘기는 버튼을 둔다
+const trackAt=new Map();  // 사람마다 직접 옮긴 자리. 새로 불러와도 그 자리를 지킨다
+function slideTrack(row,track,pts,long){
+  row.querySelectorAll('.slide').forEach(b=>b.remove());track.classList.toggle('is-long',long);track.onscroll=null;
+  if(!long){track.classList.remove('more-l','more-r');trackAt.delete(row._k);return}
+  const now=pts.find(p=>p.ph==='work')||pts.find(p=>p.ph!=='done')||pts[pts.length-1];
+  const go=dir=>{const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;track.scrollBy({left:dir*track.clientWidth*.7,behavior:calm?'auto':'smooth'})};
+  const btn=(cls,dir,d,label)=>{const b=el('button',undefined,'slide '+cls);b.type='button';b.setAttribute('aria-label',who(row._k)+' 노선 '+label);b.append(svgIcon(d));b.onclick=e=>{e.stopPropagation();go(dir)};row.append(b);return b};
+  const l=btn('slide-l',-1,'M10.4 2.6 5 8l5.4 5.4-1.1 1.1L2.800 8l6.500-6.500z','앞쪽 보기'),r=btn('slide-r',1,'M5.6 2.6 11 8l-5.400 5.400 1.100 1.100L13.200 8 6.700 1.500z','뒤쪽 보기');
+  const edge=()=>{const x=track.scrollLeft,end=track.scrollWidth-track.clientWidth;track.classList.toggle('more-l',x>4);track.classList.toggle('more-r',x<end-4);l.hidden=x<=4;r.hidden=x>=end-4};
+  track.scrollLeft=trackAt.has(row._k)?trackAt.get(row._k):now.x-track.clientWidth/2;
+  const start=track.scrollLeft;edge();
+  track.onscroll=()=>{hideTip();edge();if(Math.abs(track.scrollLeft-start)>1)trackAt.set(row._k,track.scrollLeft)};
+}
 function drawTracks(fromRender){
   const rows=[...document.querySelectorAll('#lines .line-row')];if(!rows.length)return;
   if(!$('lines').clientWidth){trackW=0;return}  // 아직 화면에 안 보이면 보일 때 그린다
@@ -89,8 +103,10 @@ function drawTracks(fromRender){
     const track=row.querySelector('.track'),ord=row._ordered||[];
     if(!ord.length)continue;
     track.querySelector('svg')?.remove();
-    const color=palette[row._k]||palette['?'],PAD=22,MIN=34,H=66,BASE=42;
+    const color=palette[row._k]||palette['?'],PAD=22,H=66,BASE=42;
     const avail=Math.max(120,track.clientWidth);
+    // 한 번에 14개(휴대폰은 7개)까지만 보이게 간격을 두고, 더 많으면 옆으로 넘겨 본다
+    const MIN=(avail-PAD*2)/((innerWidth>760?14:7)-1);
     const W=Math.max(avail,PAD*2+(ord.length-1)*MIN);
     const step=ord.length>1?(W-PAD*2)/(ord.length-1):0;
     const pts=ord.map(([i,ph],n)=>({x:Math.round(ord.length>1?PAD+n*step:W/2),y:BASE+LEVEL[ph],i,ph}));
@@ -127,6 +143,7 @@ function drawTracks(fromRender){
       g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hideTip();selectIssue(i.number)}});
     }
     track.append(svg);
+    slideTrack(row,track,pts,W>avail+1);
   }
   if(fromRender){if(prevPhase.size||!tracksAnimated)prevPhase=newPhase;tracksAnimated=true}
   trackW=$('lines').clientWidth;

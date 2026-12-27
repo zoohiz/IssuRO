@@ -336,6 +336,13 @@ try:
     check('예시 노선도: 병목 역 Hover 툴팁', '기다려요' in pg.inner_text('#map-tip'))
     pg.screenshot(path=OUT + '/3-setup-desktop.png')
     ex = watch(ctx.new_page()); ex.goto(APP + '/?example=1'); ex.wait_for_selector('.line-row')
+    # 이슈가 많은 노선: 진행 중인 역이 가운데, 옆으로 넘기는 버튼, 다시 그려도 보던 자리 유지
+    lg = watch(ctx.new_page()); lg.goto(APP + '/?example=1'); lg.wait_for_selector('.track-svg')
+    lg.evaluate("()=>{const s=list.find(i=>group(i).includes('jiwoo'));for(let j=0;j<26;j++)list.push({...s,number:900+j,title:'추가 '+j,state:j<16?'closed':'open',body:''});render()}")
+    LQ = "()=>{const r=[...document.querySelectorAll('.line-row')].find(r=>r._k==='jiwoo'),t=r.querySelector('.track'),b=t.getBoundingClientRect(),w=t.querySelector('.st.work').getBoundingClientRect(),z=e=>(e.left+e.right)/2;return {off:Math.abs(z(b)-z(w)),x:t.scrollLeft,btn:r.querySelectorAll('.slide:not([hidden])').length,short:document.querySelectorAll('.track.is-long').length}}"
+    a = lg.evaluate(LQ); check('긴 노선은 진행 중인 역을 가운데에', a['off'] < 12 and a['btn'] == 2 and a['short'] == 1, a)
+    lg.click('.slide-r:not([hidden])'); lg.wait_for_timeout(900); b1 = lg.evaluate(LQ)['x']; lg.evaluate('render()'); b2 = lg.evaluate(LQ)['x']
+    check('옆으로 넘긴 자리는 다시 그려도 유지', b1 > a['x'] + 50 and abs(b1 - b2) < 2, [a['x'], b1, b2]); lg.close()
     check('예시 보기: GitHub 조회 없이 예시 노선도', '예시 노선도' in ex.inner_text('#title') and ex.locator('.line-row').count() >= 3 and not any('api.github.com' in u or '/api/github' in u for u in ex._reqs) and ex.locator('.track-svg .st.done').count() and ex.locator('.track-svg .st.work').count() and ex.locator('.track-svg .st.blocked').count())
     ic = [ctx.request.get(u) for u in ex.evaluate("[...document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]')].map(l=>l.href)")]
     check('탭 아이콘: IssuRO 로고 파일 3개가 열린다', len(ic) == 3 and all(r.ok and r.headers['content-type'].startswith('image/') for r in ic), [(r.url, r.status, r.headers.get('content-type')) for r in ic])

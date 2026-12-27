@@ -1130,3 +1130,15 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .tot-item{position:relative;top:-1px}.tot-item dd{position:relative;top:.08em}
 .totals .dday{position:relative;top:.07em}
 @media(max-width:760px){.actions .h-sep{display:none}}
+
+/* 이슈가 많아 칸보다 긴 노선: 잘린 쪽 끝을 흐리게, 옆으로 넘기는 버튼 */
+.track.is-long{--fl:0px;--fr:0px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+.track.is-long::-webkit-scrollbar{display:none}
+.track.more-l{--fl:90px}.track.more-r{--fr:90px}
+.line-row>.track{grid-column:2;grid-row:1}
+.slide{grid-column:2;grid-row:1;z-index:1;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1.5px solid #DAD4F3;border-radius:50%;background:#fff;color:var(--line);box-shadow:0 2px 8px rgba(40,24,140,.1)}
+.slide[hidden]{display:none}.slide svg{width:12px;height:12px;fill:currentColor}
+.slide:hover{border-color:var(--line)}
+.slide-l{justify-self:start}.slide-r{justify-self:end}
+@media(max-width:1100px){.line-row>.track,.slide{grid-column:1/-1;grid-row:2}}
+@media(max-width:760px){.track.more-l{--fl:44px}.track.more-r{--fr:44px}}
