@@ -447,6 +447,14 @@ try:
     for r in hold: r.continue_()
     loaded(fl); fl.wait_for_timeout(200)
     check('다 불러오면 기다리는 화면이 사라지고 노선도가 나온다', fl.locator('.is-first').count() == 0 and fl.locator('#ride').count() == 0 and fl.locator('.lines-card').is_visible() and fl.locator('.line-row').count() >= 2 and fl.get_attribute('#dash main', 'aria-busy') == 'false'); fl.close()
+    # 이슈가 많은 저장소: 첫 묶음은 혼자, 나머지는 세 묶음씩 함께. 요청 수 · 순서 · 토큰 갱신은 그대로
+    ctl(repo={'name': 't/big', 'issues': [issue(n, '이슈 %d' % n, ['alice' if n % 2 else 'bob']) for n in range(650, 0, -1)], 'branches': []}); ctl(expireAccessOf='alice'); c0 = mstate()['counts']
+    fb = watch(ctx.new_page()); fb.add_init_script("{const f=window.fetch;window.flight=[0,0];window.fetch=async(u,o)=>{const big=String(u).includes('/issues?');if(big){flight[0]++;flight[1]=Math.max(flight[1],flight[0])}try{const r=await f(u,o);if(big)await new Promise(k=>setTimeout(k,60));return r}finally{if(big)flight[0]--}}}")
+    fb.goto(APP + '/?repo=t/big'); loaded(fb); c1 = mstate()['counts']; nums = fb.evaluate('list.map(i=>i.number)'); asked = [parse_qs(urlparse(u).query)['page'][0] for u in fb._reqs if '/api/github/issues' in u]
+    check('이슈 650개: 빠짐없이 순서대로, 세 묶음씩 함께 받고 요청은 7번', nums == list(range(650, 0, -1)) and fb.evaluate('flight[1]') == 3 and asked == [str(k) for k in range(1, 8)], (len(nums), fb.evaluate('flight'), asked))
+    check('함께 받아도 토큰 갱신은 한 번', c1['refresh'] - c0['refresh'] == 1 and c1['refreshRejected'] == c0['refreshRejected'], (c0, c1))
+    fb.evaluate('lastFetchAt=0'); fb.evaluate('refresh(true)'); settled(fb); c2 = mstate()['counts']
+    check('이슈 650개를 다시 불러오면 바뀐 게 없어 한도를 쓰지 않는다', c2['api304'] - c1['api304'] >= 7 and fb.evaluate('list.length') == 650, (c1, c2)); fb.close()
     fr = watch(ctx.new_page()); fr.add_init_script("for(const k of Object.keys(localStorage))if(/^issue-map:(v2|prs)/.test(k))localStorage.removeItem(k)"); fr.goto(APP + '/?repo=t/r#ride'); fr.wait_for_selector('#ride'); t0 = time.time()
     fr.wait_for_function("document.querySelectorAll('.ride-steps .done').length===2", timeout=8000); kept = fr.evaluate("!!readCache()"); fr.wait_for_selector('.line-row', timeout=8000); took = time.time() - t0; ready = fr.evaluate("!!prInfo&&Number.isInteger(prInfo.count)")
     check('지하철 화면: 빨리 불러와도 4초쯤 보이고, 그사이 내용 저장 · PR 개수 확인을 끝낸다', 3.5 <= took <= 5 and kept and ready, (took, kept, ready)); fr.close()
