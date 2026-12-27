@@ -1097,3 +1097,36 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .dd-app-foot{margin-top:4px;padding:9px 4px 8px}
 .dd-refresh:disabled{text-decoration:none;color:var(--muted);opacity:1}
 @media(min-width:1025px){.dd-list{max-height:clamp(240px,calc(57 * var(--vh) - 127px),430px)}}
+
+/* 노선도 윗부분: 진행률은 노선처럼(선 · 열차 · 점선), 마감일은 그 끝에 역 표지판처럼 */
+#totals{display:contents}
+.totals:not(:has(#totals>*)){display:none}
+#totals>.tot-item:nth-last-child(2){margin-right:20px}
+.track-bar{position:relative;flex:0 1 285px;min-width:120px;height:30px;border-radius:0;background:none;overflow:visible;--at:calc(15px + (100% - 30px) * var(--p,0))}
+.track-bar::before{content:"";position:absolute;right:0;top:13px;left:var(--at);border-top:4px dotted #C9C5D8;transition:left 1s cubic-bezier(.3,.7,.2,1)}
+.track-bar i{position:absolute;left:0;top:12px;width:var(--at);min-width:0;height:6px;border-radius:3px;transition:width 1s cubic-bezier(.3,.7,.2,1)}
+.bar-train{position:absolute;left:var(--at);top:0;width:30px;height:30px;margin-left:-15px;display:grid;place-items:center;border:2.5px solid var(--primary);border-radius:50%;background:#fff;color:var(--primary);transition:left 1s cubic-bezier(.3,.7,.2,1)}
+.bar-train svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){.track-bar::before,.track-bar i,.bar-train{transition:none}}
+.tot-prog .tot-item{flex:none;white-space:nowrap}
+.totals .due-box{flex:none;margin-left:20px}
+.totals .due-btn:not(.empty){--c:var(--primary);gap:0;padding:0;overflow:hidden;border:1.5px solid var(--c);border-radius:9px;background:#fff;color:var(--c);font-size:17px;line-height:1}
+.totals .due-btn.soon{--c:#C2410C}.totals .due-btn.over{--c:#B3261E}
+.totals .due-btn:not(.empty):hover{background:#F8F6FF}
+.due-k{align-self:stretch;display:flex;align-items:center;padding:9px 10px;background:var(--c);color:#fff;font-size:13px;font-weight:700}
+.totals .dday{padding:8px 6px 8px 11px}
+.totals .due-btn .due-pen{margin-right:10px}
+.totals .due-btn .due-date{display:none}
+.totals .due-pop{left:auto;right:0}
+.proj-side #change:has(.ico){border-radius:999px;padding-left:10px}
+#change .ico{width:25px;height:25px;padding:4px;border-radius:7px;background:#EEE9FF;color:var(--primary)}
+@media(max-width:1100px){
+  #totals>.tot-item:nth-last-child(2){margin-right:0;border-right:0}
+  .tot-prog{flex:0 1 auto;margin-left:auto;gap:16px}.track-bar{flex:0 1 200px}
+}
+@media(max-width:920px){.tot-prog{flex:1 1 calc(100% - 220px);margin-left:0}.track-bar{flex:1 1 200px}}
+@media(max-width:760px){
+  .tot-prog{flex:1 1 100%;margin-left:0}.track-bar{flex:1 1 120px}
+  .totals .due-box{margin-left:0}.totals .due-pop{left:0;right:auto}
+  .proj-side #change:has(.ico){padding:7px;border-radius:50%}
+}

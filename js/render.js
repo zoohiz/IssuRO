@@ -371,8 +371,10 @@ function render(){
     const pr=el('div',undefined,'tot-prog'),bar=el('div',undefined,'track-bar'),bf=el('i');
     const lab=el('div',undefined,'tot-item');lab.append(el('dt','팀 진행률'),el('dd',pct+'%'));
     bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuenow',String(pct));bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-label','팀 진행률');
-    bf.style.width=(tot.dataset.shown?pct:0)+'%';bar.append(bf);pr.append(lab,bar);tot.append(pr);
-    if(!tot.dataset.shown){tot.dataset.shown='1';requestAnimationFrame(()=>requestAnimationFrame(()=>{bf.style.width=pct+'%'}))}
+    // 노선처럼 그린다: 간 만큼은 선, 남은 만큼은 점선, 열차가 지금 위치
+    const trn=el('span',undefined,'bar-train');svgEl('path',{d:'M8.5 3h7A3.5 3.5 0 0 1 19 6.5v7a3.5 3.5 0 0 1-3.5 3.5h-7A3.5 3.5 0 0 1 5 13.5v-7A3.5 3.5 0 0 1 8.5 3zM5 10.5h14M8 21l2-4M16 21l-2-4M9 13.8h.01M15 13.8h.01'},svgEl('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},trn));
+    bar.style.setProperty('--p',tot.dataset.shown?pct/100:0);bar.append(bf,trn);pr.append(lab,bar);tot.append(pr);
+    if(!tot.dataset.shown){tot.dataset.shown='1';requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.setProperty('--p',pct/100)}))}
   }
   $('lede').textContent=!list.length?'아직 불러온 이슈가 없어요.':!open.length?'열린 이슈가 없어요. 이슈 '+list.length+'개가 모두 닫혔어요.':
     '남은 이슈 '+open.length+'개 중 '+startable+'개는 지금 바로 손댈 수 있어요.'+(withDeps?'':' 선행 관계가 적힌 이슈가 없어서, 열린 이슈는 모두 바로 시작할 수 있다고 봤어요.');
@@ -498,7 +500,7 @@ function updateDeadline(){
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const days=Math.round((Date.parse(due)-Date.parse(today))/86400000);
   const md=due.slice(5).replace('-','월 ').replace(/^0/,'').replace(/월 0/,'월 ')+'일 마감';
-  b.append(el('span',days===0?'D-Day':days>0?'D-'+days:'D+'+Math.abs(days),'dday'),el('span',md,'due-date'),svgIcon('M11.3 2.3l2.4 2.4-7.9 7.9-3.1.7.7-3.1zM10 3.6l2.4 2.4','due-pen'));
+  b.append(el('span','마감','due-k'),el('span',days===0?'D-Day':days>0?'D-'+days:'D+'+Math.abs(days),'dday'),el('span',md,'due-date'),svgIcon('M11.3 2.3l2.4 2.4-7.9 7.9-3.1.7.7-3.1zM10 3.6l2.4 2.4','due-pen'));
   if(days<0)b.classList.add('over');else if(days<=3)b.classList.add('soon');
   b.title=md+' · 눌러서 고치기';b.setAttribute('aria-label',md+', 마감일 고치기');
 }

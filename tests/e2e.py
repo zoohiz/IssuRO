@@ -171,6 +171,8 @@ try:
     check('D-Day 유지', 'D-' in pg.text_content('#due-btn') and '12월 31일 마감' in pg.text_content('#due-btn'), pg.text_content('#due-btn'))
     # 마감일 고치기 · 지우기 (다시 불러오지 않고 주소만 바뀜)
     n_api = len(pg._reqs)
+    b = pg.evaluate("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),c=r('#tot-card'),t=r('.track-bar'),n=r('.bar-train'),d=r('#due-btn'),v=+document.querySelector('.track-bar').getAttribute('aria-valuenow')/100;return {inCard:d.right<=c.right&&d.top>=c.top&&d.bottom<=c.bottom,after:d.left>=t.right,train:n.left>=t.left-1&&n.right<=t.right+1,p:+document.querySelector('.track-bar').style.getPropertyValue('--p')===v}})()")
+    check('마감일은 진행률 끝에, 열차는 진행률 자리에', all(b.values()), b)
     pg.click('#due-btn'); check('마감일 팝업 열림', pg.locator('#due-pop').is_visible() and pg.input_value('#due-edit') == '2026-12-31')
     pg.fill('#due-edit', '2027-01-10'); pg.click('#due-save')
     check('마감일 저장: 주소 · 표시 갱신', pg.url == APP + '/t/r' and pg.evaluate("store.get(DUEKEY+'t/r')") == '2027-01-10' and '1월 10일 마감' in pg.text_content('#due-btn') and pg.locator('#due-pop').is_hidden(), pg.url)
