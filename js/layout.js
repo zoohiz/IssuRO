@@ -96,6 +96,12 @@ function setupPin(nav){
 // 저장소를 처음 불러오는 동안: 아직 보여 줄 게 없으니 지하철이 달리는 장면 하나만 크게 보여 준다.
 // 아래 정거장(이슈 → 브랜치 → 노선도)은 실제로 어디까지 불러왔는지를 따라간다
 const RIDE=['이슈','브랜치','노선도'];
+// 너무 빨리 끝나면 장면이 번쩍하고 지나가니 적어도 4초는 보여 준다. 움직임 줄이기를 켠 기기에서는 기다리지 않는다
+const RIDE_MIN=4000;let rideAt=0;
+function rideOut(){
+  const left=matchMedia('(prefers-reduced-motion: reduce)').matches?0:rideAt+RIDE_MIN-performance.now();
+  return new Promise(ok=>{const rideDone=()=>ok();left>0?setTimeout(rideDone,left):ok()});
+}
 function drawFirst(){
   const dash=$('dash'),old=$('ride');dash.classList.toggle('is-first',firstLoad);dash.querySelector('main').setAttribute('aria-busy',String(firstLoad));
   if(!firstLoad){if(old)old.remove();return}
@@ -104,7 +110,7 @@ function drawFirst(){
   const text=el('p','이슈를 불러오는 중이에요','ride-text');text.id='ride-text';text.setAttribute('role','status');
   const ol=el('ol',undefined,'ride-steps');for(const n of RIDE)ol.append(el('li',n));
   box.append(rideScene(),text,el('p',repo+' 노선도를 준비하고 있어요','ride-sub'),ol);
-  $('totals').before(box);rideTo(0);
+  $('totals').before(box);rideAt=performance.now();rideTo(0);
 }
 function rideTo(step,text){
   const box=$('ride');if(!box)return;
