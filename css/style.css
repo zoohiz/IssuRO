@@ -1069,3 +1069,21 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .pr-pill b.is-wait{width:26px;height:12px;overflow:hidden;border-radius:6px;background:#E6E1F8;color:transparent!important;font-size:1px;animation:pr-wait 1.2s ease-in-out infinite alternate}
 @keyframes pr-wait{to{opacity:.45}}
 @media(prefers-reduced-motion:reduce){.pr-pill b.is-wait{animation:none}}
+
+/* 처음 불러오는 동안: 점 세 개가 차례로 진해지고, 빈 노선 위로 열차가 천천히 지나간다 */
+.ld{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:14.5px}
+.ld-dots{display:inline-flex;gap:4px}.ld-dots i{width:5px;height:5px;border-radius:50%;background:var(--primary);opacity:.2;animation:ld-dot 1.2s ease-in-out infinite}
+.ld-dots i:nth-child(2){animation-delay:.2s}.ld-dots i:nth-child(3){animation-delay:.4s}
+@keyframes ld-dot{0%,70%,100%{opacity:.2}35%{opacity:.9}}
+.ld-bar{display:inline-block;width:34px;height:12px;border-radius:6px;background:#E9E5F9}
+.is-first .legend b,.is-first .tap,.is-first .pick-ui{visibility:hidden}
+.is-first .tot-item:last-child{border-right:0}
+.ld-row{display:grid;grid-template-columns:40px 80px minmax(0,1fr) 90px;align-items:center;gap:14px;height:82px;padding:0 14px}
+.ld-row .ld-bar{width:100%}.ld-face{width:40px;height:40px;border-radius:50%;background:#E9E5F9}
+.ld-line{position:relative;display:flex;align-items:center;justify-content:space-between;height:6px;margin:0 40px;border-radius:3px;background:#E9E5F9}
+.ld-stop{width:16px;height:16px;border:3.5px solid #E9E5F9;border-radius:50%;background:#fff}
+.ld-train{position:absolute;bottom:14px;left:0;width:26px;height:22px;margin-left:-13px;animation:ld-ride 4.5s ease-in-out infinite alternate}
+@keyframes ld-ride{from{left:0}to{left:100%}}
+#detail>.ld,#chain-body>.ld{padding:4px 0}
+@media(max-width:760px){.ld-row{grid-template-columns:32px minmax(0,1fr) 44px;height:64px;gap:10px}.ld-row .ld-face{width:32px;height:32px}.ld-row .ld-face+.ld-bar{display:none}.ld-line{margin:0 12px}}
+@media(prefers-reduced-motion:reduce){.ld-dots i,.ld-train{animation:none}.ld-dots i{opacity:.6}}

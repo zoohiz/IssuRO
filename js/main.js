@@ -91,5 +91,9 @@ function saveDue(){if(!repo||repo==='example/issuro')return;if(due)store.set(DUE
     list=assemble(cached.pages,cached.branches||[]);last=cached.last||'';capped=!!cached.capped;render();
     setStatus(last+'에 불러온 내용이에요.');
     if(!(Date.now()-cached.at<30*60000))refresh();else{autoCheck();if(!prInfo)loadPrs()}
-  }else{render();refresh()}
+  }else{
+    firstLoad=true;render();
+    // 불러오지 못했으면 기다리는 화면을 끝내고 안내 문구를 보여 준다
+    await refresh();if(firstLoad){firstLoad=false;render()}
+  }
 })();
