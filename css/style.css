@@ -372,8 +372,6 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .check-head.ok .check-ico{background:#E7F7EE;color:#1E9E5A}
 .check-txt{display:flex;flex-direction:column;min-width:0}.check-txt b{font-size:16px}
 .check-sum{font-size:13.5px;color:var(--muted)}
-.check-more{margin-left:auto;flex:none;font-size:13.5px;font-weight:700;color:var(--primary)}
-.check-head:hover .check-more{text-decoration:underline}
 .check-body{border-top:1.5px solid var(--soft);padding:6px 22px 18px}
 .check-group{padding-top:14px}
 .check-group h3{font-size:15px;font-weight:800}
@@ -735,13 +733,12 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .brief-list li{display:flex;gap:10px;justify-content:space-between;font-size:15px;cursor:default}
 .brief-list li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brief-list li b{flex:none;color:var(--primary)}
-ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{color:var(--primary)}ol.brief-list li:hover span{color:var(--primary)}
+.brief-list li.go{cursor:pointer}
 @media(max-width:900px){.lay-brief{grid-template-columns:minmax(0,1fr)}.lay-tab{padding:10px 12px;font-size:14.5px}}
 
 /* 요약 카드: 담당자 · 먼저 끝낼 사람 */
 .brief-sub{font-size:12.5px;color:var(--muted);margin:-6px 0 10px}
 .rank-list li,.first-list li{display:flex;align-items:center;gap:8px;padding:5px 6px;margin:0 -6px;border-radius:8px}
-.rank-list li:hover,.first-list li:hover{background:#F4F1FF}
 .rank-list .badge,.first-list .badge{width:24px;height:24px;font-size:9.5px}
 .b-who{flex:none;font-size:13.5px;color:var(--muted);max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .b-who.strong{color:var(--ink);font-weight:700;font-size:14.5px}
@@ -1021,8 +1018,19 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .bc-sum{min-width:0}
 .lay-brief:not(.is-open) .bc-sum,.is-open .bc-one{display:none}.is-open .brief-check{align-items:baseline}
 .bc-go{flex:none;margin-left:auto;font-size:13.5px;font-weight:700;color:var(--primary)}
-.brief-check:hover{background:#F4F1FF}
 .brief-toggle{margin-left:auto;border:0;background:none;padding:6px 4px;font-size:14.5px;font-weight:700;color:var(--primary)}
 .brief-toggle::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .brief-toggle[aria-expanded="true"]::after{margin-bottom:-1px;transform:rotate(225deg)}
 @media(max-width:760px){.lay-brief{gap:8px}.brief-card{padding:13px 15px 11px;border-radius:14px}.brief-card h3{font-size:15px;margin-bottom:8px}.brief-sub{font-size:13px;margin-bottom:5px}.lay-hrow .lay-h{flex:1}.brief-toggle{order:1}.lay-pr{order:2;flex-basis:100%}}
+
+/* 스크롤바: 포트폴리오 · TIL과 같게. 기본 스크롤바를 숨기고 스크롤할 때만 보이는 얇은 회색 막대를 그린다 (js/scroll-thumb.js).
+   화면 비율(--zoom)과 상관없이 같은 굵기로 보이게 줄어든 만큼 늘린다. 휴대폰은 기본 그대로 */
+@media(hover:hover) and (pointer:fine){
+  *{scrollbar-width:thin;scrollbar-color:rgba(0,29,58,.2) transparent}
+  .has-thumb{scrollbar-width:none}
+}
+.scroll-rail{--p:calc(1px / var(--zoom));position:fixed;z-index:60;top:calc(3 * var(--p));bottom:calc(3 * var(--p));right:0;width:calc(14 * var(--p));pointer-events:none}
+.scroll-rail i{position:absolute;right:0;width:100%;opacity:0;transition:opacity .35s;pointer-events:auto;touch-action:none}
+.scroll-rail i::after{content:"";position:absolute;top:0;bottom:0;right:calc(4 * var(--p));width:calc(5 * var(--p));border-radius:9px;background:rgba(0,29,58,.28);transition:width .15s,background .15s}
+.scroll-rail.is-on i,.scroll-rail i:hover,.scroll-rail.is-grab i{opacity:1;transition-duration:.12s}
+.scroll-rail i:hover::after,.scroll-rail.is-grab i::after{width:calc(7 * var(--p));background:rgba(0,29,58,.45)}

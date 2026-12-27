@@ -498,7 +498,6 @@ function updateDeadline(){
 }
 
 // ---------- 이슈 정리 체크: 노선도가 정확하려면 확인할 것 ----------
-let checkOpen=false;
 function issueCycles(open){
   // 열린 이슈끼리 선행이 서로 물고 도는 묶음 (Tarjan SCC)
   const byN=new Map(open.map(i=>[i.number,i])),idx=new Map(),low=new Map(),on=new Set(),stack=[],out=[];let k=0;
@@ -524,14 +523,14 @@ function renderCheck(m,open){
   ].filter(g=>g[1].length);
   const total=groups.reduce((n,g)=>n+g[1].length,0);
   box.hidden=!list.length;box.replaceChildren();
-  const head=el('button',undefined,'check-head'+(total?'':' ok'));head.type='button';head.setAttribute('aria-expanded',String(checkOpen&&!!total));
+  const head=el('div',undefined,'check-head'+(total?'':' ok'));
   const ico=el('span',total?'!':'✓','check-ico');
   const txt=el('span',undefined,'check-txt');
   txt.append(el('b',total?'고쳐야 할 이슈 '+total+'개':'이슈가 깔끔하게 적혀 있어요'),el('span',total?groups.map(g=>g[3]+' '+g[1].length).join(' · '):'선행 번호 · 담당자 · 순환 관계에 문제가 없어요.','check-sum'));
-  head.append(ico,txt);if(total)head.append(el('span',checkOpen?'접기':'자세히','check-more'));
+  head.append(ico,txt);
   box.append(head);
   if(!total)return;
-  const body=el('div',undefined,'check-body');body.hidden=!checkOpen;
+  const body=el('div',undefined,'check-body');
   for(const [title,items,help] of groups){
     const g=el('section',undefined,'check-group');g.append(el('h3',title+' '+items.length),el('p',help,'check-help'));
     const ul=el('ul');
@@ -546,7 +545,6 @@ function renderCheck(m,open){
     g.append(ul);body.append(g);
   }
   box.append(body);
-  head.onclick=()=>{checkOpen=!checkOpen;body.hidden=!checkOpen;head.setAttribute('aria-expanded',String(checkOpen));head.querySelector('.check-more').textContent=checkOpen?'접기':'자세히'};
 }
 
 // ---------- 이슈 고르기: 담당자 · 상태로 거르고 눌러서 고른다 ----------

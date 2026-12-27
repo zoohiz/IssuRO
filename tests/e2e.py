@@ -330,6 +330,18 @@ try:
     ex.reload(); ex.wait_for_selector('.line-row')
     check('예시: 이슈 정리 체크 (번호 못 찾음 · 서로 기다림 · 담당자 없음 · 선행 전 진행)', all(t in ex.inner_text('#check') for t in ['번호 오류', '서로 기다림', '담당자 없음', '선행보다 먼저 시작']))
     ex.click('.lay-tab[data-id="check-sec"]'); ex.wait_for_timeout(150); check('고쳐야 할 이슈 탭: 자동으로 펼침 · 이슈 #99 · #18 ↔ #19 표시', '#99' in ex.inner_text('#check') and '#18 ↔ #19' in ex.inner_text('#check'))
+    check('고쳐야 할 이슈 탭: 접기 없이 늘 펼쳐 둔다', '접기' not in ex.inner_text('#check') and ex.locator('#check .check-body').is_visible() and ex.locator('#check button.check-head').count() == 0)
+    bg = lambda q: ex.evaluate("q=>getComputedStyle(document.querySelector(q)).backgroundColor", q)
+    hov = []
+    for q in ['#lay-brief .rank-list li', '#lay-brief .first-list li', '#lay-brief .brief-check']:
+        ex.mouse.move(2, 2); b0 = bg(q); ex.locator(q).first.hover(); hov.append(b0 == bg(q))
+    check('요약 카드: 마우스를 올려도 배경이 바뀌지 않는다', all(hov), hov)
+    op = lambda: ex.evaluate("getComputedStyle(document.querySelector('.scroll-rail i')).opacity")
+    ex.mouse.move(300, 300); ex.evaluate("scrollTo(0,0)"); ex.wait_for_timeout(1500); o0 = op(); ex.mouse.wheel(0, 300); ex.wait_for_timeout(400); o1 = op()
+    r = ex.locator('.scroll-rail i').bounding_box(); y0 = ex.evaluate('scrollY'); ex.mouse.move(r['x'] + r['width'] / 2, r['y'] + r['height'] / 2); ex.mouse.down(); ex.mouse.move(r['x'] + r['width'] / 2, 2000, steps=4); ex.mouse.up()
+    left = ex.evaluate('document.documentElement.scrollHeight-innerHeight-scrollY')
+    check('스크롤 막대: 스크롤할 때만 보이고 끌어서 끝까지 옮길 수 있다', o0 == '0' and o1 == '1' and y0 > 0 and abs(left) < 2, (o0, o1, y0, left))
+    ex.evaluate("scrollTo(0,0)")
     ex.click('.lay-tab[data-id="chain"]'); ex.locator('#pick-ui .pk-chip', has_text='@minsu').click(); ex.wait_for_timeout(100)
     check('이슈 고르기: 담당자 거르기 · 눌러서 고르기', ex.locator('#pick-ui .pk-item').count()>0 and all('MI' in t or 'minsu' in t for t in [ex.locator('#pick-ui .pk-item').nth(k).inner_text() for k in range(ex.locator('#pick-ui .pk-item').count())]) and (ex.locator('#pick-ui .pk-item', has_text='#12').click() or ex.input_value('#pick')=='12'))
     check('가는 길: 쉬운 문구 (한 걸음 문구 없음)', '한 걸음' not in ex.inner_text('#chain'))

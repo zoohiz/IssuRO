@@ -6,7 +6,6 @@ function showTab(id,scroll){
   layoutTab=id;
   for(const [sid] of TABS){const sec=$(sid);if(sec)sec.classList.toggle('lay-off',sid!==id)}
   for(const b of document.querySelectorAll('.lay-tab'))b.setAttribute('aria-selected',String(b.dataset.id===id));
-  if(id==='check-sec'){const h=document.querySelector('#check .check-head');if(h&&h.getAttribute('aria-expanded')!=='true')h.click()}
   if(scroll)$('lay-nav').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
 }
 function drawBrief(){
