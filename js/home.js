@@ -17,7 +17,7 @@ function renderHome(){
   const loginOnly=!logged&&auth.available;
   $('setup-form').classList.toggle('login-only',loginOnly);
   $('gh-login').href=loginHref();
-  // 최근 저장소: 비로그인 카드 아래에만 (로그인하면 목록 안 「최근 선택」에 보여 준다)
+  // 최근 저장소: 비로그인 카드 아래에만 (로그인하면 저장소 목록에서 고른다)
   const r=recent(),box=$('recent');box.replaceChildren();
   for(const x of r.slice(0,6)){const b=el('button',x);b.type='button';b.onclick=()=>{if(loginOnly)goRepo(x);else{$('repo-input').value=x;$('repo-input').focus()}};box.append(b)}
   $('recent-wrap').hidden=logged||!r.length;
@@ -171,6 +171,9 @@ async function loadPublic(){
   }catch(e){if(e.message==='session')throw e}
   homePub=groups;
 }
+// 최근에 고른 저장소는 아래 목록에 이미 있으니 따로 보여 주지 않는다. 주소를 직접 넣어 연, 목록에 없는 저장소만 맨 아래에 남긴다
+const OTHER_TITLE='주소로 연 다른 저장소';
+const otherPicks=known=>[...new Set([store.get(PICKED+identity())||'',...recent()].filter(Boolean))].filter(n=>!known.has(n.toLowerCase())).slice(0,3).map(n=>({full_name:n,description:''}));
 function installButton(text,cls){const a=el('a',undefined,cls);a.href=installHref();a.append(el('span',text));return a}
 function drawInstalls(list,q,match,none){
   const box=$('dd-orgs');box.hidden=true;box.replaceChildren();
@@ -185,8 +188,6 @@ function drawInstalls(list,q,match,none){
     list.append(e);return;
   }
   const known=new Map();for(const x of [...homePub,...homeInstalls])for(const r of x.repos)known.set(r.full_name.toLowerCase(),r);
-  const recentPicks=[...new Set([store.get(PICKED+identity())||'',...recent()].filter(Boolean))].slice(0,3).map(n=>known.get(n.toLowerCase())||{full_name:n,description:''}).filter(match);
-  if(recentPicks.length){list.append(el('p','최근 선택한 저장소','dd-group'));for(const x of recentPicks)list.append(repoButton(x))}
   let shown=0;
   for(const x of homeInstalls){
     const items=x.repos.filter(match);if(q&&!items.length)continue;
@@ -208,7 +209,9 @@ function drawInstalls(list,q,match,none){
       for(const r of g.items){shown++;list.append(repoButton(r))}
     }
   }
-  if(q&&!shown&&!recentPicks.length)list.append(none());
+  const ready=homeInstallsState==='ok'&&homeInstalls.every(x=>x.state!=='loading'),extra=ready?otherPicks(known).filter(match):[];
+  if(extra.length){list.append(el('p',OTHER_TITLE,'dd-group'));for(const x of extra)list.append(repoButton(x))}
+  if(q&&!shown&&!extra.length)list.append(none());
   const foot=el('div',undefined,'dd-app-foot');
   foot.append(installButton('+ 조직 · 저장소 더 가져오기','dd-install'));
   const rf=el('button','목록 새로고침','dd-retry dd-refresh');rf.type='button';rf.onclick=()=>loadInstalls(true);foot.append(rf);
@@ -236,7 +239,9 @@ function setPicked(r){
   if(r){const [o,n]=r.split('/');v.append(el('span',o+' / ','dd-owner'),el('b',n));v.classList.remove('empty');$('ticket-error').textContent=''}
   else{v.textContent='저장소를 선택하세요';v.classList.add('empty')}
 }
-function openDd(){const p=$('dd-pop');if(!p.hidden)return;if(auth.mode!=='app'){const v=(store.get(DDSRC+identity())||'mine').split(':');ddSrc=v[0]==='org'?'org':'mine';if(v[1]&&/^[A-Za-z0-9-]{1,39}$/.test(v[1]))ddOrg=v[1];if(ddSrc==='org')loadOrgs()}p.hidden=false;$('dd').classList.add('open');$('dd-btn').setAttribute('aria-expanded','true');$('dd-q').value='';drawDd();setTimeout(()=>$('dd-q').focus(),0)}
+function openDd(){const p=$('dd-pop');if(!p.hidden)return;if(auth.mode!=='app'){const v=(store.get(DDSRC+identity())||'mine').split(':');ddSrc=v[0]==='org'?'org':'mine';if(v[1]&&/^[A-Za-z0-9-]{1,39}$/.test(v[1]))ddOrg=v[1];if(ddSrc==='org')loadOrgs()}p.hidden=false;$('dd').classList.add('open');$('dd-btn').setAttribute('aria-expanded','true');$('dd-q').value='';drawDd();setTimeout(()=>{$('dd-q').focus();showPicked()},0)}
+// 목록이 길어도 지금 고른 저장소가 바로 보이게 그 자리까지 내려 둔다 (화면은 움직이지 않고 목록만)
+function showPicked(){const l=$('dd-list'),on=l.querySelector('.dd-item.on');if(on)l.scrollTop=on.offsetTop-(on.offsetParent===l?0:l.offsetTop)-(l.clientHeight-on.offsetHeight)/3}
 function closeDd(){const p=$('dd-pop');if(p.hidden)return;p.hidden=true;$('dd').classList.remove('open');$('dd-btn').setAttribute('aria-expanded','false')}
 $('dd-btn').onclick=e=>{e.stopPropagation();$('dd-pop').hidden?openDd():closeDd()};
 $('dd-pop').onclick=e=>e.stopPropagation();
@@ -314,12 +319,12 @@ function drawDd(){
   if(homeReposState!=='ok'&&homeReposState!=='loading'&&homeReposState!=='idle'){
     const m=el('p',homeReposState+' ','dd-msg');const b=el('button','다시 불러오기','dd-retry');b.type='button';b.onclick=()=>loadRepos(true);m.append(b);list.append(m);return;
   }
-  const known=new Map(homeRepos.map(x=>[x.full_name.toLowerCase(),x]));
-  const recentPicks=[...new Set([store.get(PICKED+identity())||'',...recent()].filter(Boolean))].slice(0,3).map(n=>known.get(n.toLowerCase())||{full_name:n,description:'',recent:true}).filter(match);
+  const known=new Map(homeRepos.filter(x=>x.owner_type!=='org'||x.full_name.split('/')[0].toLowerCase()===me).map(x=>[x.full_name.toLowerCase(),x]));
+  const extra=homeReposState==='ok'?otherPicks(known).filter(match):[];
   const mine=homeRepos.filter(x=>x.full_name.split('/')[0].toLowerCase()===me&&match(x));
   const others=homeRepos.filter(x=>x.full_name.split('/')[0].toLowerCase()!==me&&x.owner_type!=='org'&&match(x));
   const group=(title,items)=>{if(!items.length)return;list.append(el('p',title,'dd-group'));for(const x of items)list.append(repoButton(x))};
-  group('최근 선택한 저장소',recentPicks);group('내 저장소',mine);group('협업 저장소',others);
+  group('내 저장소',mine);group('협업 저장소',others);group(OTHER_TITLE,extra);
   if(!list.childNodes.length)list.append(q?none():el('p','볼 수 있는 공개 저장소가 없어요. 조직 저장소에서 고르거나 아래에 주소를 직접 넣어 보세요.','dd-msg'));
   list.append(el('p','공개 저장소만 보여요.','dd-note'));
 }
