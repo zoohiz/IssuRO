@@ -916,11 +916,11 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 /* 담당자: 프로필+이름이 버튼 하나. 올리면 그 줄에 스포트라이트(나머지는 흐리게), 누르면 그 줄이 골라진다 */
 .who{justify-self:start;max-width:calc(100% + 12px);cursor:pointer}
 .who strong{transition:color .15s}.track-svg,.who,.left{transition:opacity .2s}
-.line-row.me{background:#F1EDFF}
+/* 배경색은 고른 줄에만. 내 줄은 노선 색 「나」 표시로 알린다 */
+.line-row .me-tag{background:var(--line);border-color:transparent}
 .line-row.on{box-shadow:inset 4px 0 0 var(--line);background:color-mix(in srgb,var(--line) 6%,transparent)}
-.line-row.me.on{background:#EAE4FF}
 .line-row.hl .who strong{color:var(--line)}
-.line-row.hl:not(.on):not(.me){background:color-mix(in srgb,var(--line) 6%,transparent)}
+.line-row.hl:not(.on){background:color-mix(in srgb,var(--line) 6%,transparent)}
 .lines.focus .line-row:not(.hl) .track-svg{opacity:.32}
 .lines.focus .line-row:not(.hl) .who,.lines.focus .line-row:not(.hl) .left{opacity:.55}
 /* 노선도 제목 옆: 버튼과 마지막으로 불러온 시각을 한곳에 */
