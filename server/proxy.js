@@ -64,6 +64,7 @@ function slimIssues(list) {
 const slimRepos = (list) => list
   .filter((r) => typeof r?.full_name === 'string' && !r.private)
   .map((r) => ({
+    id: Number.isInteger(r.id) ? r.id : 0, // 이름이 바뀌어도 같은 저장소인지 알아보는 데 쓴다
     full_name: r.full_name,
     owner_type: r.owner?.type === 'Organization' ? 'org' : 'user',
     description: typeof r.description === 'string' ? r.description.slice(0, 140) : '',
@@ -95,6 +96,7 @@ const slimInstalls = (data) => (Array.isArray(data?.installations) ? data.instal
 const slimInstallRepos = (data) => (Array.isArray(data?.repositories) ? data.repositories : [])
   .filter((r) => typeof r?.full_name === 'string')
   .map((r) => ({
+    id: Number.isInteger(r.id) ? r.id : 0, // 이름이 바뀌어도 같은 저장소인지 알아보는 데 쓴다
     full_name: r.full_name,
     private: !!r.private,
     description: typeof r.description === 'string' ? r.description.slice(0, 140) : '',
