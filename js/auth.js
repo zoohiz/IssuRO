@@ -79,7 +79,7 @@ async function logout(){
 }
 function useMode(mode){
   store.set(AUTHPREF,mode);renderAuth();renderRate();
-  if(!$('dash').hidden)setStatus((mode==='token'?'개인 토큰으로':mode==='oauth'?'GitHub 로그인으로':'로그인 없이')+' 불러오도록 바꿨어요. 「GitHub에서 업데이트」를 누르면 바뀐 방식으로 불러와요.');
+  if(!$('dash').hidden)setStatus((mode==='token'?'개인 토큰으로':mode==='oauth'?'GitHub 로그인으로':'로그인 없이')+' 불러오도록 바꿨어요. '+refreshName()+'를 누르면 바뀐 방식으로 불러와요.');
 }
 function clearToken(){
   store.del(TOKEN);session.del(TOKEN);dropCaches('token');
@@ -139,7 +139,11 @@ function authBox(){
   box.append(btn,menu);return box;
 }
 
+// 자동으로 확인하는 동안(로그인 · 개인 토큰)에는 새로고침을 작은 아이콘으로, 로그인하지 않으면 글자 버튼으로 보여 준다
+const refreshName=()=>authMode()==='none'?'「GitHub에서 업데이트」':'새로고침(↻)';
+function renderRefresh(){const b=$('refresh');if(!b)return;const icon=authMode()!=='none';b.classList.toggle('is-icon',icon);b.classList.toggle('solid',!icon);b.setAttribute('aria-label',icon?'GitHub에서 새로 불러오기':'GitHub에서 업데이트')}
 function renderAuth(){
+  renderRefresh();
   for(const id of ['auth-slot','landing-auth']){const slot=$(id);if(slot){slot.replaceChildren();const b=authBox();if(b)slot.append(b)}}
   // 시작 화면
   const s=$('setup-auth');if(s){
