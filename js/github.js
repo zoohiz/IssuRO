@@ -61,21 +61,33 @@ async function ghGet(kind,page,etag){
 // ---------- 승인 안 된 PR ----------
 // 열려 있고 초안이 아니며 승인이 없는 PR의 개수와 가장 최근에 올라온 시각. 검색 한도는 일반 조회 한도와 따로라 남은 횟수에는 넣지 않는다.
 const prQuery=()=>'is:pr is:open draft:false -review:approved';
+// 승인을 받은, 내가 올린 PR (이제 머지하면 되는 것). 로그인하지 않으면 누가 나인지 알 수 없어 세지 않는다
+const myPrQuery=()=>'is:pr is:open draft:false review:approved author:@me';
 const prKey=()=>PRCOUNT+identity()+':'+repo.toLowerCase();
 let prInfo;
 function readPrs(){try{const p=JSON.parse(store.get(prKey())||'null');return p&&Number.isInteger(p.count)?p:null}catch{return null}}
+// 개인 토큰: 두 숫자를 한 번에 묻는다 (로그인했을 때는 서버가 같은 일을 한다)
+async function bothPrs(){
+  const s=x=>'repo:'+repo+' '+x,query='query($wait:String!,$mine:String!){wait:search(query:$wait,type:ISSUE,first:1){issueCount nodes{... on PullRequest{createdAt}}} mine:search(query:$mine,type:ISSUE,first:1){issueCount}}';
+  try{
+    const r=await fetch('https://api.github.com/graphql',{method:'POST',headers:headers(),cache:'no-store',body:JSON.stringify({query,variables:{wait:s(prQuery()+' sort:created-desc'),mine:s(myPrQuery())}})});
+    const d=r.ok?(await r.json()).data:null,w=d&&d.wait,m=d&&d.mine;
+    return w&&m&&Number.isInteger(w.issueCount)&&Number.isInteger(m.issueCount)?{count:w.issueCount,newest:w.nodes&&w.nodes[0]?w.nodes[0].createdAt:null,mine:m.issueCount}:null;
+  }catch{return null}
+}
 async function loadPrs(){
   const key=prKey();let p=null;
   try{
     if(authMode()==='oauth'){const r=await ghGet('open-prs',1);if(r.ok)p=await r.json()}
-    else{
+    else if(authMode()==='token')p=await bothPrs();
+    if(!p&&authMode()!=='oauth'){
       const r=await fetch('https://api.github.com/search/issues?q='+encodeURIComponent('repo:'+repo+' '+prQuery())+'&sort=created&order=desc&per_page=1',{headers:headers(),cache:'no-store'});
       if(r.ok){const d=await r.json();p={count:d.total_count,newest:d.items&&d.items[0]?d.items[0].created_at:null}}
     }
   }catch{}
   if(key!==prKey())return;
   // 확인하지 못했을 때 0개로 보이면 안 되므로 failed로 구분한다 (저장하지 않는다)
-  prInfo=p&&Number.isInteger(p.count)?{count:p.count,newest:p.newest||null}:{failed:true};
+  prInfo=p&&Number.isInteger(p.count)?{count:p.count,newest:p.newest||null,mine:Number.isInteger(p.mine)?p.mine:null}:{failed:true};
   if(prInfo.failed)store.del(key);else store.set(key,JSON.stringify(prInfo));
   drawPrs();
 }
@@ -210,7 +222,8 @@ async function autoCheck(){
   checking=true;checkedAt=Date.now();let changed=false;
   try{
     // 승인한 직후에는 GitHub 검색에 늦게 반영될 수 있어, 새로 불러온 다음 확인 때 PR 개수를 한 번 더 본다
-    if(prAgain){prAgain=false;loadPrs()}
+    // 예전에 저장한 값에는 승인된 내 PR이 없으니 한 번 더 본다
+    if(prAgain||prInfo&&!prInfo.failed&&prInfo.mine===undefined){prAgain=false;loadPrs()}
     const asks=[['latest',1,c.probe],...(c.branches||[]).map((b,n)=>['branches',n+1,b.etag])];
     for(const [kind,page,etag] of asks){
       const r=await ghGet(kind,page,etag);noteRate(r.headers);

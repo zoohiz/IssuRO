@@ -10,6 +10,15 @@ import { refreshTokens, tokenFields, apiHeaders } from './github.js';
 
 const hasOrgScope = (s) => typeof s?.scope === 'string' && s.scope.split(/[\s,]+/).includes('read:org');
 
+// 승인 안 된 PR(누가 올렸든)과 승인된 내 PR을 GitHub에 한 번만 묻는다. 비용은 1점이고, 일반 조회 한도와 따로 센다
+const PRS_QUERY = `query($wait:String!,$mine:String!){
+  wait:search(query:$wait,type:ISSUE,first:1){issueCount nodes{... on PullRequest{createdAt}}}
+  mine:search(query:$mine,type:ISSUE,first:1){issueCount}
+}`;
+const prsBody = (q) => JSON.stringify({ query: PRS_QUERY, variables: {
+  wait: `repo:${q.owner}/${q.repo} is:pr is:open draft:false -review:approved sort:created-desc`,
+  mine: `repo:${q.owner}/${q.repo} is:pr is:open draft:false review:approved author:@me`,
+} });
 const KINDS = {
   issues: { maxPage: 20, query: (p) => `state=all&per_page=100&page=${p}` },
   // 1분마다 바뀐 게 있는지만 묻는다. 바뀐 게 없으면 304라 조회 한도를 쓰지 않는다
@@ -67,7 +76,14 @@ const slimRepos = (list) => list
 const slimOpenPrs = (data) => ({
   count: Number.isInteger(data?.total_count) ? data.total_count : 0,
   newest: typeof data?.items?.[0]?.created_at === 'string' ? data.items[0].created_at : null,
+  mine: null, // 이 방법으로는 승인된 내 PR을 알 수 없다
 });
+// 한 번에 물은 결과. 두 숫자를 모두 받았을 때만 쓴다
+function slimBothPrs(d) {
+  const w = d?.data?.wait, m = d?.data?.mine;
+  if (!Number.isInteger(w?.issueCount) || !Number.isInteger(m?.issueCount)) return null;
+  return { count: w.issueCount, newest: typeof w.nodes?.[0]?.createdAt === 'string' ? w.nodes[0].createdAt : null, mine: m.issueCount };
+}
 const slimOrgs = (list) => list
   .filter((o) => typeof o?.login === 'string')
   .map((o) => ({ login: o.login, avatar_url: typeof o.avatar_url === 'string' ? o.avatar_url : '' }));
@@ -88,9 +104,10 @@ const slimInstallRepos = (data) => (Array.isArray(data?.repositories) ? data.rep
   }));
 const slimBranches = (list) => list.map((b) => ({ name: b?.name })).filter((b) => typeof b.name === 'string');
 
-async function callGitHub(cfg, url, token, etag) {
+async function callGitHub(cfg, url, token, etag, body) {
   try {
     return await fetch(url, {
+      ...(body ? { method: 'POST', body } : {}),
       headers: apiHeaders(token, etag ? { 'If-None-Match': etag } : {}),
       signal: AbortSignal.timeout(15000),
     });
@@ -168,13 +185,21 @@ export async function handleRepoList(request, kind) {
   const etag = validEtag(inm) ? inm : null;
 
   // 조직 목록은 ETag를 쓰지 않는다 (두 곳의 결과를 합치므로)
-  let gh = await callGitHub(cfg, target, s.at, kind === 'orgs' ? null : etag);
+  const both = kind === 'openprs' ? prsBody(q) : null;
+  const ask = () => (both ? callGitHub(cfg, `${cfg.githubApi}/graphql`, s.at, null, both) : callGitHub(cfg, target, s.at, kind === 'orgs' ? null : etag));
+  let gh = await ask();
   if (gh && gh.status === 401 && !refreshed) {
     const r = await refresh();
-    if (r === 'ok') gh = await callGitHub(cfg, target, s.at, etag);
+    if (r === 'ok') gh = await ask();
     else if (r === 'network') return refreshUnavailable();
     else if (r === 'rejected') return isRetry ? expired(cfg) : retryWithNewCookie();
     else return expired(cfg);
+  }
+  if (both && gh && gh.status !== 401) {
+    const got = gh.status === 200 ? slimBothPrs(await gh.json().catch(() => null)) : null;
+    if (got) return json(got, 200, { Vary: 'Cookie', 'Set-Cookie': cookies });
+    // 한 번에 묻지 못했을 때만 예전 방법으로 승인 안 된 PR 개수라도 가져온다
+    gh = await callGitHub(cfg, target, s.at, null);
   }
   if (!gh) return json({ code: 'upstream_unreachable', message: 'GitHub에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.' }, 502, { 'Set-Cookie': cookies, Vary: 'Cookie' });
 
