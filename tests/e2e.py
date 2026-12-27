@@ -203,14 +203,14 @@ try:
     keep = pg.evaluate("(()=>{const k=RATE+identity(),v=store.get(k),r=rate;rate=null;store.set(k,JSON.stringify({id:identity(),remaining:12,limit:5000,reset:Date.now()-1000}));renderRate();const t=document.querySelector('#auth-slot .menu-rate').textContent,low=document.querySelector('#auth-slot .menu-rate').classList.contains('low');rate=r;store.set(k,v);renderRate();return [t,low]})()")
     check('조회 한도: 초기화 시각이 지나면 5,000회로 표시', '5,000 / 5,000회' in keep[0] and '다시 채워졌어요' in keep[0] and not keep[1], keep)
     # 승인 안 된 PR: 없으면 0개, 있으면 개수 · 시간 · GitHub 목록 링크
-    check('승인 안 된 PR이 없으면 0개로 표시 (시간은 없음)', '0개' in pg.inner_text('#lay-pr .pr-pill:not(.is-ok)') and pg.locator('#lay-pr .pr-ago').count() == 0, pg.inner_text('#lay-pr'))
+    check('승인 안 된 PR이 없으면 0개로 표시 (시간은 없음)', '0개' in pg.inner_text('#lay-pr .pr-pill:not(.is-ok)') and not pg.locator('#lay-pr .pr-ago').is_visible(), pg.inner_text('#lay-pr'))
     check('승인된 내 PR이 없으면 0개로 표시', '승인된 내 PR' in pg.inner_text('#lay-pr .is-ok') and '0개' in pg.inner_text('#lay-pr .is-ok') and pg.locator('#lay-pr .pr-sep').count() == 1, pg.inner_text('#lay-pr'))
     pg.route('**/api/github/open-prs**', lambda r: r.fulfill(status=502, content_type='application/json', body='{}'))
     pg.evaluate('lastFetchAt=0'); press(pg)
     try: pg.wait_for_function("document.getElementById('lay-pr').textContent.includes('확인 못 함')", timeout=8000)
     except Exception: pass
     check('PR을 확인하지 못하면 0개가 아니라 「확인 못 함」', '확인 못 함' in pg.inner_text('#lay-pr') and '0개' not in pg.inner_text('#lay-pr'), pg.inner_text('#lay-pr'))
-    pg.unroute('**/api/github/open-prs**')
+    settled(pg); pg.unroute('**/api/github/open-prs**')
     ago = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - 12 * 60 - 5))
     ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': '2026-12-01T00:00:00Z'}, {'created_at': ago}], 'approved': {'alice': 1}})
     pg.evaluate('lastFetchAt=0'); press(pg); pg.wait_for_selector('#lay-pr .pr-ago', timeout=8000)
@@ -222,6 +222,16 @@ try:
     check('PR 버튼 말풍선: 마우스를 올린 버튼만 · 언제 줄어드는지 설명', (t0, t1, t2) == ('hidden', 'visible', 'hidden') and '머지하거나 닫으면 줄어들어요' in pg.text_content('#pr-tip-mine') and '내가 올린 PR도' in pg.text_content('#pr-tip-wait'), (t0, t1, t2))
     check('승인 안 된 PR: 개수 · 시간은 버튼 밖 · GitHub 목록 링크', '2개' in pg.inner_text('.pr-pill:not(.is-ok)') and '전' not in pg.inner_text('.pr-pill:not(.is-ok)') and pg.inner_text('.pr-ago') == '가장 최근 12분 전' and href == 'is:pr is:open draft:false -review:approved', (pg.inner_text('#lay-pr'), href))
     check('승인 안 된 PR 조회가 남은 조회 횟수를 바꾸지 않음', pg.evaluate('currentRate().limit') == 5000)
+    # 칸은 그대로 두고 숫자만 바꾼다. 저장된 노선도가 보이면 PR 개수를 이슈보다 먼저 묻는다
+    settled(pg); pg.evaluate("window.keepPr=[...document.querySelectorAll('#lay-pr .pr-pill')]")
+    ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': ago}], 'approved': {'alice': 3}})
+    pg._reqs.clear(); pg.evaluate('lastFetchAt=0'); press(pg); pg.wait_for_function("document.querySelector('#lay-pr .is-ok b').textContent==='3개'", timeout=8000); settled(pg)
+    order = [k for u in pg._reqs for k in ['open-prs', '/issues'] if k in u]
+    same = pg.evaluate("[...document.querySelectorAll('#lay-pr .pr-pill')].every((e,i)=>e===keepPr[i])")
+    check('PR 개수: 칸은 그대로 두고 숫자만 바뀌고, 이슈보다 먼저 확인한다', same and pg.inner_text('#lay-pr .pr-pill:not(.is-ok) b') == '1개' and order[:1] == ['open-prs'] and order.count('open-prs') == 1, (same, order))
+    first = pg.evaluate("(()=>{const old=prInfo;prInfo=null;drawPrs();const b=[...document.querySelectorAll('#lay-pr .pr-pill b')],r=[b.length,b.every(x=>x.classList.contains('is-wait')&&x.textContent==='확인 중'),[...document.querySelectorAll('#lay-pr .pr-pill')].map(x=>x.offsetWidth)];prInfo={count:0,newest:null,mine:0};drawPrs();r.push([...document.querySelectorAll('#lay-pr .pr-pill')].map(x=>x.offsetWidth));prInfo=old;drawPrs();return r})()")
+    check('PR 개수를 아직 몰라도 칸은 미리 있고, 숫자가 나와도 칸 너비가 그대로다', first[0] == 2 and first[1] and first[2] == first[3], first)
+    ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': '2026-12-01T00:00:00Z'}, {'created_at': ago}], 'approved': {'alice': 1}})
     pg.reload(); loaded(pg)
     check('새로고침해도 저장된 PR 개수를 바로 표시', pg.locator('#lay-pr .pr-pill').count() == 2)
     pg.locator('.lay-hrow').scroll_into_view_if_needed(); pg.screenshot(path=OUT + '/6-open-prs.png'); pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(200); pg.screenshot(path=OUT + '/7-refresh-icon.png')

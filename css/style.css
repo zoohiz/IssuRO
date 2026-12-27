@@ -1063,3 +1063,9 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .pr-pill:focus-visible+.pr-tip{opacity:1;visibility:visible}
 @media(hover:hover){.pr-pill:hover+.pr-tip{opacity:1;visibility:visible;transition-delay:.15s}}
 @media(max-width:760px){.pr-tip{display:none}}
+
+/* PR 숫자를 아직 모를 때: 칸은 그대로 두고 숫자 자리만 회색 막대로 (글자는 화면 낭독기용) */
+.pr-pill b{min-width:26px;text-align:center}
+.pr-pill b.is-wait{width:26px;height:12px;overflow:hidden;border-radius:6px;background:#E6E1F8;color:transparent!important;font-size:1px;animation:pr-wait 1.2s ease-in-out infinite alternate}
+@keyframes pr-wait{to{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.pr-pill b.is-wait{animation:none}}

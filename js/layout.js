@@ -48,28 +48,40 @@ function drawBrief(){
   card('고쳐야 할 이슈','선행 번호가 틀렸거나 담당자가 없으면 노선도가 잘못 그려져요',chk);
   const more=$('brief-more');if(more)more.hidden=lastRanking.length<2&&rows.length<2;
 }
-// 「지금 확인할 것」 옆: 승인 안 된 PR 개수. 누르면 GitHub의 그 목록으로 간다. 없으면 0개, 확인하지 못했으면 그렇다고 보여 준다
-function drawPrs(){
-  const box=$('lay-pr');if(!box)return;box.replaceChildren();
-  if(prInfo===undefined)prInfo=readPrs();
-  if(!prInfo)return;  // 아직 한 번도 확인하지 않음 (예시 노선도 포함)
-  const pill=(cls,mark,name,count,query,tip)=>{
-    const a=el('a',undefined,'pr-pill'+cls+(count?'':' is-zero'));a.href='https://github.com/'+repo+'/pulls?q='+encodeURIComponent(query);a.target='_blank';a.rel='noopener';
+// 「지금 확인할 것」 옆: 승인 안 된 PR · 승인된 내 PR. 칸은 처음부터 그려 두고, 값이 오면 숫자 · 상태 점 · 시각만 바꾼다
+let prFor='';
+function buildPrs(box){
+  const pill=(id,mark,name,query,tip)=>{
+    const a=el('a',undefined,'pr-pill'+(mark?' is-ok':''));a.href='https://github.com/'+repo+'/pulls?q='+encodeURIComponent(query);a.target='_blank';a.rel='noopener';
     const dot=el('i',mark),go=el('span','›','pr-go');dot.setAttribute('aria-hidden','true');go.setAttribute('aria-hidden','true');
-    a.append(dot,el('span',name),el('b',prInfo.failed?'확인 못 함':count+'개'),go);
+    a.append(dot,el('span',name),el('b'),go);
     // 브라우저 기본 말풍선(title) 대신 노선도 말풍선과 같은 모양으로. 마우스를 올리거나 키보드로 고르면 보인다(CSS)
-    const wrap=el('span',undefined,'pr-wrap'),t=el('span',undefined,'pr-tip');t.id=cls?'pr-tip-mine':'pr-tip-wait';t.setAttribute('role','tooltip');a.setAttribute('aria-describedby',t.id);
+    const wrap=el('span',undefined,'pr-wrap'),t=el('span',undefined,'pr-tip');t.id='pr-tip-'+id;t.setAttribute('role','tooltip');a.setAttribute('aria-describedby',t.id);
     t.append(el('b',tip[0]),...tip.slice(1).map(x=>el('span',x)));wrap.append(a,t);box.append(wrap);
   };
-  pill('','','승인 안 된 PR',prInfo.count,prQuery(),['아직 승인이 없는 PR이에요','내가 올린 PR도 함께 세요.','누르면 GitHub에서 볼 수 있어요.']);
-  const t=Date.parse(prInfo.newest||'');if(t)box.append(el('span','가장 최근 '+agoKo(t),'pr-ago'));
-  if(!Number.isInteger(prInfo.mine))return;  // 로그인하지 않았거나 확인하지 못함
+  box.replaceChildren();
+  pill('wait','','승인 안 된 PR',prQuery(),['아직 승인이 없는 PR이에요','내가 올린 PR도 함께 세요.','누르면 GitHub에서 볼 수 있어요.']);
+  box.append(el('span',undefined,'pr-ago'));
+  if(authMode()==='none')return;  // 로그인하지 않으면 누가 나인지 알 수 없다
   const sep=el('span',undefined,'pr-sep');sep.setAttribute('aria-hidden','true');box.append(sep);
-  pill(' is-ok','✓','승인된 내 PR',prInfo.mine,myPrQuery(),['이제 머지하면 되는 내 PR이에요','머지하거나 닫으면 줄어들어요.','누르면 GitHub에서 볼 수 있어요.']);
+  pill('mine','✓','승인된 내 PR',myPrQuery(),['이제 머지하면 되는 내 PR이에요','머지하거나 닫으면 줄어들어요.','누르면 GitHub에서 볼 수 있어요.']);
+}
+function drawPrs(){
+  const box=$('lay-pr');if(!box||!repo||repo==='example/issuro')return;  // 예시 노선도에는 없다
+  if(prInfo===undefined)prInfo=readPrs();
+  const now=identity()+' '+repo;if(prFor!==now){prFor=now;buildPrs(box)}
+  const put=(a,n)=>{
+    if(!a)return;const b=a.querySelector('b'),wait=!prInfo,text=wait?'확인 중':Number.isInteger(n)?n+'개':'확인 못 함';
+    if(b.textContent!==text)b.textContent=text;
+    b.classList.toggle('is-wait',wait);a.classList.toggle('is-zero',!n);
+  };
+  put(box.querySelector('.pr-pill:not(.is-ok)'),prInfo&&prInfo.count);
+  put(box.querySelector('.pr-pill.is-ok'),prInfo&&prInfo.mine);
+  drawPrsAgo();
 }
 setInterval(()=>{if(!document.hidden&&prInfo)drawPrsAgo()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&prInfo)drawPrsAgo()});
-function drawPrsAgo(){const s=document.querySelector('#lay-pr .pr-ago'),t=Date.parse(prInfo.newest||'');if(s&&t)s.textContent='가장 최근 '+agoKo(t)}
+function drawPrsAgo(){const s=document.querySelector('#lay-pr .pr-ago'),t=Date.parse(prInfo&&prInfo.newest||'');if(s){s.textContent=t?'가장 최근 '+agoKo(t):'';s.hidden=!t}}
 // 스크롤할 때 고정: 탭은 늘, 담당자 버튼은 넓은 화면에서만(CSS). 버튼이 많아 두 줄을 넘으면 화면을 너무 가려서 고정하지 않는다
 const pinned=()=>{const sec=$(layoutTab);return !!sec&&rectOf(sec).top<$('lay-nav').offsetHeight-1};
 function setupPin(nav){
