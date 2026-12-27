@@ -108,6 +108,7 @@ try:
     check('정적 호스팅: 노선도 정상', pg.locator('.line-row').count() >= 2 and '이슈 6개' in pg.text_content('#status'), pg.text_content('#status'))
     check('정적 호스팅: 조회 한도 표시(응답 헤더 값)', re.search(r'남은 GitHub 조회\s*\d+ / 60회', pg.inner_text('#rate')) and '초기화 예정' in pg.inner_text('#rate'), pg.inner_text('#rate'))
     check('정적 호스팅: 같은 네트워크 안내 + 개인 토큰 안내', '같은 네트워크' in pg.inner_text('#rate') and '개인 토큰' in pg.inner_text('#rate'))
+    check('로그인하지 않으면 글자 버튼 「GitHub에서 업데이트」', pg.locator('#refresh.is-icon').count() == 0 and 'GitHub에서 업데이트' in pg.inner_text('#refresh'), pg.inner_text('#refresh'))
     n0 = len(pg._reqs); pg.evaluate('checkedAt=0;autoCheck()'); pg.wait_for_timeout(300)
     check('로그인하지 않으면 자동 확인을 하지 않음', len(pg._reqs) == n0, pg._reqs[n0:])
     pg._reqs.clear(); pg.reload(); loaded(pg)
@@ -179,6 +180,7 @@ try:
     pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
     check('프로필 메뉴: 인증 상태 · 조회 한도 · 로그아웃', '로그인으로 조회' in pg.inner_text('#auth-slot .auth-menu') and '로그아웃' in pg.inner_text('#auth-slot .auth-menu') and '5,000회' in pg.inner_text('#auth-slot .auth-menu'), pg.inner_text('#auth-slot .auth-menu'))
     pg.screenshot(path=OUT + '/2-login-menu-desktop.png'); pg.keyboard.press('Escape')
+    check('로그인하면 새로고침은 작은 아이콘 (이름은 낭독기용)', pg.locator('#refresh.is-icon').count() == 1 and pg.locator('#refresh').bounding_box()['width'] < 60 and pg.get_attribute('#refresh', 'aria-label') == 'GitHub에서 새로 불러오기', pg.locator('#refresh').bounding_box())
     # 초기화 시각이 지나면 다시 불러오지 않아도 가득 찬 한도를 보여 준다
     keep = pg.evaluate("(()=>{const k=RATE+identity(),v=store.get(k),r=rate;rate=null;store.set(k,JSON.stringify({id:identity(),remaining:12,limit:5000,reset:Date.now()-1000}));renderRate();const t=document.querySelector('#auth-slot .menu-rate').textContent,low=document.querySelector('#auth-slot .menu-rate').classList.contains('low');rate=r;store.set(k,v);renderRate();return [t,low]})()")
     check('조회 한도: 초기화 시각이 지나면 5,000회로 표시', '5,000 / 5,000회' in keep[0] and '다시 채워졌어요' in keep[0] and not keep[1], keep)
@@ -198,7 +200,7 @@ try:
     check('승인 안 된 PR 조회가 남은 조회 횟수를 바꾸지 않음', pg.evaluate('currentRate().limit') == 5000)
     pg.reload(); loaded(pg)
     check('새로고침해도 저장된 PR 개수를 바로 표시', pg.locator('#lay-pr .pr-pill').count() == 1)
-    pg.locator('.lay-hrow').scroll_into_view_if_needed(); pg.screenshot(path=OUT + '/6-open-prs.png'); pg.evaluate('scrollTo(0,0)')
+    pg.locator('.lay-hrow').scroll_into_view_if_needed(); pg.screenshot(path=OUT + '/6-open-prs.png'); pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(200); pg.screenshot(path=OUT + '/7-refresh-icon.png')
     # 1분마다 자동 확인: 바뀐 게 없으면 그대로 두고, 바뀌면 버튼을 누르지 않아도 새로 그린다
     ap = watch(ctx.new_page()); ap.clock.install(); ap.goto(APP + '/?repo=t/r#auto'); settled(ap); ap.clock.run_for(35000); ap.wait_for_timeout(300)
     ap.evaluate("document.querySelector('.line-row').dataset.keep='1'"); ap._reqs.clear(); ap.clock.run_for(61000); ap.wait_for_timeout(700)

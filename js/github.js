@@ -124,7 +124,7 @@ function showWait(){
   clearInterval(waitTimer);
   const tick=()=>{
     const left=retryAt-Date.now();
-    if(left<=0){clearInterval(waitTimer);waitKind='';setStatus('다시 불러올 수 있어요. 「GitHub에서 업데이트」를 눌러 주세요.'+(last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':''));renderRate();return}
+    if(left<=0){clearInterval(waitTimer);waitKind='';setStatus('다시 불러올 수 있어요. '+refreshName()+'를 눌러 주세요.'+(last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':''));renderRate();return}
     const tail=last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':'';
     if(waitKind==='primary')setStatus('GitHub 조회 한도를 다 썼어요. '+timeKo(retryAt)+'에 초기화돼요 (약 '+waitKo(left)+' 남음).'+tail,true);
     else setStatus('요청이 한꺼번에 몰려 GitHub가 잠시 조회를 막았어요. 약 '+waitKo(left)+' 뒤에 다시 불러올 수 있어요.'+tail,true);
@@ -201,7 +201,7 @@ const AUTO_MS=60000;
 let checkedAt=0,checking=false,autoFails=0,prAgain=false;
 const autoOn=()=>authMode()!=='none'&&!!repo&&repo!=='example/issuro'&&!$('dash').hidden;
 const dataOf=(pages,branches)=>JSON.stringify([pages.map(p=>[p.items,p.prs]),branches.map(b=>b.names)]);
-const loadedText=word=>last+'에 '+word+' 이슈 '+list.length+'개'+(capped?' (이슈가 많아 최근 '+MAX_PAGES*100+'개만 봐요)':'')+'.'+(autoOn()?' 1분마다 자동으로 확인해요.':'');
+const loadedText=word=>last+'에 '+word+' 이슈 '+list.length+'개'+(capped?' (이슈가 많아 최근 '+MAX_PAGES*100+'개만 봐요)':'')+'.'+(autoOn()?' 1분마다 자동 확인':'');
 async function autoCheck(){
   // 이어서 실패하면 2분 · 4분 · 8분 · 최대 10분으로 간격을 늘린다
   const gap=autoFails?Math.min(10,2**autoFails)*60000-5000:AUTO_MS/2;
