@@ -162,7 +162,7 @@ async function refresh(manual){
     let probe='';if(autoOn())try{const r=await ghGet('latest',1);if(r.ok)probe=r.headers.get('etag')||''}catch{}
     const prev=readCache(),pages=[],branches=[];let page=1,cut=false;
     // 요청은 한 번에 하나씩 나간다. 저장해 둔 노선도가 이미 보이면 PR 개수를 먼저 묻고, 처음이라 빈 화면이면 이슈부터 불러온다
-    const prFirst=!!prev;if(prFirst)loadPrs();
+    let prAsked=!!prev;if(prAsked)loadPrs();
     while(true){
       const old=prev&&prev.pages[page-1];
       const r=await ghGet('issues',page,old&&old.etag);noteRate(r.headers);
@@ -195,9 +195,12 @@ async function refresh(manual){
     failures=0;autoFails=0;checkedAt=Date.now();prAgain=true;capped=cut;list=assemble(pages,branches);last=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});lastFetchAt=Date.now();
     store.set(cacheKey(),JSON.stringify({v:2,at:Date.now(),last,capped,pages,branches,probe}));
     store.del(OLD_CACHE+repo.toLowerCase());store.del(RETRY+id);store.del(RETRY+id+':kind');
-    firstLoad=false;addRecent(repo);if(!same)render();
+    addRecent(repo);
+    // 받은 내용은 위에서 이미 저장했다. 지하철 화면이 남은 시간 동안 PR 개수를 미리 물어 둔다
+    if(firstLoad){rideTo(2,'노선도를 그리고 있어요');prAsked=true;loadPrs();await rideOut();firstLoad=false}
+    if(!same)render();
     setStatus(loadedText('불러왔어요.'));
-    if(!prFirst)loadPrs();
+    if(!prAsked)loadPrs();
   }catch(e){
     if(e instanceof GhError&&(e.kind==='primary'||e.kind==='secondary')){
       retryAt=e.until;waitKind=e.kind;store.set(RETRY+id,String(retryAt));store.set(RETRY+id+':kind',e.kind);showWait();

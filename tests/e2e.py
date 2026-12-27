@@ -74,6 +74,8 @@ def setup_ctx(browser, vp=(1440, 900), bypass=True):
     ctx = browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, permissions=['clipboard-read', 'clipboard-write'], bypass_csp=bypass)
     # 1분마다 도는 자동 확인이 다른 시험의 요청 수에 끼어들지 않게 멈춰 둔다. 자동 확인 시험은 주소에 #auto를 붙여 켠다
     ctx.add_init_script("{const si=window.setInterval;window.setInterval=(f,t,...a)=>t===60000&&location.hash!=='#auto'?0:si(f,t,...a)}")
+    # 지하철 화면을 4초 보여 주는 것도 시험마다 기다리지 않게 건너뛴다. 그 시험은 주소에 #ride를 붙인다
+    ctx.add_init_script("{const st=window.setTimeout,on=location.hash==='#ride';window.setTimeout=(f,t,...a)=>st(f,f&&f.name==='rideDone'&&!on?0:t,...a)}")
     ctx.route('https://api.github.com/**', gh_route)
     ctx.route('https://avatars.githubusercontent.com/**', lambda r: r.fulfill(status=200, body=PNG, headers={'content-type': 'image/png'}))
     ctx.route('https://cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, body='', headers={'content-type': 'text/css'}))
@@ -445,6 +447,9 @@ try:
     for r in hold: r.continue_()
     loaded(fl); fl.wait_for_timeout(200)
     check('다 불러오면 기다리는 화면이 사라지고 노선도가 나온다', fl.locator('.is-first').count() == 0 and fl.locator('#ride').count() == 0 and fl.locator('.lines-card').is_visible() and fl.locator('.line-row').count() >= 2 and fl.get_attribute('#dash main', 'aria-busy') == 'false'); fl.close()
+    fr = watch(ctx.new_page()); fr.add_init_script("for(const k of Object.keys(localStorage))if(/^issue-map:(v2|prs)/.test(k))localStorage.removeItem(k)"); fr.goto(APP + '/?repo=t/r#ride'); fr.wait_for_selector('#ride'); t0 = time.time()
+    fr.wait_for_function("document.querySelectorAll('.ride-steps .done').length===2", timeout=8000); kept = fr.evaluate("!!readCache()"); fr.wait_for_selector('.line-row', timeout=8000); took = time.time() - t0; ready = fr.evaluate("!!prInfo&&Number.isInteger(prInfo.count)")
+    check('지하철 화면: 빨리 불러와도 4초쯤 보이고, 그사이 내용 저장 · PR 개수 확인을 끝낸다', 3.5 <= took <= 5 and kept and ready, (took, kept, ready)); fr.close()
     fe = watch(ctx.new_page()); fe.add_init_script("for(const k of Object.keys(localStorage))if(/^issue-map:(v2|prs)/.test(k))localStorage.removeItem(k)"); fe.route('**/api/github/issues**', lambda r: r.fulfill(status=502, content_type='application/json', body='{}'))
     fe.goto(APP + '/?repo=t/r'); fe.wait_for_function("document.getElementById('status').textContent.includes('불러오지 못했어요')", timeout=8000); fe.wait_for_timeout(200)
     check('처음 불러오기에 실패하면 기다리는 화면을 끝낸다', fe.locator('.is-first').count() == 0 and fe.locator('#ride').count() == 0 and '아직 불러온 이슈가 없어요' in fe.inner_text('#lede')); fe.close()
