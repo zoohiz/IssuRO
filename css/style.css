@@ -1102,7 +1102,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 #totals{display:contents}
 .totals:not(:has(#totals>*)){display:none}
 #totals>.tot-item:nth-last-child(2){margin-right:20px}
-.track-bar{position:relative;flex:0 1 285px;min-width:120px;height:30px;border-radius:0;background:none;overflow:visible;--at:calc(15px + (100% - 30px) * var(--p,0))}
+.track-bar{position:relative;flex:0 1 360px;min-width:120px;height:30px;border-radius:0;background:none;overflow:visible;--at:calc(15px + (100% - 30px) * var(--p,0))}
 .track-bar::before{content:"";position:absolute;right:0;top:13px;left:var(--at);border-top:4px dotted #C9C5D8;transition:left 1s cubic-bezier(.3,.7,.2,1)}
 .track-bar i{position:absolute;left:0;top:12px;width:var(--at);min-width:0;height:6px;border-radius:3px;transition:width 1s cubic-bezier(.3,.7,.2,1)}
 .bar-train{position:absolute;left:var(--at);top:0;width:30px;height:30px;margin-left:-15px;display:grid;place-items:center;border:2.5px solid var(--primary);border-radius:50%;background:#fff;color:var(--primary);transition:left 1s cubic-bezier(.3,.7,.2,1)}
