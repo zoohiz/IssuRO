@@ -51,7 +51,7 @@ function moveAccount(from){
   if(last){store.set('issue-map:picked:'+now,last);store.del('issue-map:picked:'+old)}
   dropCaches(old);dropAccountLists();
 }
-// 「업데이트」를 눌렀을 때 아이디 · 사진도 함께 확인하고, 바뀌었으면 화면에 바로 반영한다
+// 「GitHub에서 업데이트」를 눌렀을 때 아이디 · 사진도 함께 확인하고, 바뀌었으면 화면에 바로 반영한다
 async function recheckProfile(){
   try{
     const d=await withLock(async()=>{const r=await fetch('/api/auth/me?check=1',{credentials:'same-origin',cache:'no-store'});return r.ok?r.json():null});
@@ -79,7 +79,7 @@ async function logout(){
 }
 function useMode(mode){
   store.set(AUTHPREF,mode);renderAuth();renderRate();
-  if(!$('dash').hidden)setStatus((mode==='token'?'개인 토큰으로':mode==='oauth'?'GitHub 로그인으로':'로그인 없이')+' 불러오도록 바꿨어요. 「업데이트」를 누르면 바뀐 방식으로 불러와요.');
+  if(!$('dash').hidden)setStatus((mode==='token'?'개인 토큰으로':mode==='oauth'?'GitHub 로그인으로':'로그인 없이')+' 불러오도록 바꿨어요. 「GitHub에서 업데이트」를 누르면 바뀐 방식으로 불러와요.');
 }
 function clearToken(){
   store.del(TOKEN);session.del(TOKEN);dropCaches('token');
