@@ -86,7 +86,7 @@ def watch(page):
     page.on('console', lambda m: m.type == 'error' and page._errs.append(m.text))
     page.on('request', lambda r: page._reqs.append(r.url))
     return page
-def loaded(page): page.wait_for_function("document.getElementById('status').textContent.includes('불러왔어요')||document.getElementById('status').textContent.includes('불러온 내용')||document.getElementById('status').textContent.includes('확인했어요')||document.getElementById('status').classList.contains('error')", timeout=15000)
+def loaded(page): page.wait_for_function("document.getElementById('status').textContent.includes('업데이트했어요')||document.getElementById('status').textContent.includes('방금 불러왔어요')||document.getElementById('status').textContent.includes('확인했어요')||document.getElementById('status').classList.contains('error')", timeout=15000)
 def settled(page):
     # 열 때 한 번 도는 자동 확인과 PR 개수 조회까지 끝날 때까지 기다린다
     loaded(page)
@@ -118,7 +118,7 @@ try:
     me_calls = [u for u in pg._reqs if '/api/auth/me' in u]
     check('정적 호스팅: 로그인 서버 확인은 한 번만 시도', len(me_calls) == 1, me_calls)
     check('정적 호스팅: 로그인 버튼 없음', pg.locator('.gh-login').count() == 0)
-    check('정적 호스팅: 노선도 정상', pg.locator('.line-row').count() >= 2 and '이슈 6개' in pg.text_content('#status'), pg.text_content('#status'))
+    check('정적 호스팅: 노선도 정상', pg.locator('.line-row').count() >= 2 and pg.evaluate('list.length') == 6, pg.text_content('#status'))
     check('정적 호스팅: 조회 한도 표시(응답 헤더 값)', re.search(r'남은 GitHub 조회\s*\d+ / 60회', pg.inner_text('#rate')) and '초기화 예정' in pg.inner_text('#rate'), pg.inner_text('#rate'))
     check('정적 호스팅: 같은 네트워크 안내 + 개인 토큰 안내', '같은 네트워크' in pg.inner_text('#rate') and '개인 토큰' in pg.inner_text('#rate'))
     check('로그인하지 않으면 글자 버튼 「GitHub에서 업데이트」', pg.locator('#refresh').is_visible() and 'GitHub에서 업데이트' in pg.inner_text('#refresh'), pg.inner_text('#refresh'))
@@ -192,7 +192,7 @@ try:
     pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
     check('프로필 메뉴: 인증 상태 · 조회 한도 · 로그아웃', '로그인으로 조회' in pg.inner_text('#auth-slot .auth-menu') and '로그아웃' in pg.inner_text('#auth-slot .auth-menu') and '5,000회' in pg.inner_text('#auth-slot .auth-menu'), pg.inner_text('#auth-slot .auth-menu'))
     pg.screenshot(path=OUT + '/2-login-menu-desktop.png'); pg.keyboard.press('Escape')
-    check('로그인하면 업데이트 버튼은 없고, 1분마다 갱신된다고 알려 준다', not pg.locator('#refresh').is_visible() and '1분마다 자동으로 갱신' in pg.text_content('#auth-slot .auth-menu') and '1분마다 자동 갱신' in pg.text_content('#status'), pg.text_content('#status'))
+    check('로그인하면 업데이트 버튼은 없고, 1분마다 갱신된다고 알려 준다', not pg.locator('#refresh').is_visible() and '1분마다 자동으로 갱신' in pg.text_content('#auth-slot .auth-menu') and re.search(r'^오[전후] \d+:\d\d에 업데이트했어요\. 1분마다 자동으로 불러와요\.$', pg.text_content('#status')) is not None, pg.text_content('#status'))
     pg.click('#auth-slot .profile'); tipv = "getComputedStyle(document.querySelector('#auth-slot .sync-tip')).visibility"
     hid = pg.evaluate(tipv); pg.hover('#auth-slot .menu-sync'); pg.wait_for_timeout(250)
     check('새로고침 아이콘에 마우스를 올리면 언제 누르는지 알려 준다', hid == 'hidden' and pg.evaluate(tipv) == 'visible' and '프로필 사진을 바꿨을 때' in pg.inner_text('#auth-slot .sync-tip'), hid)
@@ -240,12 +240,12 @@ try:
     ap = watch(ctx.new_page()); ap.clock.install(); ap.goto(APP + '/?repo=t/r#auto'); settled(ap); ap.clock.run_for(35000); ap.wait_for_timeout(300)
     ap.evaluate("document.querySelector('.line-row').dataset.keep='1'"); ap._reqs.clear(); ap.clock.run_for(61000); ap.wait_for_timeout(700)
     kinds = [u.split('/api/github/')[1].split('?')[0] for u in ap._reqs if '/api/github/' in u]
-    check('자동 확인: 바뀐 게 없으면 이슈를 다시 받지 않고 화면도 그대로', 'latest' in kinds and 'branches' in kinds and 'issues' not in kinds and ap.locator('.line-row[data-keep]').count() == 1 and '확인했어요' in ap.text_content('#status'), (kinds, ap.text_content('#status')))
+    check('자동 확인: 바뀐 게 없으면 이슈를 다시 받지 않고 화면도 그대로', 'latest' in kinds and 'branches' in kinds and 'issues' not in kinds and ap.locator('.line-row[data-keep]').count() == 1 and '업데이트했어요' in ap.text_content('#status'), (kinds, ap.text_content('#status')))
     ctl(repo={'name': 't/r', 'issues': ISSUES + [issue(90, '자동으로 들어온 이슈', ['alice'])], 'branches': BRANCHES})
     ap._reqs.clear(); ap.clock.run_for(61000)
-    try: ap.wait_for_function("document.getElementById('status').textContent.includes('이슈 7개')", timeout=8000)
+    try: ap.wait_for_function("list.length===7&&!loading", timeout=8000)
     except Exception: pass
-    check('자동 확인: 바뀌면 버튼 없이 새 이슈가 보인다', '이슈 7개' in ap.text_content('#status') and '자동으로 들어온 이슈' in ap.content(), ap.text_content('#status'))
+    check('자동 확인: 바뀌면 버튼 없이 새 이슈가 보인다', ap.evaluate('list.length') == 7 and '자동으로 들어온 이슈' in ap.content(), ap.text_content('#status'))
     check('자동 확인은 GitHub 아이디를 묻지 않음', not any('check=1' in u for u in ap._reqs))
     ap.evaluate("Object.defineProperty(document,'hidden',{value:true,configurable:true})"); ap._reqs.clear(); ap.clock.run_for(180000); ap.wait_for_timeout(300)
     check('자동 확인: 탭을 보고 있지 않으면 쉰다', not any('/api/github/' in u for u in ap._reqs), ap._reqs[:3])
@@ -288,7 +288,7 @@ try:
     pg.evaluate('lastFetchAt=0'); pg2.evaluate('lastFetchAt=0')
     press(pg); press(pg2); loaded(pg); loaded(pg2); pg.wait_for_timeout(300)
     c = mstate()['counts']
-    check('만료된 Access Token을 자동 갱신 (재로그인 없음)', c['refresh'] >= 1 and '불러왔어요' in pg.text_content('#status') and '불러왔어요' in pg2.text_content('#status'), (c, pg.text_content('#status'), pg2.text_content('#status')))
+    check('만료된 Access Token을 자동 갱신 (재로그인 없음)', c['refresh'] >= 1 and '업데이트했어요' in pg.text_content('#status') and '업데이트했어요' in pg2.text_content('#status'), (c, pg.text_content('#status'), pg2.text_content('#status')))
     check('두 탭 동시 업데이트: 갱신 충돌 없음', c['refreshRejected'] == 0 and c['refresh'] == 1, c)
     pg2.close(); ctl(accessTtl=28800)
 
@@ -398,7 +398,7 @@ try:
     try: pg.wait_for_selector('#lay-pr .is-ok', timeout=5000)
     except Exception: pass
     check('개인 토큰: 승인된 내 PR도 한 번에 확인', pg.locator('#lay-pr .is-ok').count() == 1 and '2개' in pg.inner_text('#lay-pr .is-ok'), pg.inner_text('#lay-pr'))
-    check('개인 토큰: 비공개 저장소 조회', '이슈 1개' in pg.text_content('#status') and all(x['auth'] == 'Bearer pat-ok' for x in direct['log'][-2:]), pg.text_content('#status'))
+    check('개인 토큰: 비공개 저장소 조회', pg.evaluate('list.length') == 1 and all(x['auth'] == 'Bearer pat-ok' for x in direct['log'][-2:]), pg.text_content('#status'))
     check('개인 토큰: 인증 방식 표시', '개인 토큰' in pg.inner_text('#auth-slot'))
     ctx.close()
 

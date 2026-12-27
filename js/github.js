@@ -137,8 +137,8 @@ function showWait(){
   clearInterval(waitTimer);
   const tick=()=>{
     const left=retryAt-Date.now();
-    if(left<=0){clearInterval(waitTimer);waitKind='';setStatus('다시 불러올 수 있어요. '+(authMode()==='none'?'「GitHub에서 업데이트」를 눌러 주세요.':'곧 자동으로 불러와요.')+(last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':''));renderRate();return}
-    const tail=last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':'';
+    if(left<=0){clearInterval(waitTimer);waitKind='';setStatus('다시 불러올 수 있어요. '+(authMode()==='none'?'「GitHub에서 업데이트」를 눌러 주세요.':'곧 자동으로 불러와요.')+(last?' 지금 보이는 건 '+last+'에 업데이트한 내용이에요.':''));renderRate();return}
+    const tail=last?' 지금 보이는 건 '+last+'에 업데이트한 내용이에요.':'';
     if(waitKind==='primary')setStatus('GitHub 조회 한도를 다 썼어요. '+timeKo(retryAt)+'에 초기화돼요 (약 '+waitKo(left)+' 남음).'+tail,true);
     else setStatus('요청이 한꺼번에 몰려 GitHub가 잠시 조회를 막았어요. 약 '+waitKo(left)+' 뒤에 다시 불러올 수 있어요.'+tail,true);
   };
@@ -203,14 +203,14 @@ async function refresh(manual){
       }
     }catch{}
     const same=auto&&prev&&dataOf(prev.pages,prev.branches||[])===dataOf(pages,branches);
-    failures=0;autoFails=0;checkedAt=Date.now();prAgain=true;capped=cut;list=assemble(pages,branches);last=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});lastFetchAt=Date.now();
+    failures=0;autoFails=0;checkedAt=Date.now();prAgain=true;capped=cut;list=assemble(pages,branches);last=whenKo(Date.now());lastFetchAt=Date.now();
     store.set(cacheKey(),JSON.stringify({v:2,at:Date.now(),last,capped,pages,branches,probe}));
     store.del(OLD_CACHE+repo.toLowerCase());store.del(RETRY+id);store.del(RETRY+id+':kind');
     addRecent(repo);
     // 받은 내용은 위에서 이미 저장했다. 지하철 화면이 남은 시간 동안 PR 개수를 미리 물어 둔다
     if(firstLoad){rideTo(2,'노선도를 그리고 있어요');prAsked=true;loadPrs();await rideOut();firstLoad=false}
     if(!same)render();
-    setStatus(loadedText('불러왔어요.'));
+    setStatus(loadedText());
     if(!prAsked)loadPrs();
   }catch(e){
     if(e instanceof GhError&&(e.kind==='primary'||e.kind==='secondary')){
@@ -218,7 +218,7 @@ async function refresh(manual){
     }else if(auto&&!(e instanceof GhError&&e.kind==='session')){autoFails++}
     else{
       if(e instanceof GhError&&e.kind==='session'){auth.loggedIn=false;auth.expired=true;store.set(AUTHPREF,'none');renderAuth()}
-      setStatus('불러오지 못했어요. '+(e instanceof GhError?e.message:e instanceof TypeError?'인터넷 연결을 확인해 주세요.':'잠시 뒤 다시 시도해 주세요.')+(last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':''),true);
+      setStatus('불러오지 못했어요. '+(e instanceof GhError?e.message:e instanceof TypeError?'인터넷 연결을 확인해 주세요.':'잠시 뒤 다시 시도해 주세요.')+(last?' 지금 보이는 건 '+last+'에 업데이트한 내용이에요.':''),true);
     }
   }finally{loading=false;$('refresh').disabled=false;$('refresh').classList.remove('spin');$('refresh').querySelector('span').textContent='GitHub에서 업데이트';renderRate()}
 }
@@ -230,7 +230,12 @@ const AUTO_MS=60000;
 let checkedAt=0,checking=false,autoFails=0,prAgain=false;
 const autoOn=()=>authMode()!=='none'&&!!repo&&repo!=='example/issuro'&&!$('dash').hidden;
 const dataOf=(pages,branches)=>JSON.stringify([pages.map(p=>[p.items,p.prs]),branches.map(b=>b.names)]);
-const loadedText=word=>last+'에 '+word+' 이슈 '+list.length+'개'+(capped?' (이슈가 많아 최근 '+MAX_PAGES*100+'개만 봐요)':'')+'.'+(autoOn()?' 1분마다 자동 갱신':'');
+// 언제 업데이트했는지와 자동으로 불러오는지만 짧게. 오늘이면 시각만, 아니면 날짜도 (한국 시간)
+function whenKo(t){
+  const day=x=>new Date(x).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric'}),time=new Date(t).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'numeric',minute:'2-digit'});
+  return day(t)===day(Date.now())?time:day(t)+' '+time;
+}
+const loadedText=()=>last+'에 업데이트했어요.'+(autoOn()?' 1분마다 자동으로 불러와요.':'')+(capped?' 이슈가 많아 최근 '+MAX_PAGES*100+'개만 보여요.':'');
 async function autoCheck(){
   // 이어서 실패하면 2분 · 4분 · 8분 · 최대 10분으로 간격을 늘린다
   const gap=autoFails?Math.min(10,2**autoFails)*60000-5000:AUTO_MS/2;
@@ -253,9 +258,9 @@ async function autoCheck(){
   }catch{autoFails++;return}finally{checking=false}
   if(loading||key!==cacheKey())return;
   if(changed){await refresh('auto');return}
-  last=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+  last=whenKo(Date.now());
   // 매분 바뀌는 시각을 화면 낭독기가 읽지 않게 잠시 끈다
-  const st=$('status');st.setAttribute('aria-live','off');setStatus(loadedText('확인했어요.'));setTimeout(()=>st.removeAttribute('aria-live'),1000);
+  const st=$('status');st.setAttribute('aria-live','off');setStatus(loadedText());setTimeout(()=>st.removeAttribute('aria-live'),1000);
 }
 setInterval(autoCheck,AUTO_MS);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoCheck()});
