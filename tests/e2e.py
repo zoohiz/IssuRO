@@ -313,6 +313,8 @@ try:
     pg.screenshot(path=OUT + '/3-setup-desktop.png')
     ex = watch(ctx.new_page()); ex.goto(APP + '/?example=1'); ex.wait_for_selector('.line-row')
     check('예시 보기: GitHub 조회 없이 예시 노선도', '예시 노선도' in ex.inner_text('#title') and ex.locator('.line-row').count() >= 3 and not any('api.github.com' in u or '/api/github' in u for u in ex._reqs) and ex.locator('.track-svg .st.done').count() and ex.locator('.track-svg .st.work').count() and ex.locator('.track-svg .st.blocked').count())
+    ic = [ctx.request.get(u) for u in ex.evaluate("[...document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]')].map(l=>l.href)")]
+    check('탭 아이콘: IssuRO 로고 파일 3개가 열린다', len(ic) == 3 and all(r.ok and r.headers['content-type'].startswith('image/') for r in ic), [(r.url, r.status, r.headers.get('content-type')) for r in ic])
     check('IssuRO 브랜드: 노선도 화면 탭 제목 · 로고', ex.title() == '예시 노선도 | IssuRO' and ex.locator('#brand .brand-name').inner_text() == 'IssuRO')
     order = ex.evaluate("[...document.querySelectorAll('#lay-brief,.lines-card')].map(e=>e.id||e.className)")
     check('「지금 확인할 것」은 노선도 바로 위', order == ['lay-brief', 'lines-card'], order)
