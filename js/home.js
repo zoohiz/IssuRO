@@ -397,10 +397,10 @@ function fitMap(){
 function placeTip(){
   const svg=$('map-svg'),tip=$('map-tip'),sec=$('hmap');if(!svg||!svg.getScreenCTM())return;
   const s=mapTip?mapTip._s:MAP_ST.find(x=>x.main);
-  const m=svg.getScreenCTM(),p=svg.createSVGPoint();p.x=s.x;p.y=s.y;const q=p.matrixTransform(m),r=sec.getBoundingClientRect();
+  const m=svg.getScreenCTM(),p=svg.createSVGPoint();p.x=s.x;p.y=s.y;const q=p.matrixTransform(m),r=rectOf(sec),z=pageZoom();
   const off=(s.kind==='xfer'?30:s.kind==='done'?24:20)+ (s.main&&!mapTip?14:8);
-  let x=q.x-r.left;const half=tip.offsetWidth/2;x=Math.max(half+8,Math.min(r.width-half-8,x));
-  tip.style.left=x+'px';tip.style.top=(q.y-r.top-off*m.a)+'px';
+  let x=q.x/z-r.left;const half=tip.offsetWidth/2;x=Math.max(half+8,Math.min(r.width-half-8,x));
+  tip.style.left=x+'px';tip.style.top=(q.y/z-r.top-off*m.a/z)+'px';
   // 노선이 다 그려진 뒤(또는 움직임 줄이기)에 툴팁을 보여 준다
   if(r.width&&(!svg.classList.contains('enter')||svg.classList.contains('train-on')))requestAnimationFrame(()=>tip.classList.add('ready'));
 }

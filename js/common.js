@@ -2,6 +2,9 @@
 'use strict';
 
 const $=id=>document.getElementById(id),el=(tag,txt,cls)=>{const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x};
+// 넓은 화면은 CSS에서 75%로 줄여 보여 준다(:root의 zoom). 브라우저가 재 준 위치를 CSS 길이로 되돌릴 때 쓴다.
+const pageZoom=()=>{const h=document.documentElement;return h.getBoundingClientRect().width/h.offsetWidth||1};
+const rectOf=e=>{const r=e.getBoundingClientRect(),z=pageZoom();return new DOMRect(r.x/z,r.y/z,r.width/z,r.height/z)};
 const safe=s=>({get(k){try{return s().getItem(k)}catch{return null}},set(k,v){try{s().setItem(k,v);return true}catch{return false}},del(k){try{s().removeItem(k)}catch{}}});
 const store=safe(()=>localStorage),session=safe(()=>sessionStorage);
 // 로그인한 사람의 저장소 · 조직 목록(비공개 멤버십 조직 이름 포함)은 이 탭에만 잠깐 둔다. 로그아웃 · 로그인 만료 때 지운다.

@@ -1,4 +1,8 @@
 /* IssuRO 디자인 토큰 */
+/* 넓은 화면(1025px 이상)의 기본 크기 75%. 브라우저 배율을 75%로 줄인 것과 같게,
+   화면 크기 단위(vh · vw)는 줄어든 만큼 늘려서 쓴다. 새 스타일에서도 var(--vh) · var(--vw)를 쓸 것 */
+:root{--zoom:1;--vh:calc(1vh / var(--zoom));--vw:calc(1vw / var(--zoom));--dvh:calc(1dvh / var(--zoom))}
+@media(min-width:1025px){:root{--zoom:.75;zoom:.75}}
 :root{
   --bg:#F8F7FF;--surface:#fff;--ink:#11111B;--muted:#626275;--rule:#E2DDF8;--edge:#E6E1F8;--soft:#F0EDFB;
   --primary:#5035F5;--primary-hover:#4024DB;--primary-light:#EEE9FF;--grid:#DCD4FF;
@@ -36,7 +40,7 @@ h1,h2,h3,h4,p,ul{margin:0}ul{padding:0;list-style:none}a{color:inherit}button,se
 .crumb{display:inline-flex;align-items:center;gap:6px;font-size:19px;color:#4A4A5C;text-decoration:none;font-weight:500}
 .crumb:hover{color:var(--primary)}
 .proj-title{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:6px}
-.hero h1{font-size:clamp(32px,3.6vw,46px);line-height:1.15;font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere}
+.hero h1{font-size:clamp(32px,calc(3.6 * var(--vw)),46px);line-height:1.15;font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere}
 .proj-r{display:flex;gap:12px;flex-wrap:wrap}
 .proj-r .btn{padding:12px 22px;font-size:16.5px}
 #refresh.spin .ico{animation:spin .9s linear infinite}
@@ -263,7 +267,7 @@ footer{padding:36px 0 48px;color:var(--muted);font-size:13.5px;max-width:90ch}
 footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5px}
 
 /* 이슈 쓰는 법 */
-.guide{width:min(760px,calc(100% - 24px));max-height:calc(100vh - 40px);border:0;border-radius:14px;padding:0;color:var(--ink);background:var(--surface)}
+.guide{width:min(760px,calc(100% - 24px));max-height:calc(calc(100 * var(--vh)) - 40px);border:0;border-radius:14px;padding:0;color:var(--ink);background:var(--surface)}
 .guide::backdrop{background:rgba(23,32,43,.5)}
 .guide-in{padding:28px 30px 30px}
 .guide-top{display:flex;align-items:flex-start;gap:12px}.guide-top h2{font-size:26px;font-weight:800;letter-spacing:-.025em}
@@ -304,7 +308,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .profile img{width:26px;height:26px;border-radius:50%;background:var(--soft);flex:none}
 .profile .who-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .profile .caret{font-size:11px;color:var(--muted)}
-.auth-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(300px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgba(23,32,43,.12)}
+.auth-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(300px,calc(calc(100 * var(--vw)) - 32px));background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgba(23,32,43,.12)}
 .menu-head{font-weight:700;font-size:14px}
 .menu-sub{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
 .menu-rate{font-size:12.5px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--soft)}
@@ -320,12 +324,12 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .rate-note{color:var(--muted);line-height:1.6}
 .rate-login{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px;border:0;background:none;padding:0;font-size:inherit;vertical-align:baseline}
 .rate-login .gh-mark{width:14px;height:14px}
-.auth-notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border-radius:10px;padding:11px 18px;font-size:14px;box-shadow:0 8px 24px rgba(23,32,43,.2)}
+.auth-notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;width:max-content;max-width:calc(calc(100 * var(--vw)) - 32px);background:var(--ink);color:#fff;border-radius:10px;padding:11px 18px;font-size:14px;box-shadow:0 8px 24px rgba(23,32,43,.2)}
 .auth-notice.error{background:#B3261E}
 .auth-notice.muted{background:#4A525B}
 @media(max-width:760px){
   .profile{max-width:180px}
-  .auth-menu{left:0;right:auto;width:min(300px,calc(100vw - 32px))}
+  .auth-menu{left:0;right:auto;width:min(300px,calc(calc(100 * var(--vw)) - 32px))}
 }
 
 /* 누가 누구를 기다리나 */
@@ -361,7 +365,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
   .wait-row,.wait-head{grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);column-gap:8px}.wait-head-mid{font-size:0}.wait-head-mid::after{content:"→";font-size:13px}
   .wait-count{font-size:12px}
   .wait-issues{padding-left:0}
-  .wait-issue{max-width:calc(100vw - 110px)}
+  .wait-issue{max-width:calc(calc(100 * var(--vw)) - 110px)}
 }
 
 
@@ -398,7 +402,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .profile:has(img) .who-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .profile:not(:has(img)){border:1.5px solid var(--rule);padding:8px 14px;border-radius:12px;background:#fff}
 .profile .caret{font-size:11px;color:var(--muted)}
-.auth-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(300px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--edge);border-radius:14px;box-shadow:0 18px 40px -12px rgba(40,24,140,.25);padding:12px}
+.auth-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(300px,calc(calc(100 * var(--vw)) - 32px));background:var(--surface);border:1px solid var(--edge);border-radius:14px;box-shadow:0 18px 40px -12px rgba(40,24,140,.25);padding:12px}
 .menu-head{font-weight:700;font-size:14px}
 .menu-sub{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
 .menu-rate{font-size:12.5px;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--soft)}
@@ -414,7 +418,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .rate-note{color:var(--muted);line-height:1.6;flex-basis:100%;font-size:13px}
 .rate-login{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--primary);text-decoration:underline;text-underline-offset:3px;border:0;background:none;padding:0}
 .rate-login .gh-mark{width:14px;height:14px}
-.auth-notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;border-radius:12px;padding:11px 18px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.auth-notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;width:max-content;max-width:calc(calc(100 * var(--vw)) - 32px);background:var(--ink);color:#fff;border-radius:12px;padding:11px 18px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .auth-notice.error{background:#B3261E}.auth-notice.muted{background:#4A4A5C}
 #dash.is-example .actions .h-sep:nth-of-type(2){display:none}
 .rank .badge{width:30px;height:30px;font-size:11px}.wait-who .badge,.wait-pill .badge{width:30px;height:30px;font-size:11px}
@@ -453,16 +457,16 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 }
 
 /* ================= 홈 ================= */
-.home{min-height:100vh;background:#FAF9FF;overflow-x:hidden;display:flex;flex-direction:column}
+.home{min-height:calc(100 * var(--vh));background:#FAF9FF;overflow-x:hidden;display:flex;flex-direction:column}
 .h-top{width:calc(100% - 80px);max-width:1500px;margin:0 auto;height:80px;display:flex;align-items:center;justify-content:space-between;border-bottom:1.5px solid #E4E0F5}
 .h-logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:26px;letter-spacing:-.025em;text-decoration:none;color:var(--ink)}
 .h-logo svg{width:44px;height:44px}
 .h-nav{display:flex;align-items:center;gap:44px}
 .h-nav .h-link{font-size:18px;font-weight:600}
 .h-main{text-align:center;padding:52px 20px 0}
-.h-title{font-size:clamp(34px,4.9vw,66px);font-weight:800;letter-spacing:-.045em;line-height:1.12;color:#0B0B16}
+.h-title{font-size:clamp(34px,calc(4.9 * var(--vw)),66px);font-weight:800;letter-spacing:-.045em;line-height:1.12;color:#0B0B16}
 .h-title em{font-style:normal;color:#5035F5}
-.h-sub{margin-top:10px;font-size:clamp(17px,1.75vw,25px);font-weight:500;color:#5C5C6E;letter-spacing:-.02em}
+.h-sub{margin-top:10px;font-size:clamp(17px,calc(1.75 * var(--vw)),25px);font-weight:500;color:#5C5C6E;letter-spacing:-.02em}
 .h-stage{position:relative;z-index:5;max-width:918px;margin:36px auto 0;text-align:left}
 /* 입력 카드 */
 .h-card{background:#fff;border:1.5px solid #ECE8FA;border-radius:26px;padding:30px 28px 26px;box-shadow:0 1px 2px rgba(80,53,245,.04),0 22px 50px -18px rgba(80,53,245,.22),0 0 0 6px rgba(234,229,255,.35)}
@@ -661,34 +665,34 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 }
 
 /* ===== 홈: 스크롤 없이 한 화면에 (높이에 맞춰 줄이기) ===== */
-.home{min-height:100vh;min-height:100dvh}
-.h-top{height:clamp(56px,8.4vh,76px)}
-.h-logo{font-size:clamp(20px,2.6vh,24px)}.h-logo svg{width:clamp(32px,4.4vh,40px);height:clamp(32px,4.4vh,40px)}
+.home{min-height:calc(100 * var(--vh));min-height:calc(100 * var(--dvh))}
+.h-top{height:clamp(56px,calc(8.4 * var(--vh)),76px)}
+.h-logo{font-size:clamp(20px,calc(2.6 * var(--vh)),24px)}.h-logo svg{width:clamp(32px,calc(4.4 * var(--vh)),40px);height:clamp(32px,calc(4.4 * var(--vh)),40px)}
 .h-nav .h-link{font-size:16px}
-.h-main{padding-top:clamp(14px,3.6vh,40px)}
-.h-title{font-size:clamp(28px,min(4.4vw,5.6vh),58px)}
-.h-sub{margin-top:clamp(4px,.9vh,10px);font-size:clamp(15px,min(1.6vw,2.3vh),21px)}
-.h-stage{margin-top:clamp(14px,3vh,30px);max-width:860px}
-.h-card{padding:clamp(18px,2.8vh,26px) 26px clamp(16px,2.4vh,22px)}
-.field,.go-btn,.gh-out{height:clamp(46px,6vh,54px)}
+.h-main{padding-top:clamp(14px,calc(3.6 * var(--vh)),40px)}
+.h-title{font-size:clamp(28px,min(calc(4.4 * var(--vw)),calc(5.6 * var(--vh))),58px)}
+.h-sub{margin-top:clamp(4px,calc(.9 * var(--vh)),10px);font-size:clamp(15px,min(calc(1.6 * var(--vw)),calc(2.3 * var(--vh))),21px)}
+.h-stage{margin-top:clamp(14px,calc(3 * var(--vh)),30px);max-width:860px}
+.h-card{padding:clamp(18px,calc(2.8 * var(--vh)),26px) 26px clamp(16px,calc(2.4 * var(--vh)),22px)}
+.field,.go-btn,.gh-out{height:clamp(46px,calc(6 * var(--vh)),54px)}
 .field input{font-size:17px}.go-btn{font-size:18px}.gh-out{font-size:17px}
-.or-wrap{margin-top:clamp(10px,1.8vh,16px)}.or{font-size:15px}
-.pass{min-height:clamp(232px,31vh,288px)}
-.t-stub{gap:clamp(10px,2vh,20px);padding:clamp(14px,2.4vh,24px) 18px}
-.t-train{width:clamp(44px,7vh,66px);height:clamp(44px,7vh,66px)}
+.or-wrap{margin-top:clamp(10px,calc(1.8 * var(--vh)),16px)}.or{font-size:15px}
+.pass{min-height:clamp(232px,calc(31 * var(--vh)),288px)}
+.t-stub{gap:clamp(10px,calc(2 * var(--vh)),20px);padding:clamp(14px,calc(2.4 * var(--vh)),24px) 18px}
+.t-train{width:clamp(44px,calc(7 * var(--vh)),66px);height:clamp(44px,calc(7 * var(--vh)),66px)}
 .t-brand{font-size:19px}
 .t-gm{width:40px;height:40px}.t-gm svg{width:30px;height:30px}
-.t-main{padding:clamp(14px,2.2vh,20px) 26px clamp(14px,2.2vh,22px) 34px}
-.t-user{padding-bottom:clamp(8px,1.4vh,12px);gap:14px}
-.t-avatar{width:clamp(40px,5.6vh,52px);height:clamp(40px,5.6vh,52px)}
-.t-user b{font-size:clamp(18px,2.4vh,22px)}.t-logout{font-size:16px}
-.dd{margin-top:clamp(10px,1.8vh,16px)}
-.dd-btn{height:clamp(48px,6.4vh,58px)}.dd-val{font-size:clamp(18px,2.4vh,21px)}.dd-val.empty{font-size:17px}
-.pass .row2{padding-top:clamp(10px,1.8vh,16px)}
-.h-extra{margin-top:clamp(6px,1.2vh,12px)}
-.h-map{flex:1 1 0;min-height:110px;margin-top:clamp(8px,1.6vh,20px)}
+.t-main{padding:clamp(14px,calc(2.2 * var(--vh)),20px) 26px clamp(14px,calc(2.2 * var(--vh)),22px) 34px}
+.t-user{padding-bottom:clamp(8px,calc(1.4 * var(--vh)),12px);gap:14px}
+.t-avatar{width:clamp(40px,calc(5.6 * var(--vh)),52px);height:clamp(40px,calc(5.6 * var(--vh)),52px)}
+.t-user b{font-size:clamp(18px,calc(2.4 * var(--vh)),22px)}.t-logout{font-size:16px}
+.dd{margin-top:clamp(10px,calc(1.8 * var(--vh)),16px)}
+.dd-btn{height:clamp(48px,calc(6.4 * var(--vh)),58px)}.dd-val{font-size:clamp(18px,calc(2.4 * var(--vh)),21px)}.dd-val.empty{font-size:17px}
+.pass .row2{padding-top:clamp(10px,calc(1.8 * var(--vh)),16px)}
+.h-extra{margin-top:clamp(6px,calc(1.2 * var(--vh)),12px)}
+.h-map{flex:1 1 0;min-height:110px;margin-top:clamp(8px,calc(1.6 * var(--vh)),20px)}
 .map-svg{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
-.h-foot{padding:clamp(6px,1.2vh,14px) 20px clamp(10px,1.8vh,22px)}
+.h-foot{padding:clamp(6px,calc(1.2 * var(--vh)),14px) 20px clamp(10px,calc(1.8 * var(--vh)),22px)}
 /* 승차권의 IssuRO 로고 */
 .t-gm{display:grid;place-items:center;border-radius:50%;background:#fff}
 /* 저장소 가져올 곳: 내 저장소 / 조직 저장소 */
@@ -710,9 +714,9 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .dd-orgs .dd-msg{padding:6px 4px}
 @media(max-width:760px){
   .h-top{height:56px}
-  .h-main{padding:clamp(18px,3.6vh,34px) 16px 0}
-  .h-title{font-size:clamp(26px,7.4vw,32px)}
-  .h-stage{margin-top:clamp(20px,3.8vh,32px)}
+  .h-main{padding:clamp(18px,calc(3.6 * var(--vh)),34px) 16px 0}
+  .h-title{font-size:clamp(26px,calc(7.4 * var(--vw)),32px)}
+  .h-stage{margin-top:clamp(20px,calc(3.8 * var(--vh)),32px)}
   .h-card{padding:16px 14px 14px}
   .pass{min-height:0}
   .t-stub{padding:12px 18px}.t-train{width:34px;height:34px}.t-gm{width:32px;height:32px}.t-gm svg{width:24px;height:24px}.t-brand{font-size:16px}
@@ -819,13 +823,13 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 /* 저장소 주소 칸 아이콘: 보라색 링크 */
 .ico-link,.field .ico-link,.dd-btn .ico-link{color:#5035F5}
 /* 로그인 장점 · 고급 설정 글씨를 조금 더 크게 */
-.adv{font-size:clamp(14px,1.8vh,15.5px);color:#5C5C6E}
-.h-extra{margin-top:clamp(8px,1.6vh,16px)}
+.adv{font-size:clamp(14px,calc(1.8 * var(--vh)),15.5px);color:#5C5C6E}
+.h-extra{margin-top:clamp(8px,calc(1.6 * var(--vh)),16px)}
 
 /* 로그인을 쓸 수 있는 곳: 주소 입력 없이 GitHub 로그인 하나만 */
 .login-only .row1,.login-only .or,.login-only #setup-error{display:none}
 .login-only .or-wrap{margin-top:0}
-.login-only .gh-out{margin-top:0;height:clamp(52px,6.8vh,60px);background:#4A2BF3;border-color:#4A2BF3;color:#fff;font-size:clamp(17px,2.2vh,19px);box-shadow:0 10px 22px -10px rgba(74,43,243,.55)}
+.login-only .gh-out{margin-top:0;height:clamp(52px,calc(6.8 * var(--vh)),60px);background:#4A2BF3;border-color:#4A2BF3;color:#fff;font-size:clamp(17px,calc(2.2 * var(--vh)),19px);box-shadow:0 10px 22px -10px rgba(74,43,243,.55)}
 .login-only .gh-out:hover{background:#3A1FE0;border-color:#3A1FE0}
 .h-stage:has(.login-only:not([hidden])){max-width:620px}
 .dd-relogin{font-size:12.5px;color:#6B6B7E;margin:8px 4px 0}.dd-relogin a{color:var(--primary);font-weight:700}
@@ -841,13 +845,13 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 /* 로그인 전 승차권: 로그인 후 승차권과 같은 모양, 아직 발급 전 */
 .login-only.h-card{background:none;border:0;box-shadow:none;padding:0}
 .h-stage:has(.login-only:not([hidden])){max-width:860px}
-.lo-pass{min-height:clamp(232px,31vh,288px)}
-.lo-pass .t-main{justify-content:center;gap:clamp(12px,2vh,18px)}
-.lo-head{display:flex;align-items:center;gap:14px;padding-bottom:clamp(10px,1.6vh,14px);border-bottom:1.5px dashed #E1DCF3}
-.lo-av{flex:none;width:clamp(40px,5.6vh,52px);height:clamp(40px,5.6vh,52px);border-radius:50%;background:#EEE9FF;display:grid;place-items:center;color:#4A2BF3}
+.lo-pass{min-height:clamp(232px,calc(31 * var(--vh)),288px)}
+.lo-pass .t-main{justify-content:center;gap:clamp(12px,calc(2 * var(--vh)),18px)}
+.lo-head{display:flex;align-items:center;gap:14px;padding-bottom:clamp(10px,calc(1.6 * var(--vh)),14px);border-bottom:1.5px dashed #E1DCF3}
+.lo-av{flex:none;width:clamp(40px,calc(5.6 * var(--vh)),52px);height:clamp(40px,calc(5.6 * var(--vh)),52px);border-radius:50%;background:#EEE9FF;display:grid;place-items:center;color:#4A2BF3}
 .lo-av-ico{width:55%;height:55%}
 .lo-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.lo-txt b{font-size:clamp(18px,2.4vh,22px);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.lo-txt b{font-size:clamp(18px,calc(2.4 * var(--vh)),22px);font-weight:800;letter-spacing:-.02em;color:var(--ink)}
 .lo-txt small{font-size:14px;color:#6B6B7E}
 .login-only .lo-btn{margin:0}
 .lo-route{list-style:none;display:flex;justify-content:space-between;position:relative;margin:0;padding:0 4px}

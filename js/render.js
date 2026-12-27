@@ -22,14 +22,14 @@ function badge(k,small){
 // ---------- 공통 조각 ----------
 const tip=$('tip');
 function showTip(e){
-  const t=e.currentTarget,r=t.getBoundingClientRect(),d=t.dataset;
+  const t=e.currentTarget,r=rectOf(t),d=t.dataset;
   const st=el('span',undefined,'tip-state ph-'+(d.ph||''));st.append(el('i'),el('span',d.state||''));
   tip.replaceChildren(st,el('strong',(d.code||'')+' '+(d.title||'')));
   if(d.who)tip.append(el('small',d.who));
   if(d.deps)tip.append(el('small',d.deps,'tip-deps'));
   if(d.wait)tip.append(el('small',d.wait,'tip-wait'));
   tip.hidden=false;
-  const w=tip.offsetWidth/2,x=Math.min(Math.max(r.left+r.width/2,w+8),innerWidth-w-8);
+  const w=tip.offsetWidth/2,x=Math.min(Math.max(r.left+r.width/2,w+8),innerWidth/pageZoom()-w-8);
   const above=r.top>tip.offsetHeight+24;
   tip.classList.toggle('below',!above);
   tip.style.left=x+'px';tip.style.top=(above?r.top-8:r.bottom+8)+'px';
@@ -291,11 +291,11 @@ function renderPerson(focus){
 function drawWires(){
   const NS='http://www.w3.org/2000/svg';
   for(const row of document.querySelectorAll('#detail .xrow')){
-    const svg=row.querySelector('.wires'),R=row.getBoundingClientRect(),S=row.querySelector('.hub .stn').getBoundingClientRect();
+    const svg=row.querySelector('.wires'),R=rectOf(row),S=rectOf(row.querySelector('.hub .stn'));
     svg.replaceChildren();svg.setAttribute('width',R.width);svg.setAttribute('height',R.height);
     const xs=S.left+S.width/2-R.left,ys=S.top+S.height/2-R.top;
     for(const c of row.querySelectorAll('.feed')){
-      const b=c.getBoundingClientRect(),y=b.top+b.height/2-R.top;let d;
+      const b=rectOf(c),y=b.top+b.height/2-R.top;let d;
       if(b.right<=S.left){const x1=b.right-R.left,a=xs-30;d=a-26>x1?`M${x1} ${y} H${a-26} C${a} ${y} ${a} ${ys} ${a+18} ${ys} H${xs}`:`M${x1} ${y} L${xs} ${ys}`}
       else d=`M${xs} ${y} H${b.left-R.left}`;
       const path=document.createElementNS(NS,'path');
