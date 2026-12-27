@@ -134,7 +134,9 @@ function authBox(onMap){
   if(mode==='oauth'){
     // 상단에는 프로필 사진만. 사진이 없거나 못 불러오면 아이디 첫 글자 동그라미. 아이디는 메뉴 안에서 보여 준다.
     btn.classList.add('is-avatar');btn.append(avatarPic(),el('span','@'+auth.login,'who-name'));btn.setAttribute('aria-label','@'+auth.login+' 로그인 메뉴');btn.title='@'+auth.login;
-    menu.append(menuTop('@'+auth.login,'GitHub 로그인으로 조회 중',avatarPic()),rateBox(),el('p',auth.mode==='app'?'연결한 저장소는 비공개도 읽기 전용으로 볼 수 있어요.':'공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
+    menu.append(menuTop('@'+auth.login,'GitHub 로그인으로 조회 중',avatarPic()),rateBox());
+    // GitHub App 로그인은 저장소 고르기 목록에 비공개도 볼 수 있다고 적혀 있어 여기서 되풀이하지 않는다
+    if(auth.mode!=='app')menu.append(el('p','공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
     if(onMap)menu.querySelector('.menu-top').append(syncButton());
     if(onMap)menu.append(autoNote());
     if(getToken())menu.append(menuButton('저장된 개인 토큰 쓰기',()=>useMode('token')));
