@@ -54,6 +54,10 @@ const completed=i=>i?.state==='closed';
 const labels=i=>(i.labels||[]).map(x=>typeof x==='string'?x:x.name).join(' ');
 const workWhy=i=>{const w=i.w||[],pr=w.find(x=>x.pr),br=w.find(x=>x.br);
   return pr?'PR #'+pr.pr+(pr.draft?' (초안)':'')+' 열림':br?'브랜치 '+br.br:/in.progress|in.review|wip|doing|진행 중|진행중|리뷰 중/i.test(labels(i))?'GitHub 「진행 중」 라벨':''};
+// 이 이슈를 닫겠다고 적은 열린 PR (Closes #번호). 상태 옆에 번호로 보여 준다
+const openPrs=i=>(i.w||[]).filter(x=>x.pr);
+const prText=x=>'PR #'+x.pr+(x.draft?' (초안)':'');
+const stateText=(i,ph)=>states[ph]+(ph==='work'?openPrs(i).map(x=>' · '+prText(x)).join(''):'');
 const contract=i=>/mock.ready|contract.ready|목으로 시작|계약 확정/i.test(labels(i));
 function phase(i,m){
   if(i.state==='closed')return 'done';
