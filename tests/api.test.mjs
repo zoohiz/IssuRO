@@ -319,7 +319,7 @@ test('내 저장소 목록: 로그인해야 하고, 공개 저장소만 필요�
   const list = await r.json();
   assert.ok(list.some((x) => x.full_name === 't/r'));
   assert.ok(!list.some((x) => x.full_name === 't/secret'));
-  assert.deepEqual(Object.keys(list[0]).sort(), ['archived', 'description', 'fork', 'full_name', 'has_issues', 'open_issues', 'owner_type', 'pushed_at']);
+  assert.deepEqual(Object.keys(list[0]).sort(), ['archived', 'description', 'fork', 'full_name', 'has_issues', 'id', 'open_issues', 'owner_type', 'pushed_at']);
   assert.ok(r.headers.get('x-ratelimit-limit'));
   const cross = await jar.get(APP + '/api/github/repos?page=1', { 'sec-fetch-site': 'cross-site' });
   assert.equal(cross.status, 403);

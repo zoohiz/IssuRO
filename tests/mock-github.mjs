@@ -152,7 +152,7 @@ export function createMock({ port = 3200 } = {}) {
       st.apiLog.push({ user: u, kind: 'installation-repos', id: Number(ir[1]) });
       const ins = (st.installs || []).find((x) => x.id === Number(ir[1]) && (!x.members || x.members.includes(u)));
       if (!ins) return send(res, 404, { message: 'Not Found' });
-      const list = ins.repos.map((name, i) => { const r = repos.get(name) || {}; return { full_name: name, private: !!r.private, description: r.description || null, pushed_at: new Date(Date.now() - i * 3600e3).toISOString(), archived: false, owner: { login: name.split('/')[0], type: ins.type === 'org' ? 'Organization' : 'User' } }; });
+      const list = ins.repos.map((name, i) => { const r = repos.get(name) || {}; return { id: r.id || 0, full_name: name, private: !!r.private, description: r.description || null, pushed_at: new Date(Date.now() - i * 3600e3).toISOString(), archived: false, owner: { login: name.split('/')[0], type: ins.type === 'org' ? 'Organization' : 'User' } }; });
       return send(res, 200, { total_count: list.length, repositories: list }, rateHeaders(u, true));
     }
     if (p === '/user/orgs') {

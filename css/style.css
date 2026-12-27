@@ -1089,3 +1089,11 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
   .h-stage{zoom:.84;margin-top:clamp(20px,calc(4 * var(--vh)),40px)}
   .h-map{max-height:calc(38 * var(--vh))}
 }
+
+/* 저장소 고르기 목록: 연결한 저장소와 공개 저장소가 둘 다 보이게 넉넉히. 안내문은 목록 끝에 두고 버튼 줄만 아래에 고정한다 */
+.dd-part{padding-top:8px}.dd-part+.dd-inst{padding-top:6px}
+.dd-list .dd-inst+.dd-item,.dd-list .dd-item+.dd-item{margin-top:2px}
+.dd-org-help{margin:12px 10px 4px}
+.dd-app-foot{margin-top:4px;padding:9px 4px 8px}
+.dd-refresh:disabled{text-decoration:none;color:var(--muted);opacity:1}
+@media(min-width:1025px){.dd-list{max-height:clamp(240px,calc(57 * var(--vh) - 127px),430px)}}

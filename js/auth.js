@@ -51,13 +51,14 @@ function moveAccount(from){
   if(typeof from!=='string'||!from||from.toLowerCase()===auth.login.toLowerCase())return;
   const old='oauth:'+from.toLowerCase(),now='oauth:'+auth.login.toLowerCase(),last=store.get('issue-map:picked:'+old);
   if(last){store.set('issue-map:picked:'+now,last);store.del('issue-map:picked:'+old)}
+  const num=store.get('issue-map:picked:'+old+':id');if(num){store.set('issue-map:picked:'+now+':id',num);store.del('issue-map:picked:'+old+':id')}
   dropCaches(old);dropAccountLists();
 }
 // 프로필 메뉴의 ↻: 바꾼 GitHub 아이디 · 사진만 가져온다. 돌려주는 값: 'changed' · 'same' · 'failed'
 async function recheckProfile(){
   try{
     // 로그인 토큰이 만료돼 있으면 조회 요청이 먼저 갱신한다 (바뀐 게 없으면 304라 조회 한도를 쓰지 않는다)
-    await ghGet('latest',1,(readCache()||{}).probe);
+    if(repo)await ghGet('latest',1,(readCache()||{}).probe);
     const d=await withLock(async()=>{const r=await fetch('/api/auth/me?check=1',{credentials:'same-origin',cache:'no-store'});return r.ok?r.json():null});
     if(!d||d.loggedIn!==true||d.checked!==true||!auth.loggedIn||!/^[A-Za-z0-9-]{1,39}$/.test(d.login||''))return 'failed';
     const avatar=safeAvatar(d.avatar_url);if(d.login===auth.login&&avatar===auth.avatar)return 'same';

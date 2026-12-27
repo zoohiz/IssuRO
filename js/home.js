@@ -123,8 +123,10 @@ async function loadOrgRepos(org){
   drawDd();
 }
 // ---------- GitHub App 방식: 설치한 계정 · 조직의 저장소 ----------
-async function loadInstalls(force){
-  if(homeInstallsState==='loading')return;
+// 이미 불러오는 중이면 그 일이 끝나기를 함께 기다린다
+let installsTask=null;
+function loadInstalls(force){return installsTask||(installsTask=readInstalls(force).finally(()=>{installsTask=null}))}
+async function readInstalls(force){
   if(force){try{for(const k of Object.keys(sessionStorage))if(k.startsWith(INSTALLS+identity()))sessionStorage.removeItem(k)}catch{}}
   homeInstallsState='loading';drawDd();
   const pubTask=loadPublic();pubTask.catch(()=>{});
@@ -138,8 +140,36 @@ async function loadInstalls(force){
     await pubTask;
     homeInstallsState='ok';
   }catch(e){if(e.message==='session')return;homeInstallsState=e.message}
+  if(homeInstallsState==='ok')syncPicked();
   drawDd();
   if(homeInstallsState==='ok')autoPickInstalled();
+}
+// GitHub에서 저장소 이름을 바꿨으면 골라 둔 저장소 · 마감일도 새 이름으로 옮긴다 (저장소 번호는 이름을 바꿔도 그대로다)
+function syncPicked(){
+  if(!picked)return;
+  const all=[...homeInstalls,...homePub].flatMap(x=>x.repos),key=PICKED+identity()+':id',same=x=>x.full_name.toLowerCase()===picked.toLowerCase();
+  const now=all.find(same);if(now){if(now.id)store.set(key,now.id+' '+picked);return}
+  const [id,...name]=(store.get(key)||'').split(' '),moved=name.join(' ')===picked&&Number(id)>0&&all.find(x=>x.id===Number(id));if(!moved)return;
+  const old=picked,d=store.get(DUEKEY+old.toLowerCase());
+  if(d){store.set(DUEKEY+moved.full_name.toLowerCase(),d);store.del(DUEKEY+old.toLowerCase())}
+  store.set(RECENT,JSON.stringify(recent().map(x=>x.toLowerCase()===old.toLowerCase()?moved.full_name:x)));
+  if(store.get(PICKED+identity())===old)store.set(PICKED+identity(),moved.full_name);
+  store.set(key,moved.id+' '+moved.full_name);setPicked(moved.full_name);
+}
+// 목록 새로고침: 저장소 목록과 함께 내 GitHub 아이디 · 사진도 새로 가져온다
+let ddNote='';
+async function refreshList(){
+  if(ddNote==='새로고침 중…')return;
+  ddNote='새로고침 중…';drawDd();
+  await loadInstalls(true);  // 로그인 토큰이 만료돼 있으면 여기서 먼저 갱신된다
+  if(!auth.loggedIn){ddNote='';return}
+  const before=auth.login,res=await recheckProfile();
+  if(res==='changed'){
+    const keep=picked;homeShownTicket=auth.login;fillTicket();if(keep)setPicked(keep);
+    if(auth.login!==before){await loadInstalls(true);syncPicked()}else for(const g of homePub)if(g.type==='user')g.avatar_url=auth.avatar;
+  }
+  ddNote=homeInstallsState==='ok'&&res!=='failed'?'새로고침했어요':'';drawDd();
+  setTimeout(()=>{if(ddNote==='새로고침했어요'){ddNote='';drawDd()}},2500);
 }
 // 설치할 때 고른 저장소를 그대로 가져온다.
 // 방금 설치하고 돌아왔으면: 저장소가 하나면 바로 노선도로, 여러 개면 그 계정의 첫 저장소를 골라 두고 목록을 연다.
@@ -188,6 +218,7 @@ function drawInstalls(list,q,match,none){
   }
   const known=new Map();for(const x of [...homePub,...homeInstalls])for(const r of x.repos)known.set(r.full_name.toLowerCase(),r);
   let shown=0;
+  if(homeInstalls.some(x=>!q||x.repos.some(match)))list.append(el('p','연결한 저장소 · 비공개도 볼 수 있어요','dd-group dd-part'));
   for(const x of homeInstalls){
     const items=x.repos.filter(match);if(q&&!items.length)continue;
     const h=el('p',undefined,'dd-group dd-inst');const av=el('span',undefined,'dd-org-av');
@@ -200,7 +231,7 @@ function drawInstalls(list,q,match,none){
   }
   const pubShown=pub.map(g=>({...g,items:g.repos.filter(match)})).filter(g=>g.items.length);
   if(pubShown.length){
-    list.append(el('p','공개 저장소 · 연결 없이 볼 수 있어요','dd-group dd-pub-title'));
+    list.append(el('p','공개 저장소 · 연결 없이 볼 수 있어요','dd-group dd-part dd-pub-title'));
     for(const g of pubShown){
       const h=el('p',undefined,'dd-group dd-inst dd-pub');const av=el('span',undefined,'dd-org-av');
       const src=safeAvatar(g.avatar_url);if(src){const img=document.createElement('img');img.src=src;img.alt='';img.referrerPolicy='no-referrer';av.append(img)}else av.textContent=g.account.slice(0,1).toUpperCase();
@@ -213,8 +244,8 @@ function drawInstalls(list,q,match,none){
   if(q&&!shown&&!extra.length)list.append(none());
   const foot=el('div',undefined,'dd-app-foot');
   foot.append(installButton('+ 조직 · 저장소 더 가져오기','dd-install'));
-  const rf=el('button','목록 새로고침','dd-retry dd-refresh');rf.type='button';rf.onclick=()=>loadInstalls(true);foot.append(rf);
-  foot.prepend(el('p','조직의 비공개 저장소나 목록에 없는 조직은 그 조직에 IssuRO를 연결하면 보여요. 관리자는 바로 설치하고, 멤버는 설치를 요청할 수 있어요.','dd-org-help'));
+  const rf=el('button',ddNote||'목록 새로고침','dd-retry dd-refresh');rf.type='button';rf.disabled=!!ddNote;rf.title='저장소 목록과 내 GitHub 아이디 · 사진을 새로 가져와요';rf.onclick=refreshList;foot.append(rf);
+  list.append(el('p','조직의 비공개 저장소나 목록에 없는 조직은 그 조직에 IssuRO를 연결하면 보여요. 관리자는 바로 설치하고, 멤버는 설치를 요청할 수 있어요.','dd-org-help'));
   list.append(foot);
 }
 
