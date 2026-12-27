@@ -1034,3 +1034,10 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .scroll-rail i::after{content:"";position:absolute;top:0;bottom:0;right:calc(4 * var(--p));width:calc(5 * var(--p));border-radius:9px;background:rgba(0,29,58,.28);transition:width .15s,background .15s}
 .scroll-rail.is-on i,.scroll-rail i:hover,.scroll-rail.is-grab i{opacity:1;transition-duration:.12s}
 .scroll-rail i:hover::after,.scroll-rail.is-grab i::after{width:calc(7 * var(--p));background:rgba(0,29,58,.45)}
+
+/* 스크롤할 때 고정: 탭 아래에 담당자 버튼까지 (넓은 화면만). 누구 노선인지 보이고 바로 다른 사람으로 바꿀 수 있다 */
+#person,#chain,#check-sec{scroll-margin-top:var(--nav-h,60px)}
+@media(min-width:1025px){
+  #person .tabs:not(.is-many){position:sticky;top:calc(var(--nav-h,60px) - 1px);z-index:7;margin:0 0 2px;padding:10px 0;background:var(--bg)}
+  #detail{scroll-margin-top:calc(var(--nav-h,60px) + var(--tabs-h,64px))}
+}

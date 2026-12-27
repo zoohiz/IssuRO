@@ -215,7 +215,9 @@ function renderPerson(focus){
   for(const k of ks){
     const n=open.filter(i=>group(i).includes(k)).length;
     const t=paint(el('button',undefined,'tab'),k);t.type='button';t.setAttribute('aria-pressed',String(k===person));
-    const all=list.filter(i=>group(i).includes(k));t.append(badge(k,true),el('span',who(k)));if(k.toLowerCase()===meKey)t.append(el('em','나','me-tag'));t.append(el('small',all.filter(completed).length+'/'+all.length+' 완료'));t.onclick=()=>selectPerson(k,null,false);tabs.append(t);
+    const all=list.filter(i=>group(i).includes(k));t.append(badge(k,true),el('span',who(k)));if(k.toLowerCase()===meKey)t.append(el('em','나','me-tag'));t.append(el('small',all.filter(completed).length+'/'+all.length+' 완료'));
+    // 버튼이 위에 고정된 채로 다른 사람을 고르면, 그 사람 노선의 처음부터 보여 준다
+    t.onclick=()=>{selectPerson(k,null,false);if(rectOf($('detail')).top<rectOf($('tabs')).bottom-4)$('detail').scrollIntoView({block:'start'})};tabs.append(t);
   }
   markRows();
   const box=$('detail');box.replaceChildren();

@@ -342,6 +342,17 @@ try:
     left = ex.evaluate('document.documentElement.scrollHeight-innerHeight-scrollY')
     check('스크롤 막대: 스크롤할 때만 보이고 끌어서 끝까지 옮길 수 있다', o0 == '0' and o1 == '1' and y0 > 0 and abs(left) < 2, (o0, o1, y0, left))
     ex.evaluate("scrollTo(0,0)")
+    top = lambda q: ex.evaluate("q=>rectOf(document.querySelector(q)).top", q)
+    bot = lambda q: ex.evaluate("q=>rectOf(document.querySelector(q)).bottom", q)
+    ex.click('.lay-tab[data-id="person"]'); ex.evaluate("document.querySelector('#detail').scrollIntoView({block:'start'})"); ex.evaluate("scrollBy(0,150)"); ex.wait_for_timeout(200)
+    a = top('#detail') < top('#tabs') and abs(top('#tabs') - bot('#lay-nav')) < 3
+    ex.locator('#tabs .tab').nth(1).click(); ex.wait_for_timeout(200); b = abs(top('#detail') - bot('#tabs')) < 4
+    check('스크롤하면 탭 아래에 담당자 버튼도 고정되고, 다른 사람을 고르면 그 노선 처음으로 간다', a and b, (a, b, top('#detail'), top('#tabs'), bot('#tabs'), bot('#lay-nav')))
+    ex.click('.lay-tab[data-id="check-sec"]'); ex.wait_for_timeout(200)
+    check('탭이 고정된 채로 다른 탭을 누르면 그 내용의 처음부터 보인다', abs(top('#check-sec') - bot('#lay-nav')) < 4, (top('#check-sec'), bot('#lay-nav')))
+    ex.set_viewport_size({'width': 390, 'height': 844}); m = ex.evaluate("getComputedStyle(document.querySelector('#tabs')).position"); ex.set_viewport_size({'width': 1440, 'height': 900})
+    check('휴대폰에서는 담당자 버튼을 고정하지 않는다', m == 'static', m)
+    ex.evaluate("scrollTo(0,0)")
     ex.click('.lay-tab[data-id="chain"]'); ex.locator('#pick-ui .pk-chip', has_text='@minsu').click(); ex.wait_for_timeout(100)
     check('이슈 고르기: 담당자 거르기 · 눌러서 고르기', ex.locator('#pick-ui .pk-item').count()>0 and all('MI' in t or 'minsu' in t for t in [ex.locator('#pick-ui .pk-item').nth(k).inner_text() for k in range(ex.locator('#pick-ui .pk-item').count())]) and (ex.locator('#pick-ui .pk-item', has_text='#12').click() or ex.input_value('#pick')=='12'))
     check('가는 길: 쉬운 문구 (한 걸음 문구 없음)', '한 걸음' not in ex.inner_text('#chain'))
