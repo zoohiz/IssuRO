@@ -51,15 +51,18 @@ function moveAccount(from){
   if(last){store.set('issue-map:picked:'+now,last);store.del('issue-map:picked:'+old)}
   dropCaches(old);dropAccountLists();
 }
-// 「GitHub에서 업데이트」를 눌렀을 때 아이디 · 사진도 함께 확인하고, 바뀌었으면 화면에 바로 반영한다
+// 프로필 메뉴의 ↻: 바꾼 GitHub 아이디 · 사진만 가져온다. 돌려주는 값: 'changed' · 'same' · 'failed'
 async function recheckProfile(){
   try{
+    // 로그인 토큰이 만료돼 있으면 조회 요청이 먼저 갱신한다 (바뀐 게 없으면 304라 조회 한도를 쓰지 않는다)
+    await ghGet('latest',1,(readCache()||{}).probe);
     const d=await withLock(async()=>{const r=await fetch('/api/auth/me?check=1',{credentials:'same-origin',cache:'no-store'});return r.ok?r.json():null});
-    if(!d||d.loggedIn!==true||!auth.loggedIn||!/^[A-Za-z0-9-]{1,39}$/.test(d.login||''))return;
-    const avatar=safeAvatar(d.avatar_url);if(d.login===auth.login&&avatar===auth.avatar)return;
+    if(!d||d.loggedIn!==true||d.checked!==true||!auth.loggedIn||!/^[A-Za-z0-9-]{1,39}$/.test(d.login||''))return 'failed';
+    const avatar=safeAvatar(d.avatar_url);if(d.login===auth.login&&avatar===auth.avatar)return 'same';
     auth.login=d.login;auth.avatar=avatar;moveAccount(d.renamed_from);
     renderAuth();renderRate();if(!$('dash').hidden&&list.length)render();
-  }catch{}
+    return 'changed';
+  }catch{return 'failed'}
 }
 
 function closeMenus(){for(const m of document.querySelectorAll('.auth-menu'))m.hidden=true;for(const b of document.querySelectorAll('.profile'))b.setAttribute('aria-expanded','false')}
@@ -79,7 +82,8 @@ async function logout(){
 }
 function useMode(mode){
   store.set(AUTHPREF,mode);renderAuth();renderRate();
-  if(!$('dash').hidden)setStatus((mode==='token'?'개인 토큰으로':mode==='oauth'?'GitHub 로그인으로':'로그인 없이')+' 불러오도록 바꿨어요. '+refreshName()+'를 누르면 바로 바뀐 방식으로 불러와요.');
+  if(!$('dash').hidden)setStatus((mode==='token'?'개인 토큰으로':mode==='oauth'?'GitHub 로그인으로':'로그인 없이')+' 불러오도록 바꿨어요.'+(mode==='none'?' 「GitHub에서 업데이트」를 누르면 바뀐 방식으로 불러와요.':''));
+  if(mode!=='none'&&!$('dash').hidden)refresh();
 }
 function clearToken(){
   store.del(TOKEN);session.del(TOKEN);dropCaches('token');
@@ -112,6 +116,7 @@ function fillRateBox(b,r){
   }
   b.append(el('p',full?'한도가 다시 채워졌어요':on?(r.reset?timeKo(r.reset)+'에 다시 채워져요':''):'GitHub에서 불러오면 표시돼요','mr-reset'));
 }
+const autoNote=()=>el('p','이슈 · PR은 1분마다 자동으로 갱신돼요.','menu-auto');
 function outButton(text,fn){const b=menuButton(text,fn,'menu-item danger');b.prepend(svgIcon(OUT_ICON,'out-ico'));return b}
 // 상단 메뉴: 로그인 버튼 또는 프로필(아이디 · 사진) + 드롭다운
 function authBox(onMap){
@@ -127,12 +132,13 @@ function authBox(onMap){
     btn.classList.add('is-avatar');btn.append(avatarPic(),el('span','@'+auth.login,'who-name'));btn.setAttribute('aria-label','@'+auth.login+' 로그인 메뉴');btn.title='@'+auth.login;
     menu.append(menuTop('@'+auth.login,'GitHub 로그인으로 조회 중',avatarPic()),rateBox(),el('p',auth.mode==='app'?'연결한 저장소는 비공개도 읽기 전용으로 볼 수 있어요.':'공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
     if(onMap)menu.querySelector('.menu-top').append(syncButton());
+    if(onMap)menu.append(autoNote());
     if(getToken())menu.append(menuButton('저장된 개인 토큰 쓰기',()=>useMode('token')));
     menu.append(outButton('로그아웃',logout));
   }else{
     btn.append(el('span','개인 토큰','who-name'));btn.setAttribute('aria-label','개인 토큰 메뉴');
     menu.append(menuTop('개인 토큰','개인 토큰으로 조회 중'),rateBox(),el('p','토큰 권한이 있으면 비공개 저장소도 볼 수 있어요.','menu-sub'));
-    if(onMap)menu.querySelector('.menu-top').append(syncButton());
+    if(onMap)menu.append(autoNote());
     if(auth.available)menu.append(auth.loggedIn?menuButton('GitHub 로그인으로 바꾸기',()=>useMode('oauth')):loginLink('GitHub로 로그인','menu-item gh-inline'));
     menu.append(outButton('개인 토큰 지우기',clearToken));
   }
@@ -141,13 +147,25 @@ function authBox(onMap){
   box.append(btn,menu);return box;
 }
 
-// 자동으로 확인하는 동안(로그인 · 개인 토큰)에는 화면의 업데이트 버튼을 빼고, 프로필 메뉴 오른쪽 위의 새로고침 아이콘으로 대신한다
-const refreshName=()=>authMode()==='none'?'「GitHub에서 업데이트」':'프로필 메뉴의 새로고침(↻)';
+// 자동으로 갱신하는 동안(로그인 · 개인 토큰)에는 화면의 업데이트 버튼을 뺀다
 function renderRefresh(){const b=$('refresh');if(b)b.hidden=authMode()!=='none'||repo==='example/issuro'}
 const SYNC_ICON='M8 2.5a5.5 5.5 0 0 0-4.6 2.5V3H2v4.5h4.5V6H4.4A4 4 0 0 1 12 8h1.5A5.5 5.5 0 0 0 8 2.5zM9.5 8.5V10h2.1A4 4 0 0 1 4 8H2.5a5.5 5.5 0 0 0 10.1 3v2H14V8.5z';
+const SYNC_HELP='닉네임 · 프로필 사진을 바꿨을 때 눌러 주세요';
+const SYNC_DONE={changed:'새 프로필을 가져왔어요',same:'이미 최신 프로필이에요',failed:'가져오지 못했어요. 잠시 뒤 다시 눌러 주세요'};
 function syncButton(){
-  const b=menuButton('',()=>refresh(true),'menu-sync');b.append(svgIcon(SYNC_ICON));
-  b.setAttribute('aria-label','새로고침');b.title=authMode()==='oauth'?'새로고침 (바꾼 GitHub 아이디 · 사진도 가져와요)':'새로고침';return b;
+  const w=el('span',undefined,'menu-sync-wrap'),b=el('button',undefined,'menu-sync'),tip=el('span',SYNC_HELP,'sync-tip');
+  b.type='button';b.setAttribute('aria-label','프로필 새로고침. '+SYNC_HELP);b.append(svgIcon(SYNC_ICON));tip.setAttribute('role','status');
+  b.onclick=async e=>{
+    e.stopPropagation();if(b.disabled)return;
+    b.disabled=true;b.classList.add('spin');const res=await recheckProfile();
+    // 바뀌었으면 메뉴가 새로 그려지므로, 새 메뉴를 다시 열고 거기에 결과를 보여 준다
+    let box=w.closest('.auth-box');
+    if(res==='changed'){box=document.querySelector('#auth-slot .auth-box');const p=box&&box.querySelector('.profile');if(p)p.click()}
+    b.disabled=false;b.classList.remove('spin');
+    const t=box&&box.querySelector('.sync-tip');if(!t)return;
+    t.textContent=SYNC_DONE[res];t.classList.add('show');setTimeout(()=>{t.classList.remove('show');t.textContent=SYNC_HELP},3500);
+  };
+  w.append(b,tip);return w;
 }
 function renderAuth(){
   renderRefresh();

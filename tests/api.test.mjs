@@ -102,7 +102,7 @@ test('로그인: PKCE S256 · state · read:org 권한만 · 정해진 콜백 �
   assert.ok(!/ghu_|ghr_|token/i.test(text), '응답에 토큰 없음');
 });
 
-test('GitHub에서 아이디를 바꾸면: 「업데이트」 때(check=1)만 확인하고, 다시 로그인하지 않아도 바뀐다', async () => {
+test('GitHub에서 아이디를 바꾸면: 프로필 새로고침 때(check=1)만 확인하고, 다시 로그인하지 않아도 바뀐다', async () => {
   const { jar } = await login('alice');
   const me = async (q = '') => (await jar.get(APP + '/api/auth/me' + q)).json();
   try {

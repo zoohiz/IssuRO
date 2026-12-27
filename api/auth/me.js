@@ -8,13 +8,14 @@ import { fetchUser } from '../../server/github.js';
 const appInfo = (cfg) => (cfg.appSlug ? { mode: 'app', install_url: cfg.installUrl } : { mode: 'oauth' });
 
 // 로그인은 몇 달씩 유지되므로, 그 사이 GitHub에서 바꾼 아이디 · 사진을 다시 확인한다.
-// 「업데이트」 버튼을 누를 때(?check=1)만 GitHub에 묻는다. 페이지를 열 때는 쿠키에 있는 값만 쓴다.
+// 프로필 메뉴의 새로고침을 누를 때(?check=1)만 GitHub에 묻는다. 페이지를 열 때는 쿠키에 있는 값만 쓴다.
 // 토큰 갱신은 여기서 하지 않는다(Refresh Token은 한 번만 쓸 수 있어 조회 요청 쪽에서만 갱신).
 async function freshProfile(cfg, s) {
   const u = accessUsable(s) ? await fetchUser(cfg, s.at, 5000) : null;
-  if (!u || (s.id && u.id !== s.id) || (u.login === s.login && u.avatar === s.avatar)) return { s };
+  if (!u || (s.id && u.id !== s.id)) return { s };
+  if (u.login === s.login && u.avatar === s.avatar) return { s, checked: true };
   const next = { ...s, login: u.login, avatar: u.avatar };
-  return { s: next, cookie: await sessionCookie(cfg, next), renamedFrom: u.login !== s.login ? s.login : '' };
+  return { s: next, checked: true, cookie: await sessionCookie(cfg, next), renamedFrom: u.login !== s.login ? s.login : '' };
 }
 
 export default {
@@ -28,10 +29,10 @@ export default {
       return json({ enabled: true, loggedIn: false, expired: !!extra['Set-Cookie'], ...appInfo(cfg) }, 200, { ...extra, Vary: 'Cookie' });
     }
     const check = new URL(request.url).searchParams.get('check') === '1';
-    const { s, cookie, renamedFrom } = check ? await freshProfile(cfg, saved) : { s: saved };
+    const { s, cookie, renamedFrom, checked } = check ? await freshProfile(cfg, saved) : { s: saved };
     return json({
       enabled: true, loggedIn: true, login: s.login, avatar_url: s.avatar, ...appInfo(cfg),
-      ...(renamedFrom ? { renamed_from: renamedFrom } : {}),
+      ...(renamedFrom ? { renamed_from: renamedFrom } : {}), ...(checked ? { checked: true } : {}),
     }, 200, { ...(cookie ? { 'Set-Cookie': cookie } : {}), Vary: 'Cookie' });
   },
 };

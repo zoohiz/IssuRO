@@ -89,8 +89,10 @@ def settled(page):
     for _ in range(2):  # 막 시작한 요청은 바로 안 보일 수 있어 조금 뒤에 한 번 더 본다
         page.wait_for_function("async()=>{const q=await navigator.locks.query();return !loading&&!checking&&!q.held.length&&!q.pending.length}", timeout=15000); page.wait_for_timeout(250)
 def press(page):
-    # 로그인하지 않았으면 화면의 버튼, 로그인 · 개인 토큰이면 프로필 메뉴의 새로고침 아이콘
+    # 로그인하지 않았으면 화면의 버튼. 로그인 · 개인 토큰이면 화면에 버튼이 없으니 새로 불러오기를 직접 부른다
     if page.locator('#refresh').is_visible(): return page.click('#refresh')
+    page.evaluate('void refresh(true)')
+def sync_profile(page):
     if not page.locator('#auth-slot .menu-sync').is_visible(): page.click('#auth-slot .profile')
     page.click('#auth-slot .menu-sync')
 def no_hscroll(page): return page.evaluate('document.documentElement.scrollWidth<=window.innerWidth+1')
@@ -187,7 +189,14 @@ try:
     pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
     check('프로필 메뉴: 인증 상태 · 조회 한도 · 로그아웃', '로그인으로 조회' in pg.inner_text('#auth-slot .auth-menu') and '로그아웃' in pg.inner_text('#auth-slot .auth-menu') and '5,000회' in pg.inner_text('#auth-slot .auth-menu'), pg.inner_text('#auth-slot .auth-menu'))
     pg.screenshot(path=OUT + '/2-login-menu-desktop.png'); pg.keyboard.press('Escape')
-    check('로그인하면 업데이트 버튼은 없고 프로필 메뉴에 새로고침 아이콘', not pg.locator('#refresh').is_visible() and pg.locator('#auth-slot .menu-sync').count() == 1 and pg.get_attribute('#auth-slot .menu-top .menu-sync', 'aria-label') == '새로고침')
+    check('로그인하면 업데이트 버튼은 없고, 1분마다 갱신된다고 알려 준다', not pg.locator('#refresh').is_visible() and '1분마다 자동으로 갱신' in pg.text_content('#auth-slot .auth-menu') and '1분마다 자동 갱신' in pg.text_content('#status'), pg.text_content('#status'))
+    pg.click('#auth-slot .profile'); tipv = "getComputedStyle(document.querySelector('#auth-slot .sync-tip')).visibility"
+    hid = pg.evaluate(tipv); pg.hover('#auth-slot .menu-sync'); pg.wait_for_timeout(250)
+    check('새로고침 아이콘에 마우스를 올리면 언제 누르는지 알려 준다', hid == 'hidden' and pg.evaluate(tipv) == 'visible' and '프로필 사진을 바꿨을 때' in pg.inner_text('#auth-slot .sync-tip'), hid)
+    pg.screenshot(path=OUT + '/8-sync-tip.png')
+    pg._reqs.clear(); sync_profile(pg); pg.wait_for_function("document.querySelector('#auth-slot .sync-tip').textContent.includes('이미 최신')", timeout=8000)
+    check('새로고침은 프로필만 가져온다 (이슈는 다시 받지 않음)', any('check=1' in u for u in pg._reqs) and not any('/api/github/issues' in u for u in pg._reqs), pg._reqs)
+    pg.keyboard.press('Escape'); pg.mouse.move(5, 300)
     # 초기화 시각이 지나면 다시 불러오지 않아도 가득 찬 한도를 보여 준다
     keep = pg.evaluate("(()=>{const k=RATE+identity(),v=store.get(k),r=rate;rate=null;store.set(k,JSON.stringify({id:identity(),remaining:12,limit:5000,reset:Date.now()-1000}));renderRate();const t=document.querySelector('#auth-slot .menu-rate').textContent,low=document.querySelector('#auth-slot .menu-rate').classList.contains('low');rate=r;store.set(k,v);renderRate();return [t,low]})()")
     check('조회 한도: 초기화 시각이 지나면 5,000회로 표시', '5,000 / 5,000회' in keep[0] and '다시 채워졌어요' in keep[0] and not keep[1], keep)
@@ -224,13 +233,13 @@ try:
     ap.evaluate("Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'))"); ap.wait_for_timeout(500)
     check('자동 확인: 돌아오면 바로 확인한다', any('/api/github/latest' in u for u in ap._reqs), ap._reqs[:3])
     ap.close(); ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES})
-    # GitHub에서 아이디를 바꾼 뒤: 열 때는 확인하지 않고, 「업데이트」를 누르면 바로 반영된다
+    # GitHub에서 아이디를 바꾼 뒤: 열 때는 확인하지 않고, 프로필 새로고침을 누르면 바로 반영된다
     ctl(rename={'user': 'alice', 'login': 'alice-new'}); pg._reqs.clear(); pg.reload(); loaded(pg); pg.wait_for_timeout(500)
     check('페이지를 열 때는 아이디를 GitHub에 다시 묻지 않음', not any('check=1' in u for u in pg._reqs) and pg.text_content('#auth-slot .menu-user') == '@alice', pg.text_content('#auth-slot .menu-user'))
-    pg.evaluate('lastFetchAt=0'); press(pg)
+    pg.evaluate('lastFetchAt=0'); sync_profile(pg)
     pg.wait_for_function("document.querySelector('#auth-slot .menu-user').textContent==='@alice-new'", timeout=8000)
-    check('「업데이트」를 누르면 바꾼 아이디 표시 · 예전 아이디 저장 내용 삭제', pg.evaluate("Object.keys(localStorage).every(k=>!/oauth:alice(:|$)/.test(k))"), pg.evaluate('Object.keys(localStorage)'))
-    ctl(rename={'user': 'alice', 'login': 'alice'}); pg.evaluate('lastFetchAt=0'); press(pg)
+    check('프로필 새로고침을 누르면 바꾼 아이디 표시 · 예전 아이디 저장 내용 삭제', pg.evaluate("Object.keys(localStorage).every(k=>!/oauth:alice(:|$)/.test(k))"), pg.evaluate('Object.keys(localStorage)'))
+    ctl(rename={'user': 'alice', 'login': 'alice'}); pg.evaluate('lastFetchAt=0'); sync_profile(pg)
     pg.wait_for_function("document.querySelector('#auth-slot .menu-user').textContent==='@alice'", timeout=8000); pg.reload(); loaded(pg)
 
     # 중복 클릭 · 30초 안 다시 누르기 · ETag 304
