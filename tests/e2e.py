@@ -216,7 +216,10 @@ try:
     pg.evaluate('lastFetchAt=0'); press(pg); pg.wait_for_selector('#lay-pr .pr-ago', timeout=8000)
     href = parse_qs(urlparse(pg.get_attribute('#lay-pr .pr-pill:not(.is-ok)', 'href')).query).get('q', [''])[0]
     mine = pg.locator('#lay-pr .is-ok'); mq = parse_qs(urlparse(mine.get_attribute('href')).query).get('q', [''])[0]
-    check('승인된 내 PR: 개수 · GitHub 목록 링크 · 언제 줄어드는지 설명', '1개' in mine.inner_text() and mq == 'is:pr is:open draft:false review:approved author:@me' and '머지하거나 닫으면 줄어들어요' in mine.get_attribute('title'), (mine.inner_text(), mq))
+    check('승인된 내 PR: 개수 · GitHub 목록 링크', '1개' in mine.inner_text() and mq == 'is:pr is:open draft:false review:approved author:@me' and not mine.get_attribute('title'), (mine.inner_text(), mq))
+    tipv = lambda q: pg.evaluate("q=>getComputedStyle(document.querySelector(q)).visibility", q)
+    pg.mouse.move(2, 2); pg.wait_for_timeout(250); t0 = tipv('#pr-tip-mine'); mine.hover(); pg.wait_for_timeout(450); t1 = tipv('#pr-tip-mine'); t2 = tipv('#pr-tip-wait'); pg.mouse.move(2, 2)
+    check('PR 버튼 말풍선: 마우스를 올린 버튼만 · 언제 줄어드는지 설명', (t0, t1, t2) == ('hidden', 'visible', 'hidden') and '머지하거나 닫으면 줄어들어요' in pg.text_content('#pr-tip-mine') and '내가 올린 PR도' in pg.text_content('#pr-tip-wait'), (t0, t1, t2))
     check('승인 안 된 PR: 개수 · 시간은 버튼 밖 · GitHub 목록 링크', '2개' in pg.inner_text('.pr-pill:not(.is-ok)') and '전' not in pg.inner_text('.pr-pill:not(.is-ok)') and pg.inner_text('.pr-ago') == '가장 최근 12분 전' and href == 'is:pr is:open draft:false -review:approved', (pg.inner_text('#lay-pr'), href))
     check('승인 안 된 PR 조회가 남은 조회 횟수를 바꾸지 않음', pg.evaluate('currentRate().limit') == 5000)
     pg.reload(); loaded(pg)
