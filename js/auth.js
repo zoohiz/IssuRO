@@ -39,7 +39,7 @@ async function initAuth(force){
     store.del(NOAUTH);auth.available=true;
     // GitHub App 방식이면 설치 화면 주소를 받는다 (https://github.com/apps/<이름>/installations/select_target 모양만)
     if(d.mode==='app'&&typeof d.install_url==='string'){try{const u=new URL(d.install_url);if(/^https?:$/.test(u.protocol)&&/^\/apps\/[a-z0-9-]+\/installations\/(new|select_target)$/.test(u.pathname)){auth.mode='app';auth.installUrl=u.href}}catch{}}
-    if(d.loggedIn===true&&typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)){auth.loggedIn=true;auth.login=d.login;auth.avatar=safeAvatar(d.avatar_url);auth.stale=d.stale===true;moveAccount(d.renamed_from)}
+    if(d.loggedIn===true&&typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)){auth.loggedIn=true;auth.login=d.login;auth.avatar=safeAvatar(d.avatar_url)}
     else auth.expired=d.expired===true;
   }catch{store.set(NOAUTH,String(Date.now()+5*60e3))}
 }
@@ -51,10 +51,10 @@ function moveAccount(from){
   if(last){store.set('issue-map:picked:'+now,last);store.del('issue-map:picked:'+old)}
   dropCaches(old);dropAccountLists();
 }
-// 토큰이 막 갱신된 뒤 아이디 · 사진을 한 번 더 확인하고, 바뀌었으면 화면에도 바로 반영한다
+// 「업데이트」를 눌렀을 때 아이디 · 사진도 함께 확인하고, 바뀌었으면 화면에 바로 반영한다
 async function recheckProfile(){
   try{
-    const d=await withLock(async()=>{const r=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});return r.ok?r.json():null});
+    const d=await withLock(async()=>{const r=await fetch('/api/auth/me?check=1',{credentials:'same-origin',cache:'no-store'});return r.ok?r.json():null});
     if(!d||d.loggedIn!==true||!auth.loggedIn||!/^[A-Za-z0-9-]{1,39}$/.test(d.login||''))return;
     const avatar=safeAvatar(d.avatar_url);if(d.login===auth.login&&avatar===auth.avatar)return;
     auth.login=d.login;auth.avatar=avatar;moveAccount(d.renamed_from);

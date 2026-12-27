@@ -46,7 +46,7 @@ export default {
       const tokens = tokenFields(ex.data);
       const user = await fetchUser(cfg, tokens.at);
       if (!user) return redirect(withInstall(withAuthResult(ret, 'error')), clear);
-      const session = { v: 2, ...tokens, login: user.login, id: user.id, avatar: user.avatar, iat: Date.now(), chk: Date.now() };
+      const session = { v: 2, ...tokens, login: user.login, id: user.id, avatar: user.avatar, iat: Date.now() };
       return redirect(withInstall(withAuthResult(ret, 'ok')), [...clear, await sessionCookie(cfg, session)]);
     }
     if (!tx) return redirect(withAuthResult('/', 'expired'), clear);
@@ -64,7 +64,7 @@ export default {
     const user = await fetchUser(cfg, tokens.at);
     if (!user) return redirect(withAuthResult(ret, 'error'), clear);
 
-    const session = { v: 2, ...tokens, login: user.login, id: user.id, avatar: user.avatar, iat: Date.now(), chk: Date.now() };
+    const session = { v: 2, ...tokens, login: user.login, id: user.id, avatar: user.avatar, iat: Date.now() };
     // GitHub App 방식에서 연결된 계정 · 조직이 아직 없으면, IssuRO를 거치지 않고 GitHub의 조직 · 저장소 고르기 화면으로 바로 이어 준다.
     // (특정 저장소 노선도를 보다가 로그인한 경우는 그 노선도로 그대로 돌아간다)
     if (cfg.appSlug && !new URL(ret, 'http://local').searchParams.has('repo') && await hasNoInstallations(cfg, tokens.at)) {

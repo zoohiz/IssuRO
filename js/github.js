@@ -41,10 +41,7 @@ const fmt=n=>Number(n).toLocaleString('ko-KR');
 // ---------- 요청 ----------
 // 로그인 사용자는 이 사이트의 서버를 거치고, 나머지는 브라우저가 GitHub에 바로 묻는다.
 // 서버를 거치는 요청은 탭이 여러 개여도 한 번에 하나씩 보낸다 (토큰 갱신이 겹치지 않게).
-function withLock(fn){
-  const run=async()=>{try{return await fn()}finally{if(auth.stale){auth.stale=false;setTimeout(recheckProfile,0)}}};
-  return navigator.locks&&navigator.locks.request?navigator.locks.request('issue-map-github',run):run();
-}
+function withLock(fn){return navigator.locks&&navigator.locks.request?navigator.locks.request('issue-map-github',fn):fn()}
 async function ghGet(kind,page,etag){
   const extra=etag?{'If-None-Match':etag}:{};
   if(authMode()==='oauth'){
@@ -154,6 +151,7 @@ async function refresh(manual){
     store.del(OLD_CACHE+repo.toLowerCase());store.del(RETRY+id);store.del(RETRY+id+':kind');
     addRecent(repo);render();
     setStatus(last+'에 불러왔어요. 이슈 '+list.length+'개'+(capped?' (이슈가 많아 최근 '+MAX_PAGES*100+'개만 봐요)':'')+'.');
+    if(manual===true&&authMode()==='oauth')recheckProfile();
   }catch(e){
     if(e instanceof GhError&&(e.kind==='primary'||e.kind==='secondary')){
       retryAt=e.until;waitKind=e.kind;store.set(RETRY+id,String(retryAt));store.set(RETRY+id+':kind',e.kind);showWait();

@@ -6,7 +6,6 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash, randomBytes } from 'node:crypto';
-import { sealData, unsealData } from 'iron-session';
 import { createMock } from './mock-github.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -103,19 +102,13 @@ test('로그인: PKCE S256 · state · read:org 권한만 · 정해진 콜백 �
   assert.ok(!/ghu_|ghr_|token/i.test(text), '응답에 토큰 없음');
 });
 
-test('GitHub에서 아이디를 바꾸면: 다시 로그인하지 않아도 새 아이디로 바뀐다', async () => {
+test('GitHub에서 아이디를 바꾸면: 「업데이트」 때(check=1)만 확인하고, 다시 로그인하지 않아도 바뀐다', async () => {
   const { jar } = await login('alice');
-  const name = [...jar.c.keys()].find((k) => k.includes('session'));
-  const edit = async (patch) => { const d = await unsealData(jar.c.get(name), { password: SECRET }); jar.c.set(name, await sealData({ ...d, ...patch }, { password: SECRET })); };
-  const me = async () => (await jar.get(APP + '/api/auth/me')).json();
+  const me = async (q = '') => (await jar.get(APP + '/api/auth/me' + q)).json();
   try {
     await control({ rename: { user: 'alice', login: 'alice-new' } });
-    assert.equal((await me()).login, 'alice', '방금 확인했으면 GitHub에 다시 묻지 않는다');
-    await edit({ chk: undefined, atExp: Date.now() + 60e3 });
-    let d = await me();
-    assert.equal(d.login, 'alice'); assert.equal(d.stale, true, '토큰이 곧 만료되면 갱신 뒤에 다시 묻게 한다');
-    await edit({ atExp: Date.now() + 3600e3 }); // 이 기능이 생기기 전에 로그인한 쿠키(chk 없음)와 같다
-    d = await me();
+    assert.equal((await me()).login, 'alice', '페이지를 열 때는 GitHub에 묻지 않는다');
+    let d = await me('?check=1');
     assert.equal(d.login, 'alice-new'); assert.equal(d.renamed_from, 'alice');
     d = await me();
     assert.equal(d.login, 'alice-new', '새 아이디가 쿠키에 저장된다'); assert.equal(d.renamed_from, undefined);
