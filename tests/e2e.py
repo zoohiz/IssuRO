@@ -441,7 +441,7 @@ try:
     # 짧은 주소: 바로 열기 · 새로고침 · 저장소 바꾸기 · 공유 링크 · 없는 파일은 그대로 404
     pu = watch(ctx.new_page()); pu.goto(APP + '/t/r'); loaded(pu); u1 = pu.url; pu.reload(); loaded(pu); pu.click('#share'); pu.wait_for_timeout(150); copied = pu.evaluate('navigator.clipboard.readText()')
     check('짧은 주소로 바로 열리고 새로고침해도 그대로, 복사한 링크에는 마감일도', u1 == pu.url == APP + '/t/r' and pu.locator('.line-row').count() >= 2 and copied == APP + '/t/r?due=2026-12-31' and not pu._errs, (u1, copied, pu._errs))
-    pu.goto(APP + '/?repo=t%2Fr'); loaded(pu); old = pu.url; pu.click('#change'); pu.wait_for_selector('#ticket:not([hidden])'); ch = pu.url
+    pu.goto(APP + '/?repo=t%2Fr'); loaded(pu); check('저장소 바꾸기는 위쪽 메뉴에', pu.locator('header.bar #change').is_visible()); old = pu.url; pu.click('#change'); pu.wait_for_selector('#ticket:not([hidden])'); ch = pu.url
     check('예전 링크도 열리고 짧은 주소로 바뀐다 · 저장소 바꾸기', old == APP + '/t/r' and urlparse(ch).path == '/' and 'change=1' in ch, (old, ch))
     st = [ctx.request.get(APP + p).status for p in ('/js/none.js', '/api/none/x', '/server/proxy.js', '/js/main.js')]; check('짧은 주소가 다른 파일 · API 주소를 가로채지 않는다', st == [404, 404, 404, 200], st); pu.close()
     # 처음 여는 저장소: 불러오는 동안 「없어요」로 보이지 않고, 실패하면 기다리는 화면을 끝낸다

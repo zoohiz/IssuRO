@@ -515,7 +515,7 @@ function showExample(){
   document.title='예시 노선도 | IssuRO';$('title').textContent='예시 노선도';
   const a=$('repo-link');a.removeAttribute('href');a.textContent='예시 노선도 · 실제 저장소가 아니에요';
   for(const id of ['refresh','share'])$(id).hidden=true;
-  $('change').textContent='내 저장소로 보기';$('change').onclick=()=>{location.href=window.ISSURO_HOME||'/'};
+  $('change').textContent='내 저장소로 보기';$('change').title='';$('change').removeAttribute('aria-label');$('change').onclick=()=>{location.href=window.ISSURO_HOME||'/'};
   updateDeadline();
   const d=exampleData();list=assemble(d.pages,d.branches);capped=false;render();
   setStatus('예시 데이터로 그린 노선도예요. GitHub를 조회하지 않아요.');
