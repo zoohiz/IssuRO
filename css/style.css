@@ -719,7 +719,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .lay-off,.lay-hide{display:none!important}
 .lay-h{font-size:26px;font-weight:800;letter-spacing:-.03em;margin:44px 0 14px}
 .lay-nav{position:sticky;top:0;z-index:8;display:flex;gap:4px;margin:40px 0 0;padding:8px 0 0;background:var(--bg);border-bottom:1.5px solid #E4E0F5;overflow-x:auto;scrollbar-width:none}
-.lay-brief+.lay-nav{margin-top:28px}
+.lay-nav{margin-top:28px}
 .lay-tab{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:12px 16px 13px;font-size:16px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1.5px;border-radius:10px 10px 0 0}
 .lay-tab:hover{color:var(--ink);background:#F1EEFC}
 .lay-tab[aria-selected=true]{color:var(--primary);border-bottom-color:var(--primary);font-weight:800}
@@ -736,10 +736,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .brief-list li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brief-list li b{flex:none;color:var(--primary)}
 ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{color:var(--primary)}ol.brief-list li:hover span{color:var(--primary)}
-.brief-check{flex:1}.brief-check strong{display:block;font-size:22px;font-weight:800}.brief-check p{color:var(--muted);font-size:14px;margin-top:4px}
-.brief-more{align-self:flex-start;margin-top:12px;border:0;background:none;padding:0;color:var(--primary);font-weight:700;font-size:14px}
-.brief-more::after{content:" →"}
-@media(max-width:900px){.lay-brief{grid-template-columns:1fr}.lay-tab{padding:10px 12px;font-size:14.5px}}
+@media(max-width:900px){.lay-brief{grid-template-columns:minmax(0,1fr)}.lay-tab{padding:10px 12px;font-size:14.5px}}
 
 /* 요약 카드: 담당자 · 먼저 끝낼 사람 */
 .brief-sub{font-size:12.5px;color:var(--muted);margin:-6px 0 10px}
@@ -867,23 +864,9 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 @media(max-width:760px){.legend .lg-all{font-size:12px;padding-right:10px;margin-right:-6px}}
 
 /* 좁은 화면: 「지금 확인할 것」 카드 3개를 가로로, 카드마다 핵심 하나만 */
-.brief-mini{display:none}
 @media(max-width:760px){
-  .lay-brief{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  .lay-brief .brief-card{padding:0;border-radius:14px;overflow:hidden}
-  .lay-brief .brief-card>:not(.brief-mini){display:none}
-  .brief-mini{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;height:100%;border:0;background:none;text-align:left;padding:12px 10px 11px;color:var(--ink)}
-  .brief-mini:not(:disabled):active{background:#F4F1FF}
-  .bm-label{font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.3;min-height:2.6em}
-  .bm-main{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%}
-  .bm-main .badge{width:20px;height:20px;font-size:8px;flex:none}
-  .bm-main b{font-size:17px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-  .bm-sub{font-size:12px;font-weight:700;color:var(--primary)}
-  .brief-mini:disabled .bm-sub{color:var(--muted)}
   .lay-h{font-size:20px;margin:28px 0 10px}
 }
-@media(max-width:760px){.bm-main b.bm-nick{font-size:14px;letter-spacing:-.01em}}
-@media(max-width:760px){.bm-main{min-height:26px}}
 /* 넓은 화면: 선행 카드를 역보다 살짝 위에 두어 「먼저」인 느낌이 나게. 선이 위에서 역으로 내려와 들어간다 */
 @media(min-width:761px){
   .xrow .feeds{transform:translateY(-26px)}
@@ -1025,3 +1008,21 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .menu-sync:hover+.sync-tip,.menu-sync:focus-visible+.sync-tip,.sync-tip.show{opacity:1;visibility:visible}
 .menu-auto{margin:10px 2px 0;font-size:13.5px;line-height:1.5;color:#4A4A5E}
 .menu-sub{margin-bottom:4px}.menu-auto+.menu-item{margin-top:14px}
+
+/* 「지금 확인할 것」은 노선도 바로 위. 접으면 카드마다 가장 급한 것 한 줄, 펼치면 5개까지 */
+.lay-hrow{margin:26px 0 12px}
+.lay-brief{margin-bottom:24px}
+.brief-card{padding:15px 20px 13px}
+.brief-card h3{font-size:16px;color:var(--ink);margin-bottom:9px}
+.brief-sub{font-size:13.5px;margin-bottom:8px}
+.lay-brief:not(.is-open) .brief-list li:nth-child(n+2){display:none}
+.brief-check{display:flex;align-items:center;gap:9px;width:calc(100% + 12px);margin:0 -6px;padding:5px 6px;border:0;border-radius:8px;background:none;text-align:left;font-size:15px;line-height:1.6}
+.brief-check b{flex:none;color:var(--primary);font-weight:800}
+.bc-sum{min-width:0}
+.lay-brief:not(.is-open) .bc-sum,.is-open .bc-one{display:none}.is-open .brief-check{align-items:baseline}
+.bc-go{flex:none;margin-left:auto;font-size:13.5px;font-weight:700;color:var(--primary)}
+.brief-check:hover{background:#F4F1FF}
+.brief-toggle{margin-left:auto;border:0;background:none;padding:6px 4px;font-size:14.5px;font-weight:700;color:var(--primary)}
+.brief-toggle::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.brief-toggle[aria-expanded="true"]::after{margin-bottom:-1px;transform:rotate(225deg)}
+@media(max-width:760px){.lay-brief{gap:8px}.brief-card{padding:13px 15px 11px;border-radius:14px}.brief-card h3{font-size:15px;margin-bottom:8px}.brief-sub{font-size:13px;margin-bottom:5px}.lay-hrow .lay-h{flex:1}.brief-toggle{order:1}.lay-pr{order:2;flex-basis:100%}}

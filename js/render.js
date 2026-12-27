@@ -272,7 +272,7 @@ function renderPerson(focus){
     const pend=ds.filter(n=>!completed(m.get(n))),ul=opensAfter(i.number,next,m).filter(d=>!loop.includes(d.number));
     if(pend.length){const w=el('div',undefined,'rel wait');w.append(el('span','먼저 끝나야 하는 이슈','rl'));for(const n of pend)w.append(m.get(n)?jump(m.get(n)):missChip(n));card.append(w)}
     if(ul.length){const w=el('div',undefined,'rel open');w.append(el('span','이 이슈가 끝나면 시작할 수 있는 이슈','rl'));for(const d of ul)w.append(jump(d));card.append(w)}
-    if(loop.length){const w=el('p',undefined,'loop-warn');w.append(el('b','서로 기다리고 있어요. '),code(i)+'와(과) '+loop.map(n=>'#'+n).join(', ')+'이(가) 서로를 선행으로 적어서 둘 다 시작할 수 없어요. 「이슈 정리 자세히」에서 한쪽의 선행을 지워 주세요.');card.append(w)}
+    if(loop.length){const w=el('p',undefined,'loop-warn');w.append(el('b','서로 기다리고 있어요. '),code(i)+'와(과) '+loop.map(n=>'#'+n).join(', ')+'이(가) 서로를 선행으로 적어서 둘 다 시작할 수 없어요. 「고쳐야 할 이슈」에서 한쪽의 선행을 지워 주세요.');card.append(w)}
     const acts=el('div',undefined,'acts'),btn=el('button','가는 길 보기');btn.type='button';btn.onclick=()=>selectIssue(i.number);
     const a=el('a','GitHub에서 열기');a.href=issueUrl(i.number);a.target='_blank';a.rel='noopener';acts.append(btn,a);card.append(acts);
     dest.append(card);
@@ -527,7 +527,7 @@ function renderCheck(m,open){
   const head=el('button',undefined,'check-head'+(total?'':' ok'));head.type='button';head.setAttribute('aria-expanded',String(checkOpen&&!!total));
   const ico=el('span',total?'!':'✓','check-ico');
   const txt=el('span',undefined,'check-txt');
-  txt.append(el('b',total?'정리하면 좋은 이슈 '+total+'개':'이슈가 깔끔하게 적혀 있어요'),el('span',total?groups.map(g=>g[3]+' '+g[1].length).join(' · '):'선행 번호 · 담당자 · 순환 관계에 문제가 없어요.','check-sum'));
+  txt.append(el('b',total?'고쳐야 할 이슈 '+total+'개':'이슈가 깔끔하게 적혀 있어요'),el('span',total?groups.map(g=>g[3]+' '+g[1].length).join(' · '):'선행 번호 · 담당자 · 순환 관계에 문제가 없어요.','check-sum'));
   head.append(ico,txt);if(total)head.append(el('span',checkOpen?'접기':'자세히','check-more'));
   box.append(head);
   if(!total)return;

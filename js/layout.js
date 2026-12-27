@@ -1,6 +1,6 @@
-// 노선도 아래 영역: 요약 카드 3개 + 탭 3개 (담당자 노선 순서 · 이슈 전체 보기 · 이슈 정리 자세히)
+// 노선도 위 요약 카드 3개 + 노선도 아래 탭 3개 (담당자 노선 순서 · 이슈 전체 보기 · 고쳐야 할 이슈)
 'use strict';
-const TABS=[['person','담당자 노선 순서'],['chain','이슈 전체 보기'],['check-sec','이슈 정리 자세히']];
+const TABS=[['person','담당자 노선 순서'],['chain','이슈 전체 보기'],['check-sec','고쳐야 할 이슈']];
 let layoutTab='person';
 function showTab(id,scroll){
   layoutTab=id;
@@ -12,9 +12,8 @@ function showTab(id,scroll){
 function drawBrief(){
   const box=$('lay-brief');if(!box)return;box.replaceChildren();
   const N=5;
-  // 좁은 화면에서는 카드마다 핵심 하나만 보여 주는 작은 칸(mini)을 가로로 세 개 놓는다
-  const miniBox=(label,main,sub,go)=>{const m=el('button',undefined,'brief-mini');m.type='button';const v=el('span',undefined,'bm-main');v.append(...main);m.append(el('span',label,'bm-label'),v,el('span',sub,'bm-sub'));if(go)m.onclick=go;else m.disabled=true;return m};
-  const card=(title,sub,id,body,more,mini)=>{const c=el('div',undefined,'brief-card');c.append(el('h3',title));if(sub)c.append(el('p',sub,'brief-sub'));c.append(body);if(more&&id==='check-sec'){const b=el('button',more,'brief-more');b.type='button';b.onclick=()=>showTab(id,true);c.append(b)}if(mini)c.append(mini);box.append(c)};
+  // 접었을 때는 카드마다 첫 줄 하나만 보이고(CSS), 「전체 보기」를 누르면 5개까지 펼친다
+  const card=(title,sub,body)=>{const c=el('div',undefined,'brief-card');c.append(el('h3',title),el('p',sub,'brief-sub'),body);box.append(c)};
   const nick=k=>k==='?'?'미배정':'@'+k;
   // 1) 가장 많이 기다리는 이슈: 담당자 사진 · 닉네임 + 이슈 번호 · 제목
   const ul=el('ol',undefined,'brief-list rank-list');
@@ -24,9 +23,7 @@ function drawBrief(){
     li.title=i.title;li.onclick=()=>selectIssue(i.number);ul.append(li);
   }
   if(!ul.childNodes.length)ul.append(el('li','다른 이슈를 막고 있는 이슈가 없어요','b-empty'));
-  const r0=lastRanking[0];
-  card('가장 많이 기다리는 이슈','이 이슈를 끝내면 많은 이슈가 풀려요','sec-ranks',ul,'전체 순위 보기',
-    r0?miniBox('많이 기다리는 이슈',[paint(badge(owner(r0.i),true),owner(r0.i)),el('b',code(r0.i))],r0.n+'개 대기',()=>selectIssue(r0.i.number)):miniBox('많이 기다리는 이슈',[el('b','없음')],'막힌 이슈 없음'));
+  card('가장 많이 기다리는 이슈','이 이슈를 끝내면 많은 이슈가 풀려요',ul);
   // 3) 누가 먼저 끝내야 하나: 먼저 끝내야 하는 사람 → 그 사람을 기다리는 사람들
   const by=new Map();
   for(const r of lastWaitRows){const g=by.get(r.to)||{to:r.to,waiters:new Map(),mine:new Set(),count:0};g.waiters.set(r.from,(g.waiters.get(r.from)||0)+r.items.length);r.items.forEach(([,dep])=>g.mine.add(dep.number));g.count+=r.items.length;by.set(r.to,g)}
@@ -44,15 +41,13 @@ function drawBrief(){
     li.onclick=()=>selectPerson(g.to);wl.append(li);
   }
   if(!wl.childNodes.length)wl.append(el('li','다른 사람을 기다리는 이슈가 없어요','b-empty'));
-  const g0=rows[0];
-  card('누가 먼저 끝내야 하나','왼쪽 사람이 끝내야 오른쪽 사람들이 시작할 수 있어요','sec-waits',wl,'전체 관계 보기',
-    g0?miniBox('먼저 끝낼 사람',[paint(badge(g0.to,true),g0.to),el('b',nick(g0.to),'bm-nick')],g0.count+'개 대기',()=>selectPerson(g0.to)):miniBox('먼저 끝낼 사람',[el('b','없음')],'기다림 없음'));
-  // 2) 이슈 정리
-  const chk=el('div',undefined,'brief-check');const b=document.querySelector('#check .check-txt b'),sm=document.querySelector('#check .check-sum');
-  chk.append(el('strong',b?b.textContent:'-'),el('p',sm?sm.textContent:''));
-  const cn=((b&&b.textContent)||'').match(/(\d+)개/);
-  card('이슈 정리','노선도를 정확하게 그리려면 확인해 주세요','check-sec',chk,'자세히 보기',
-    miniBox('이슈 정리',[el('b',cn?cn[1]+'개':'0개')],cn?'확인 필요':'깔끔해요',()=>showTab('check-sec',true)));
+  card('누가 먼저 끝내야 하나','왼쪽 사람이 끝내야 오른쪽 사람들이 시작할 수 있어요',wl);
+  // 2) 고쳐야 할 이슈: 번호 오류 · 서로 기다림 · 담당자 없음 · 선행보다 먼저 시작
+  const b=document.querySelector('#check .check-txt b'),sm=document.querySelector('#check .check-sum'),cn=((b&&b.textContent)||'').match(/(\d+)개/);
+  const chk=el('button',undefined,'brief-check');chk.type='button';chk.onclick=()=>showTab('check-sec',true);
+  chk.append(el('b',cn?cn[1]+'개':'없음'),el('span',cn?'확인이 필요해요':'모두 잘 적혀 있어요','bc-one'),el('span',cn&&sm?sm.textContent:'모두 잘 적혀 있어요','bc-sum'),el('span','자세히 보기 →','bc-go'));
+  card('고쳐야 할 이슈','선행 번호가 틀렸거나 담당자가 없으면 노선도가 잘못 그려져요',chk);
+  const more=$('brief-more');if(more)more.hidden=lastRanking.length<2&&rows.length<2;
 }
 // 「지금 확인할 것」 옆: 승인 안 된 PR 개수. 누르면 GitHub의 그 목록으로 간다. 없으면 0개, 확인하지 못했으면 그렇다고 보여 준다
 function drawPrs(){
@@ -73,14 +68,18 @@ function setupLayout(){
   // 병목 안내 · 먼저 풀 이슈 · 누가 누구를 기다리나는 요약 카드와 같은 정보라 숨긴다
   $('notice').classList.add('lay-hide');
   for(const id of ['sec-ranks','sec-waits'])$(id).classList.add('lay-hide');
-  // 이슈 정리를 탭 영역으로 옮긴다
+  // 고쳐야 할 이슈를 탭 영역으로 옮긴다
   const chk=$('check');const chkSec=el('section',undefined,'block lay-check');chkSec.id='check-sec';
-  chkSec.append(el('h2','이슈 정리 자세히'),el('p','노선도를 정확하게 그리려면 확인해 주세요.','desc'),chk);foot.before(chkSec);
+  chkSec.append(el('h2','고쳐야 할 이슈'),el('p','노선도를 정확하게 그리려면 확인해 주세요.','desc'),chk);foot.before(chkSec);
   const nav=el('nav',undefined,'lay-nav');nav.id='lay-nav';nav.setAttribute('role','tablist');
   for(const [id,title] of TABS){const b=el('button',undefined,'lay-tab');b.type='button';b.dataset.id=id;b.setAttribute('role','tab');b.append(el('span',title));b.onclick=()=>showTab(id,false);nav.append(b)}
   $('person').before(nav);
-  const bx=el('div',undefined,'lay-brief');bx.id='lay-brief';nav.before(bx);
-  const hr=el('div',undefined,'lay-hrow'),pr=el('div',undefined,'lay-pr');pr.id='lay-pr';hr.append(el('h2','지금 확인할 것','lay-h'),pr);bx.before(hr);
+  const bx=el('div',undefined,'lay-brief');bx.id='lay-brief';
+  const hr=el('div',undefined,'lay-hrow'),pr=el('div',undefined,'lay-pr');pr.id='lay-pr';hr.append(el('h2','지금 확인할 것','lay-h'),pr);document.querySelector('.lines-card').before(hr,bx);
+  const BRIEF='issue-map:brief-open',more=el('button',undefined,'brief-toggle');more.type='button';more.id='brief-more';more.setAttribute('aria-controls','lay-brief');
+  const setOpen=o=>{bx.classList.toggle('is-open',o);more.textContent=o?'접기':'전체 보기';more.setAttribute('aria-expanded',String(o))};
+  more.onclick=()=>{const o=!bx.classList.contains('is-open');setOpen(o);if(o)store.set(BRIEF,'1');else store.del(BRIEF)};
+  setOpen(store.get(BRIEF)==='1');hr.append(more);
   showTab('person',false);
   // 노선도에서 이름 · 역을 누르면 해당 탭을 열고 그곳으로 이동
   const oi=selectIssue,op=selectPerson;
