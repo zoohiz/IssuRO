@@ -407,7 +407,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .rate-login .gh-mark{width:14px;height:14px}
 .auth-notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;width:max-content;max-width:calc(calc(100 * var(--vw)) - 32px);background:var(--ink);color:#fff;border-radius:12px;padding:11px 18px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .auth-notice.error{background:#B3261E}.auth-notice.muted{background:#4A4A5C}
-#dash.is-example .actions .h-sep:nth-of-type(2){display:none}
+#dash.is-example .actions .h-sep:nth-of-type(n+2){display:none}
 .rank .badge{width:30px;height:30px;font-size:11px}.wait-who .badge,.wait-pill .badge{width:30px;height:30px;font-size:11px}
 
 /* 노선도 화면: 작은 화면 */
@@ -424,7 +424,6 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
   .profile img{width:36px;height:36px}
   .hero{padding-top:18px}.crumb{font-size:15px}.proj-title{gap:10px}
   .proj-r{width:100%}.proj-r .btn{flex:1;padding:10px 12px;font-size:14px}
-  #change{flex:0 0 auto}#change span{display:none}
   .totals{padding:14px 16px;border-radius:16px}.tot-item{padding-right:14px;margin-right:14px;gap:6px}.tot-item dt{font-size:14px}.tot-item dd{font-size:19px}
   .tot-prog{gap:12px;min-width:0}.tot-prog .tot-item dt{font-size:14px}
   .lines-card{padding:18px 12px 14px;border-radius:18px}.lc-head h2{font-size:22px}
@@ -1118,8 +1117,6 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .totals .due-btn .due-pen{margin-right:10px}
 .totals .due-btn .due-date{display:none}
 .totals .due-pop{left:auto;right:0}
-.proj-side #change:has(.ico){border-radius:999px;padding-left:10px}
-#change .ico{width:25px;height:25px;padding:4px;border-radius:7px;background:#EEE9FF;color:var(--primary)}
 @media(max-width:1100px){
   #totals>.tot-item:nth-last-child(2){margin-right:0;border-right:0}
   .tot-prog{flex:0 1 auto;margin-left:auto;gap:16px}.track-bar{flex:0 1 200px}
@@ -1128,5 +1125,8 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 @media(max-width:760px){
   .tot-prog{flex:1 1 100%;margin-left:0}.track-bar{flex:1 1 120px}
   .totals .due-box{margin-left:0}.totals .due-pop{left:0;right:auto}
-  .proj-side #change:has(.ico){padding:7px;border-radius:50%}
 }
+/* 숫자는 한글보다 위로 떠 보여서, 글자와 가운데가 맞게 조금 내린다 */
+.tot-item{position:relative;top:-1px}.tot-item dd{position:relative;top:.08em}
+.totals .dday{position:relative;top:.07em}
+@media(max-width:760px){.actions .h-sep{display:none}}
