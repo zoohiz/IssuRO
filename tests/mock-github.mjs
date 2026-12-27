@@ -221,7 +221,7 @@ export function createMock({ port = 3200 } = {}) {
       if (u === false) return send(res, 401, { message: 'Bad credentials' });
       const key = u || 'ip';
       st.counts.api++;
-      st.apiLog.push({ user: u, kind: m[3], repo: m[1] + '/' + m[2], page: url.searchParams.get('page'), inm: req.headers['if-none-match'] || null });
+      st.apiLog.push({ user: u, kind: url.searchParams.get('sort') === 'updated' ? 'latest' : m[3], repo: m[1] + '/' + m[2], page: url.searchParams.get('page'), inm: req.headers['if-none-match'] || null });
       if (st.forceRate === 'primary') return send(res, 403, { message: 'API rate limit exceeded' }, { ...rateHeaders(key, false), 'x-ratelimit-remaining': '0' });
       if (st.forceRate === 'secondary') return send(res, 403, { message: 'secondary rate limit' }, { ...rateHeaders(key, false), 'retry-after': '30' });
       const r = repos.get(m[1] + '/' + m[2]);

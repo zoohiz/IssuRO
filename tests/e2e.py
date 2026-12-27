@@ -80,7 +80,7 @@ def watch(page):
     page.on('console', lambda m: m.type == 'error' and page._errs.append(m.text))
     page.on('request', lambda r: page._reqs.append(r.url))
     return page
-def loaded(page): page.wait_for_function("document.getElementById('status').textContent.includes('불러왔어요')||document.getElementById('status').textContent.includes('불러온 내용')||document.getElementById('status').classList.contains('error')", timeout=15000)
+def loaded(page): page.wait_for_function("document.getElementById('status').textContent.includes('불러왔어요')||document.getElementById('status').textContent.includes('불러온 내용')||document.getElementById('status').textContent.includes('확인했어요')||document.getElementById('status').classList.contains('error')", timeout=15000)
 def no_hscroll(page): return page.evaluate('document.documentElement.scrollWidth<=window.innerWidth+1')
 
 try:
@@ -103,6 +103,8 @@ try:
     check('정적 호스팅: 노선도 정상', pg.locator('.line-row').count() >= 2 and '이슈 6개' in pg.text_content('#status'), pg.text_content('#status'))
     check('정적 호스팅: 조회 한도 표시(응답 헤더 값)', re.search(r'남은 GitHub 조회\s*\d+ / 60회', pg.inner_text('#rate')) and '초기화 예정' in pg.inner_text('#rate'), pg.inner_text('#rate'))
     check('정적 호스팅: 같은 네트워크 안내 + 개인 토큰 안내', '같은 네트워크' in pg.inner_text('#rate') and '개인 토큰' in pg.inner_text('#rate'))
+    n0 = len(pg._reqs); pg.evaluate('checkedAt=0;autoCheck()'); pg.wait_for_timeout(300)
+    check('로그인하지 않으면 자동 확인을 하지 않음', len(pg._reqs) == n0, pg._reqs[n0:])
     pg._reqs.clear(); pg.reload(); loaded(pg)
     check('정적 호스팅: 새로고침 뒤 /api 요청 반복 없음', not [u for u in pg._reqs if '/api/' in u], [u for u in pg._reqs if '/api/' in u])
     check('정적 호스팅: 404 외 오류 없음', all('404' in e for e in pg._errs), pg._errs)
@@ -189,6 +191,22 @@ try:
     pg.reload(); loaded(pg)
     check('새로고침해도 저장된 PR 개수를 바로 표시', pg.locator('#lay-pr .pr-pill').count() == 1)
     pg.locator('.lay-hrow').scroll_into_view_if_needed(); pg.screenshot(path=OUT + '/6-open-prs.png'); pg.evaluate('scrollTo(0,0)')
+    # 1분마다 자동 확인: 바뀐 게 없으면 그대로 두고, 바뀌면 버튼을 누르지 않아도 새로 그린다
+    ap = watch(ctx.new_page()); ap.clock.install(); ap.goto(APP + '/?repo=t/r'); loaded(ap); ap.clock.run_for(35000); ap.wait_for_timeout(300)
+    ap.evaluate("document.querySelector('.line-row').dataset.keep='1'"); ap._reqs.clear(); ap.clock.run_for(61000); ap.wait_for_timeout(700)
+    kinds = [u.split('/api/github/')[1].split('?')[0] for u in ap._reqs if '/api/github/' in u]
+    check('자동 확인: 바뀐 게 없으면 이슈를 다시 받지 않고 화면도 그대로', 'latest' in kinds and 'branches' in kinds and 'issues' not in kinds and ap.locator('.line-row[data-keep]').count() == 1 and '확인했어요' in ap.text_content('#status'), (kinds, ap.text_content('#status')))
+    ctl(repo={'name': 't/r', 'issues': ISSUES + [issue(90, '자동으로 들어온 이슈', ['alice'])], 'branches': BRANCHES})
+    ap._reqs.clear(); ap.clock.run_for(61000)
+    try: ap.wait_for_function("document.getElementById('status').textContent.includes('이슈 7개')", timeout=8000)
+    except Exception: pass
+    check('자동 확인: 바뀌면 버튼 없이 새 이슈가 보인다', '이슈 7개' in ap.text_content('#status') and '자동으로 들어온 이슈' in ap.content(), ap.text_content('#status'))
+    check('자동 확인은 GitHub 아이디를 묻지 않음', not any('check=1' in u for u in ap._reqs))
+    ap.evaluate("Object.defineProperty(document,'hidden',{value:true,configurable:true})"); ap._reqs.clear(); ap.clock.run_for(180000); ap.wait_for_timeout(300)
+    check('자동 확인: 탭을 보고 있지 않으면 쉰다', not any('/api/github/' in u for u in ap._reqs), ap._reqs[:3])
+    ap.evaluate("Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'))"); ap.wait_for_timeout(500)
+    check('자동 확인: 돌아오면 바로 확인한다', any('/api/github/latest' in u for u in ap._reqs), ap._reqs[:3])
+    ap.close(); ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES})
     # GitHub에서 아이디를 바꾼 뒤: 열 때는 확인하지 않고, 「업데이트」를 누르면 바로 반영된다
     ctl(rename={'user': 'alice', 'login': 'alice-new'}); pg._reqs.clear(); pg.reload(); loaded(pg); pg.wait_for_timeout(500)
     check('페이지를 열 때는 아이디를 GitHub에 다시 묻지 않음', not any('check=1' in u for u in pg._reqs) and pg.text_content('#auth-slot .menu-user') == '@alice', pg.text_content('#auth-slot .menu-user'))
