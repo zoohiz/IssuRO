@@ -517,6 +517,7 @@ try:
     groups = pg.locator('.dd-inst:not(.dd-pub)').all_inner_texts()
     check('App 방식: 설치한 계정 · 조직별로 저장소가 묶여 나온다', len(groups) == 2 and 'alice' in groups[0] and 'acme' in groups[1] and pg.locator('.dd-item:has-text("priv")').count() == 1 and pg.locator('.dd-item').count() >= 2, groups)
     check('App 방식: 내가 속하지 않은 설치는 안 보인다', 'other' not in txt and 'secret' not in txt)
+    pub = pg.evaluate("homePub.filter(g=>g.type==='user').map(g=>[g.avatar_url===auth.avatar,!!safeAvatar(g.avatar_url)])"); check('App 방식: 내 계정의 공개 저장소에도 내 프로필 사진', pub == [[True, True]], pub)
     check('App 방식: 비공개 저장소 표시', pg.locator('.dd-item:has-text("priv") .dd-private').count() == 1)
     href = pg.get_attribute('.dd-app-foot .dd-install', 'href') or ''
     check('App 방식: 「조직 · 저장소 더 가져오기」는 설치(+로그인) 흐름으로', href.startswith('/api/auth/install?return='), href)

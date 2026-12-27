@@ -162,7 +162,7 @@ function autoPickInstalled(){
 async function loadPublic(){
   const ok=r=>r&&typeof r.full_name==='string'&&parseRepo(r.full_name)===r.full_name&&!r.archived;
   const groups=[];
-  try{groups.push({account:auth.login,type:'user',repos:(await fetchList('/api/github/public-repos?page=1',INSTALLS+identity()+':pub','저장소 목록')).items.filter(ok)})}catch(e){if(e.message==='session')throw e}
+  try{groups.push({account:auth.login,type:'user',avatar_url:auth.avatar,repos:(await fetchList('/api/github/public-repos?page=1',INSTALLS+identity()+':pub','저장소 목록')).items.filter(ok)})}catch(e){if(e.message==='session')throw e}
   try{
     const orgs=(await fetchList('/api/github/orgs',INSTALLS+identity()+':orgs','조직 목록')).items.filter(o=>o&&typeof o.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(o.login)).slice(0,12);
     const lists=await Promise.all(orgs.map(o=>fetchList('/api/github/org-repos?org='+encodeURIComponent(o.login)+'&page=1',INSTALLS+identity()+':org:'+o.login.toLowerCase(),'조직 저장소').then(x=>x.items.filter(ok)).catch(e=>{if(e.message==='session')throw e;return []})));
