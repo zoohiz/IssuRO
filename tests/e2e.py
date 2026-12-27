@@ -70,6 +70,8 @@ PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'
 def setup_ctx(browser, vp=(1440, 900), bypass=True):
     # 테스트 도구(wait_for_function)가 문자열 평가를 쓰므로 테스트에서만 CSP를 우회한다. CSP 자체는 아래에서 따로 확인한다.
     ctx = browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, permissions=['clipboard-read', 'clipboard-write'], bypass_csp=bypass)
+    # 1분마다 도는 자동 확인이 다른 시험의 요청 수에 끼어들지 않게 멈춰 둔다. 자동 확인 시험은 주소에 #auto를 붙여 켠다
+    ctx.add_init_script("{const si=window.setInterval;window.setInterval=(f,t,...a)=>t===60000&&location.hash!=='#auto'?0:si(f,t,...a)}")
     ctx.route('https://api.github.com/**', gh_route)
     ctx.route('https://avatars.githubusercontent.com/**', lambda r: r.fulfill(status=200, body=PNG, headers={'content-type': 'image/png'}))
     ctx.route('https://cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, body='', headers={'content-type': 'text/css'}))
@@ -81,6 +83,9 @@ def watch(page):
     page.on('request', lambda r: page._reqs.append(r.url))
     return page
 def loaded(page): page.wait_for_function("document.getElementById('status').textContent.includes('불러왔어요')||document.getElementById('status').textContent.includes('불러온 내용')||document.getElementById('status').textContent.includes('확인했어요')||document.getElementById('status').classList.contains('error')", timeout=15000)
+def settled(page):
+    # 열 때 한 번 도는 자동 확인과 PR 개수 조회까지 끝날 때까지 기다린다
+    loaded(page); page.wait_for_function("async()=>{const q=await navigator.locks.query();return !loading&&!checking&&!q.held.length&&!q.pending.length}", timeout=15000)
 def no_hscroll(page): return page.evaluate('document.documentElement.scrollWidth<=window.innerWidth+1')
 
 try:
@@ -192,7 +197,7 @@ try:
     check('새로고침해도 저장된 PR 개수를 바로 표시', pg.locator('#lay-pr .pr-pill').count() == 1)
     pg.locator('.lay-hrow').scroll_into_view_if_needed(); pg.screenshot(path=OUT + '/6-open-prs.png'); pg.evaluate('scrollTo(0,0)')
     # 1분마다 자동 확인: 바뀐 게 없으면 그대로 두고, 바뀌면 버튼을 누르지 않아도 새로 그린다
-    ap = watch(ctx.new_page()); ap.clock.install(); ap.goto(APP + '/?repo=t/r'); loaded(ap); ap.clock.run_for(35000); ap.wait_for_timeout(300)
+    ap = watch(ctx.new_page()); ap.clock.install(); ap.goto(APP + '/?repo=t/r#auto'); settled(ap); ap.clock.run_for(35000); ap.wait_for_timeout(300)
     ap.evaluate("document.querySelector('.line-row').dataset.keep='1'"); ap._reqs.clear(); ap.clock.run_for(61000); ap.wait_for_timeout(700)
     kinds = [u.split('/api/github/')[1].split('?')[0] for u in ap._reqs if '/api/github/' in u]
     check('자동 확인: 바뀐 게 없으면 이슈를 다시 받지 않고 화면도 그대로', 'latest' in kinds and 'branches' in kinds and 'issues' not in kinds and ap.locator('.line-row[data-keep]').count() == 1 and '확인했어요' in ap.text_content('#status'), (kinds, ap.text_content('#status')))
@@ -235,7 +240,7 @@ try:
     check('로그아웃: 로그인 버튼으로 돌아오고 데이터는 유지', pg.locator('#auth-slot .gh-login').count() == 1 and pg.locator('.line-row').count() >= 2)
     check('로그아웃: 서버에서 토큰 폐기', mstate()['counts']['revoke'] == 1, mstate()['counts'])
     pg.click('#auth-slot .gh-login'); pg.wait_for_url(re.compile(r'\?repo='), timeout=15000); loaded(pg)
-    pg2 = watch(ctx.new_page()); pg2.goto(APP + '/?repo=t/r'); loaded(pg2)
+    pg2 = watch(ctx.new_page()); pg2.goto(APP + '/?repo=t/r'); settled(pg2); settled(pg)
     # 갱신으로 새로 받는 토큰은 실제처럼 길게(8시간) 두고, 지금 토큰만 만료시킨다
     ctl(accessTtl=28800); ctl(expireAccessOf='alice'); ctl(reset=True)
     pg.evaluate('lastFetchAt=0'); pg2.evaluate('lastFetchAt=0')
