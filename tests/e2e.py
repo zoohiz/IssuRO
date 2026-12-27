@@ -349,7 +349,7 @@ try:
     ex.evaluate("(()=>{const x=list.find(i=>i.number===8);x.w=[{pr:21},{pr:23,draft:true},{pr:22}];render();selectPerson('dohyun',undefined,false)})()"); ex.wait_for_timeout(100)
     ex.set_viewport_size({'width': 390, 'height': 844}); ex.wait_for_timeout(150); over = ex.evaluate("[...document.querySelectorAll('.feed .top,.dcard .top')].filter(e=>e.scrollWidth>e.clientWidth+1).length"); ex.set_viewport_size({'width': 1440, 'height': 900})
     check('PR 번호가 여러 개여도 카드 밖으로 넘치지 않는다', over == 0, over)
-    check('선행 카드에도 PR 번호 (여러 개면 최신 하나 + 나머지 개수)', '진행 중 · PR #23 (초안) 외 2개' in ex.inner_text('#detail .xrow[data-n="11"] .feed'), ex.inner_text('#detail .xrow[data-n="11"] .feed'))
+    check('선행 카드에도 PR 번호 (여러 개면 가장 최신 하나만)', (lambda t: '진행 중 · PR #23 (초안)' in t and '#22' not in t and '외 ' not in t)(ex.inner_text('#detail .xrow[data-n="11"] .feed')), ex.inner_text('#detail .xrow[data-n="11"] .feed'))
     top = lambda q: ex.evaluate("q=>rectOf(document.querySelector(q)).top", q)
     bot = lambda q: ex.evaluate("q=>rectOf(document.querySelector(q)).bottom", q)
     ex.click('.lay-tab[data-id="person"]'); ex.evaluate("document.querySelector('#detail').scrollIntoView({block:'start'})"); ex.evaluate("scrollBy(0,150)"); ex.wait_for_timeout(200)
