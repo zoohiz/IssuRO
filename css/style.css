@@ -1054,3 +1054,12 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .pr-pill.is-ok i{width:auto;height:auto;background:none;color:#1E9E5A;font-style:normal;font-weight:900;line-height:1}.pr-pill.is-ok b{color:#1E7F4B}
 .pr-pill.is-ok.is-zero i,.pr-pill.is-ok.is-zero b{color:var(--muted)}
 @media(max-width:900px){.pr-sep{display:none}}
+
+/* PR 버튼 말풍선: 노선도 말풍선과 같은 모양. 마우스를 쓰는 기기에서만 */
+.pr-wrap{position:relative;display:inline-flex}
+.pr-tip{position:absolute;z-index:20;top:calc(100% + 10px);left:0;display:grid;gap:1px;width:max-content;max-width:300px;padding:11px 16px 12px;background:#fff;border:1.5px solid #E2DDF8;border-radius:14px;box-shadow:0 14px 30px -10px rgba(40,24,140,.25);font-size:13.5px;line-height:1.6;color:var(--muted);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .15s}
+.pr-tip b{font-size:14.5px;font-weight:800;color:var(--ink)}
+.pr-tip::before{content:"";position:absolute;left:26px;top:-7px;width:11px;height:11px;background:#fff;border:solid #E2DDF8;border-width:1.5px 0 0 1.5px;border-radius:3px 0 0 0;transform:rotate(45deg)}
+.pr-pill:focus-visible+.pr-tip{opacity:1;visibility:visible}
+@media(hover:hover){.pr-pill:hover+.pr-tip{opacity:1;visibility:visible;transition-delay:.15s}}
+@media(max-width:760px){.pr-tip{display:none}}
