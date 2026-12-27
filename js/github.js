@@ -41,8 +41,9 @@ const fmt=n=>Number(n).toLocaleString('ko-KR');
 // ---------- 요청 ----------
 // 로그인 사용자는 이 사이트의 서버를 거치고, 나머지는 브라우저가 GitHub에 바로 묻는다.
 // 서버를 거치는 요청은 탭이 여러 개여도 한 번에 하나씩 보낸다 (토큰 갱신이 겹치지 않게).
-function withLock(fn){return navigator.locks&&navigator.locks.request?navigator.locks.request('issue-map-github',fn):fn()}
-async function ghGet(kind,page,etag){
+// together: 로그인을 방금 확인한 뒤라 토큰 갱신이 겹칠 일이 없는 요청끼리는 함께 보낸다 (다른 탭의 갱신과는 여전히 겹치지 않는다)
+function withLock(fn,together){return navigator.locks&&navigator.locks.request?navigator.locks.request('issue-map-github',{mode:together?'shared':'exclusive'},fn):fn()}
+async function ghGet(kind,page,etag,together){
   const extra=etag?{'If-None-Match':etag}:{};
   if(authMode()==='oauth'){
     const [owner,name]=repo.split('/');
@@ -51,7 +52,7 @@ async function ghGet(kind,page,etag){
       let r=await fetch(url,{headers:extra,credentials:'same-origin',cache:'no-store'});
       if(r.status===409)r=await fetch(url,{headers:{...extra,'X-Auth-Retry':'1'},credentials:'same-origin',cache:'no-store'});
       return r;
-    });
+    },together);
   }
   if(kind==='latest')return fetch('https://api.github.com/repos/'+repo+'/issues?state=all&sort=updated&direction=desc&per_page=1',{headers:{...headers(),...extra},cache:'no-store'});
   const q=kind==='issues'?'state=all&per_page=100&page='+page:'per_page=100&page='+page;
@@ -163,20 +164,30 @@ async function refresh(manual){
     const prev=readCache(),pages=[],branches=[];let page=1,cut=false;
     // 요청은 한 번에 하나씩 나간다. 저장해 둔 노선도가 이미 보이면 PR 개수를 먼저 묻고, 처음이라 빈 화면이면 이슈부터 불러온다
     let prAsked=!!prev;if(prAsked)loadPrs();
-    while(true){
-      const old=prev&&prev.pages[page-1];
-      const r=await ghGet('issues',page,old&&old.etag);noteRate(r.headers);
-      let count;
-      if(r.status===304&&old){pages.push(old);count=old.count}
+    // 첫 묶음(100개)은 혼자 보내 로그인을 확인하고, 나머지는 세 묶음씩 함께 받는다.
+    // 최신순이라 첫 묶음의 가장 큰 번호로 많아야 몇 묶음인지 알 수 있다. 로그인하지 않으면 한도가 적어 한 묶음씩만 받는다
+    let got=0,most=1;const step=authMode()==='none'?1:3;
+    const load=async(n,together)=>{
+      const old=prev&&prev.pages[n-1],r=await ghGet('issues',n,old&&old.etag,together);noteRate(r.headers);
+      let p;
+      if(r.status===304&&old)p=old;
       else if(r.ok){
         const x=await r.json();if(!Array.isArray(x))throw new GhError('server','GitHub 응답을 읽지 못했어요.');
-        pages.push({etag:r.headers.get('etag')||'',count:x.length,items:x.filter(i=>!i.pull_request).map(slim),
-          prs:x.filter(i=>i.pull_request&&i.state==='open').map(pr=>({n:pr.number,d:!!pr.draft,t:prTargets(pr)}))});
-        count=x.length;
+        p={etag:r.headers.get('etag')||'',count:x.length,top:x.reduce((m,i)=>Math.max(m,i.number||0),0),items:x.filter(i=>!i.pull_request).map(slim),
+          prs:x.filter(i=>i.pull_request&&i.state==='open').map(pr=>({n:pr.number,d:!!pr.draft,t:prTargets(pr)}))};
       }else throw await toError(r);
-      if(count<100)break;
-      if(++page>MAX_PAGES){cut=true;break}
-      if(firstLoad)rideTo(0,'이슈를 불러오는 중이에요 · '+pages.reduce((n,p)=>n+p.items.length,0)+'개');
+      got+=p.items.length;if(firstLoad&&p.count===100)rideTo(0,'이슈를 불러오는 중이에요 · '+got+'개');
+      return p;
+    };
+    pages.push(await load(1));most=Math.ceil((pages[0].top||0)/100);
+    while(pages[pages.length-1].count>=100){
+      if(page>=MAX_PAGES){cut=true;break}
+      const size=Math.max(1,Math.min(step,most-page,MAX_PAGES-page));
+      for(const p of await Promise.all(Array.from({length:size},(_,k)=>load(page+1+k,size>1)))){
+        if(pages[pages.length-1].count<100)break;  // 앞 묶음에서 이미 끝났다
+        pages.push(p);
+      }
+      page+=size;
     }
     if(firstLoad)rideTo(1,'누가 작업 중인지 확인하고 있어요');
     // 브랜치는 진행 중 표시에만 쓰므로, 실패해도 이슈는 그대로 보여 준다.
