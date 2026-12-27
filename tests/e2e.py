@@ -172,11 +172,17 @@ try:
     pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
     check('프로필 메뉴: 인증 상태 · 조회 한도 · 로그아웃', '로그인으로 조회' in pg.inner_text('#auth-slot .auth-menu') and '로그아웃' in pg.inner_text('#auth-slot .auth-menu') and '5,000회' in pg.inner_text('#auth-slot .auth-menu'), pg.inner_text('#auth-slot .auth-menu'))
     pg.screenshot(path=OUT + '/2-login-menu-desktop.png'); pg.keyboard.press('Escape')
-    # 승인 안 된 PR: 없으면 숨기고, 있으면 개수 · 시간 · GitHub 목록 링크
-    check('승인 안 된 PR이 없으면 표시하지 않음', pg.locator('#lay-pr .pr-pill').count() == 0)
+    # 승인 안 된 PR: 없으면 0개, 있으면 개수 · 시간 · GitHub 목록 링크
+    check('승인 안 된 PR이 없으면 0개로 표시 (시간은 없음)', '0개' in pg.inner_text('#lay-pr') and pg.locator('#lay-pr .pr-ago').count() == 0, pg.inner_text('#lay-pr'))
+    pg.route('**/api/github/open-prs**', lambda r: r.fulfill(status=502, content_type='application/json', body='{}'))
+    pg.evaluate('lastFetchAt=0'); pg.click('#refresh')
+    try: pg.wait_for_function("document.getElementById('lay-pr').textContent.includes('확인 못 함')", timeout=8000)
+    except Exception: pass
+    check('PR을 확인하지 못하면 0개가 아니라 「확인 못 함」', '확인 못 함' in pg.inner_text('#lay-pr') and '0개' not in pg.inner_text('#lay-pr'), pg.inner_text('#lay-pr'))
+    pg.unroute('**/api/github/open-prs**')
     ago = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - 12 * 60 - 5))
     ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': '2026-12-01T00:00:00Z'}, {'created_at': ago}]})
-    pg.evaluate('lastFetchAt=0'); pg.click('#refresh'); pg.wait_for_selector('#lay-pr .pr-pill', timeout=8000)
+    pg.evaluate('lastFetchAt=0'); pg.click('#refresh'); pg.wait_for_selector('#lay-pr .pr-ago', timeout=8000)
     href = parse_qs(urlparse(pg.get_attribute('#lay-pr .pr-pill', 'href')).query).get('q', [''])[0]
     check('승인 안 된 PR: 개수 · 시간은 버튼 밖 · GitHub 목록 링크', '2개' in pg.inner_text('.pr-pill') and '전' not in pg.inner_text('.pr-pill') and pg.inner_text('.pr-ago') == '가장 최근 12분 전' and href == 'is:pr is:open draft:false -review:approved', (pg.inner_text('#lay-pr'), href))
     check('승인 안 된 PR 조회가 남은 조회 횟수를 바꾸지 않음', pg.evaluate('currentRate().limit') == 5000)

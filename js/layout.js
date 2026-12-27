@@ -54,14 +54,14 @@ function drawBrief(){
   card('이슈 정리','노선도를 정확하게 그리려면 확인해 주세요','check-sec',chk,'자세히 보기',
     miniBox('이슈 정리',[el('b',cn?cn[1]+'개':'0개')],cn?'확인 필요':'깔끔해요',()=>showTab('check-sec',true)));
 }
-// 「지금 확인할 것」 옆: 승인 안 된 PR 개수. 누르면 GitHub의 그 목록으로 간다. 없으면 보여 주지 않는다
+// 「지금 확인할 것」 옆: 승인 안 된 PR 개수. 누르면 GitHub의 그 목록으로 간다. 없으면 0개, 확인하지 못했으면 그렇다고 보여 준다
 function drawPrs(){
   const box=$('lay-pr');if(!box)return;box.replaceChildren();
   if(prInfo===undefined)prInfo=readPrs();
-  if(!prInfo||!prInfo.count)return;
-  const a=el('a',undefined,'pr-pill');a.href='https://github.com/'+repo+'/pulls?q='+encodeURIComponent(prQuery());a.target='_blank';a.rel='noopener';a.title='GitHub에서 승인 안 된 PR 보기 (새 창)';
+  if(!prInfo)return;  // 아직 한 번도 확인하지 않음 (예시 노선도 포함)
+  const a=el('a',undefined,'pr-pill'+(prInfo.count?'':' is-zero'));a.href='https://github.com/'+repo+'/pulls?q='+encodeURIComponent(prQuery());a.target='_blank';a.rel='noopener';a.title='GitHub에서 승인 안 된 PR 보기 (새 창)';
   const dot=el('i'),go=el('span','›','pr-go');dot.setAttribute('aria-hidden','true');go.setAttribute('aria-hidden','true');
-  a.append(dot,el('span','승인 안 된 PR'),el('b',prInfo.count+'개'),go);box.append(a);
+  a.append(dot,el('span','승인 안 된 PR'),el('b',prInfo.failed?'확인 못 함':prInfo.count+'개'),go);box.append(a);
   const t=Date.parse(prInfo.newest||'');if(t)box.append(el('span','가장 최근 '+agoKo(t),'pr-ago'));
 }
 setInterval(()=>{if(!document.hidden&&prInfo)drawPrsAgo()},30000);
