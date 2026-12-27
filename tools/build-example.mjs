@@ -17,7 +17,7 @@ const scripts = [...html.matchAll(/<script defer src="([^"]+)"><\/script>\n?/g)]
 html = html.replace(/<script defer src="[^"]+"><\/script>\n?/g, '');
 // 스크립트 안의 </script> 문자열이 HTML을 끊지 않게
 const safe = (code) => code.replace(/<\/script/gi, '<\\/script');
-html = html.replace('<link rel="stylesheet" href="css/style.css">', () => `<style>\n${read('css/style.css')}\n</style>`);
+html = html.replace('<link rel="stylesheet" href="/css/style.css">', () => `<style>\n${read('css/style.css')}\n</style>`);
 // 탭 아이콘도 파일 안에 넣는다 (다른 사이트에 올려도 IssuRO 로고가 나오게)
 html = html.replace(/<link rel="(?:icon|apple-touch-icon)"[^>]*>\n?/g, '');
 html = html.replace('<link rel="stylesheet"', () => `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(read('favicon.svg').trim())}">\n<link rel="stylesheet"`);

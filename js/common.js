@@ -45,5 +45,17 @@ const api=()=>'https://api.github.com/repos/'+repo+'/issues';
 const issueUrl=n=>'https://github.com/'+repo+'/issues/'+n;
 function recent(){try{const r=JSON.parse(store.get(RECENT)||'[]');return Array.isArray(r)?r.filter(x=>typeof x==='string'):[]}catch{return []}}
 function addRecent(r){store.set(RECENT,JSON.stringify([r,...recent().filter(x=>x.toLowerCase()!==r.toLowerCase())].slice(0,8)))}
+// 주소: GitHub처럼 /owner/repo. 예전 ?repo=owner/repo 링크도 그대로 열린다.
+// 짧은 주소는 서버가 index.html로 이어 줘야 해서(vercel.json의 rewrites), 로그인 서버가 없는 정적 호스팅에서는 ?repo=를 쓴다
+const OWN_PATHS=/^(api|js|css|server|tests|tools|templates|node_modules)$/i;
+function routeQuery(){
+  const q=new URLSearchParams(location.search),m=location.pathname.match(/^\/([\w-]+)\/([\w.-]+)\/?$/);
+  if(m&&!q.has('repo')&&!OWN_PATHS.test(m[1]))q.set('repo',m[1]+'/'+m[2]);
+  return q;
+}
+function repoUrl(r,d){
+  const short=auth.available&&!OWN_PATHS.test(r.split('/')[0]),base=short?'/'+r:'/?repo='+r;
+  return base+(d?(short?'?':'&')+'due='+d:'');
+}
 const curDue=()=>{const d=new URLSearchParams(location.search).get('due')||'';return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:''};
-const openRepo=(r,d)=>{const p=new URLSearchParams();p.set('repo',r);if(d)p.set('due',d);location.search=p.toString()};
+const openRepo=(r,d)=>location.assign(repoUrl(r,d));
