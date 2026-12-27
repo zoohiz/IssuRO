@@ -48,9 +48,11 @@ RESET = int(time.time()) + 1800
 def gh_route(route):
     req = route.request
     if req.method == 'OPTIONS':
-        return route.fulfill(status=204, headers={**CORS, 'access-control-allow-headers': 'Authorization, If-None-Match, Accept', 'access-control-allow-methods': 'GET'})
+        return route.fulfill(status=204, headers={**CORS, 'access-control-allow-headers': 'Authorization, If-None-Match, Accept', 'access-control-allow-methods': 'GET, POST'})
     u = urlparse(req.url); m = re.match(r'^/repos/([^/]+)/([^/]+)/(issues|branches)$', u.path)
     auth = req.headers.get('authorization'); inm = req.headers.get('if-none-match')
+    if u.path == '/graphql':  # 개인 토큰: 승인 안 된 PR + 승인된 내 PR
+        return route.fulfill(status=200, headers={**CORS, 'content-type': 'application/json'}, body=json.dumps({'data': {'wait': {'issueCount': 0, 'nodes': []}, 'mine': {'issueCount': 2}}}))
     if u.path == '/search/issues':  # 승인 안 된 PR 검색 (일반 조회 한도와 따로)
         return route.fulfill(status=200, headers={**CORS, 'content-type': 'application/json', 'x-ratelimit-limit': '10', 'x-ratelimit-remaining': '9'}, body=json.dumps({'total_count': 0, 'items': []}))
     direct['log'].append({'auth': auth, 'path': u.path, 'inm': inm})
@@ -201,7 +203,8 @@ try:
     keep = pg.evaluate("(()=>{const k=RATE+identity(),v=store.get(k),r=rate;rate=null;store.set(k,JSON.stringify({id:identity(),remaining:12,limit:5000,reset:Date.now()-1000}));renderRate();const t=document.querySelector('#auth-slot .menu-rate').textContent,low=document.querySelector('#auth-slot .menu-rate').classList.contains('low');rate=r;store.set(k,v);renderRate();return [t,low]})()")
     check('조회 한도: 초기화 시각이 지나면 5,000회로 표시', '5,000 / 5,000회' in keep[0] and '다시 채워졌어요' in keep[0] and not keep[1], keep)
     # 승인 안 된 PR: 없으면 0개, 있으면 개수 · 시간 · GitHub 목록 링크
-    check('승인 안 된 PR이 없으면 0개로 표시 (시간은 없음)', '0개' in pg.inner_text('#lay-pr') and pg.locator('#lay-pr .pr-ago').count() == 0, pg.inner_text('#lay-pr'))
+    check('승인 안 된 PR이 없으면 0개로 표시 (시간은 없음)', '0개' in pg.inner_text('#lay-pr .pr-pill:not(.is-ok)') and pg.locator('#lay-pr .pr-ago').count() == 0, pg.inner_text('#lay-pr'))
+    check('승인된 내 PR이 없으면 0개로 표시', '승인된 내 PR' in pg.inner_text('#lay-pr .is-ok') and '0개' in pg.inner_text('#lay-pr .is-ok') and pg.locator('#lay-pr .pr-sep').count() == 1, pg.inner_text('#lay-pr'))
     pg.route('**/api/github/open-prs**', lambda r: r.fulfill(status=502, content_type='application/json', body='{}'))
     pg.evaluate('lastFetchAt=0'); press(pg)
     try: pg.wait_for_function("document.getElementById('lay-pr').textContent.includes('확인 못 함')", timeout=8000)
@@ -209,13 +212,15 @@ try:
     check('PR을 확인하지 못하면 0개가 아니라 「확인 못 함」', '확인 못 함' in pg.inner_text('#lay-pr') and '0개' not in pg.inner_text('#lay-pr'), pg.inner_text('#lay-pr'))
     pg.unroute('**/api/github/open-prs**')
     ago = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - 12 * 60 - 5))
-    ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': '2026-12-01T00:00:00Z'}, {'created_at': ago}]})
+    ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': '2026-12-01T00:00:00Z'}, {'created_at': ago}], 'approved': {'alice': 1}})
     pg.evaluate('lastFetchAt=0'); press(pg); pg.wait_for_selector('#lay-pr .pr-ago', timeout=8000)
-    href = parse_qs(urlparse(pg.get_attribute('#lay-pr .pr-pill', 'href')).query).get('q', [''])[0]
-    check('승인 안 된 PR: 개수 · 시간은 버튼 밖 · GitHub 목록 링크', '2개' in pg.inner_text('.pr-pill') and '전' not in pg.inner_text('.pr-pill') and pg.inner_text('.pr-ago') == '가장 최근 12분 전' and href == 'is:pr is:open draft:false -review:approved', (pg.inner_text('#lay-pr'), href))
+    href = parse_qs(urlparse(pg.get_attribute('#lay-pr .pr-pill:not(.is-ok)', 'href')).query).get('q', [''])[0]
+    mine = pg.locator('#lay-pr .is-ok'); mq = parse_qs(urlparse(mine.get_attribute('href')).query).get('q', [''])[0]
+    check('승인된 내 PR: 개수 · GitHub 목록 링크 · 언제 줄어드는지 설명', '1개' in mine.inner_text() and mq == 'is:pr is:open draft:false review:approved author:@me' and '머지하거나 닫으면 줄어들어요' in mine.get_attribute('title'), (mine.inner_text(), mq))
+    check('승인 안 된 PR: 개수 · 시간은 버튼 밖 · GitHub 목록 링크', '2개' in pg.inner_text('.pr-pill:not(.is-ok)') and '전' not in pg.inner_text('.pr-pill:not(.is-ok)') and pg.inner_text('.pr-ago') == '가장 최근 12분 전' and href == 'is:pr is:open draft:false -review:approved', (pg.inner_text('#lay-pr'), href))
     check('승인 안 된 PR 조회가 남은 조회 횟수를 바꾸지 않음', pg.evaluate('currentRate().limit') == 5000)
     pg.reload(); loaded(pg)
-    check('새로고침해도 저장된 PR 개수를 바로 표시', pg.locator('#lay-pr .pr-pill').count() == 1)
+    check('새로고침해도 저장된 PR 개수를 바로 표시', pg.locator('#lay-pr .pr-pill').count() == 2)
     pg.locator('.lay-hrow').scroll_into_view_if_needed(); pg.screenshot(path=OUT + '/6-open-prs.png'); pg.evaluate('scrollTo(0,0)'); pg.wait_for_timeout(200); pg.screenshot(path=OUT + '/7-refresh-icon.png')
     # 1분마다 자동 확인: 바뀐 게 없으면 그대로 두고, 바뀌면 버튼을 누르지 않아도 새로 그린다
     ap = watch(ctx.new_page()); ap.clock.install(); ap.goto(APP + '/?repo=t/r#auto'); settled(ap); ap.clock.run_for(35000); ap.wait_for_timeout(300)
@@ -374,6 +379,9 @@ try:
     pg.goto(STATIC + '/'); pg.wait_for_selector('#setup:not([hidden])')
     check('로그인이 없는 곳(정적 호스팅)에서는 주소 입력 · 개인 토큰 그대로', pg.locator('#repo-input').is_visible() and pg.locator('#token-box').is_visible() and pg.get_attribute('#repo-input', 'placeholder').startswith('GitHub 저장소 주소를 넣어'))
     pg.fill('#repo-input', 't/secret'); pg.click('#token-box summary'); pg.fill('#token-input', 'pat-ok'); pg.click('#setup-form .go-btn'); loaded(pg)
+    try: pg.wait_for_selector('#lay-pr .is-ok', timeout=5000)
+    except Exception: pass
+    check('개인 토큰: 승인된 내 PR도 한 번에 확인', pg.locator('#lay-pr .is-ok').count() == 1 and '2개' in pg.inner_text('#lay-pr .is-ok'), pg.inner_text('#lay-pr'))
     check('개인 토큰: 비공개 저장소 조회', '이슈 1개' in pg.text_content('#status') and all(x['auth'] == 'Bearer pat-ok' for x in direct['log'][-2:]), pg.text_content('#status'))
     check('개인 토큰: 인증 방식 표시', '개인 토큰' in pg.inner_text('#auth-slot'))
     ctx.close()

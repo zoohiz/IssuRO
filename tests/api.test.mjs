@@ -127,11 +127,20 @@ test('자동 확인: 바뀐 게 없으면 304, 바뀌면 200이고 내용은 돌
 
 test('승인 안 된 PR: 개수와 가장 최근 시각만 돌려주고, 검색 한도는 섞지 않는다', async () => {
   const { jar } = await login('alice');
-  await control({ repo: { name: 't/pr', issues: [], branches: [], openPrs: [{ created_at: '2026-12-20T00:00:00Z' }, { created_at: '2026-12-26T00:00:00Z' }] } });
+  await control({ repo: { name: 't/pr', issues: [], branches: [], openPrs: [{ created_at: '2026-12-20T00:00:00Z' }, { created_at: '2026-12-26T00:00:00Z' }], approved: { alice: 1, bob: 5 } } });
+  await control({ reset: true });
   const r = await jar.get(APP + '/api/github/open-prs?owner=t&repo=pr&page=1');
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('x-ratelimit-remaining'), null);
-  assert.deepEqual(await r.json(), { count: 2, newest: '2026-12-26T00:00:00Z' });
+  assert.deepEqual(await r.json(), { count: 2, newest: '2026-12-26T00:00:00Z', mine: 1 });
+  const asked = (await state()).apiLog;
+  assert.deepEqual(asked.map((x) => x.kind), ['graphql'], 'GitHub에는 한 번만 묻는다');
+  assert.equal(asked[0].v.wait, 'repo:t/pr is:pr is:open draft:false -review:approved sort:created-desc');
+  assert.equal(asked[0].v.mine, 'repo:t/pr is:pr is:open draft:false review:approved author:@me');
+  // 한 번에 묻지 못하면 승인 안 된 PR 개수라도 예전 방법으로 가져온다
+  await control({ graphqlFail: true });
+  assert.deepEqual(await (await jar.get(APP + '/api/github/open-prs?owner=t&repo=pr&page=1')).json(), { count: 2, newest: '2026-12-26T00:00:00Z', mine: null });
+  await control({ graphqlFail: false });
   const last = (await state()).apiLog.filter((x) => x.kind === 'search').pop();
   assert.equal(last.q, 'repo:t/pr is:pr is:open draft:false -review:approved');
   assert.equal((await jar.get(APP + '/api/github/open-prs?owner=t&repo=' + encodeURIComponent('pr is:closed'))).status, 400, '검색어를 끼워 넣을 수 없다');
