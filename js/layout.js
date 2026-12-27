@@ -110,7 +110,7 @@ function drawFirst(){
   const text=el('p','이슈를 불러오는 중이에요','ride-text');text.id='ride-text';text.setAttribute('role','status');
   const ol=el('ol',undefined,'ride-steps');for(const n of RIDE)ol.append(el('li',n));
   box.append(rideScene(),text,el('p',repo+' 노선도를 준비하고 있어요','ride-sub'),ol);
-  $('totals').before(box);rideAt=performance.now();rideTo(0);
+  $('tot-card').before(box);rideAt=performance.now();rideTo(0);
 }
 function rideTo(step,text){
   const box=$('ride');if(!box)return;
