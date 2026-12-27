@@ -161,6 +161,8 @@ async function refresh(manual){
     // 불러오는 사이에 바뀐 것도 다음 확인에서 잡히도록, 먼저 지금 상태의 ETag를 받아 둔다
     let probe='';if(autoOn())try{const r=await ghGet('latest',1);if(r.ok)probe=r.headers.get('etag')||''}catch{}
     const prev=readCache(),pages=[],branches=[];let page=1,cut=false;
+    // 요청은 한 번에 하나씩 나간다. 저장해 둔 노선도가 이미 보이면 PR 개수를 먼저 묻고, 처음이라 빈 화면이면 이슈부터 불러온다
+    const prFirst=!!prev;if(prFirst)loadPrs();
     while(true){
       const old=prev&&prev.pages[page-1];
       const r=await ghGet('issues',page,old&&old.etag);noteRate(r.headers);
@@ -193,7 +195,7 @@ async function refresh(manual){
     store.del(OLD_CACHE+repo.toLowerCase());store.del(RETRY+id);store.del(RETRY+id+':kind');
     addRecent(repo);if(!same)render();
     setStatus(loadedText('불러왔어요.'));
-    loadPrs();
+    if(!prFirst)loadPrs();
   }catch(e){
     if(e instanceof GhError&&(e.kind==='primary'||e.kind==='secondary')){
       retryAt=e.until;waitKind=e.kind;store.set(RETRY+id,String(retryAt));store.set(RETRY+id+':kind',e.kind);showWait();
