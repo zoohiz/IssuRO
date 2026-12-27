@@ -116,6 +116,15 @@ test('GitHub에서 아이디를 바꾸면: 「업데이트」 때(check=1)만 �
   } finally { await control({ rename: { user: 'alice', login: 'alice' } }); }
 });
 
+test('자동 확인: 바뀐 게 없으면 304, 바뀌면 200이고 내용은 돌려주지 않는다', async () => {
+  const { jar } = await login('alice');
+  const url = APP + '/api/github/latest?owner=t&repo=r&page=1';
+  const a = await jar.get(url);
+  assert.equal(a.status, 200);
+  assert.deepEqual(Object.keys((await a.json())[0]), ['number']);
+  assert.equal((await jar.get(url, { 'if-none-match': a.headers.get('etag') })).status, 304);
+});
+
 test('승인 안 된 PR: 개수와 가장 최근 시각만 돌려주고, 검색 한도는 섞지 않는다', async () => {
   const { jar } = await login('alice');
   await control({ repo: { name: 't/pr', issues: [], branches: [], openPrs: [{ created_at: '2026-12-20T00:00:00Z' }, { created_at: '2026-12-26T00:00:00Z' }] } });

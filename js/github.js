@@ -53,6 +53,7 @@ async function ghGet(kind,page,etag){
       return r;
     });
   }
+  if(kind==='latest')return fetch('https://api.github.com/repos/'+repo+'/issues?state=all&sort=updated&direction=desc&per_page=1',{headers:{...headers(),...extra},cache:'no-store'});
   const q=kind==='issues'?'state=all&per_page=100&page='+page:'per_page=100&page='+page;
   return fetch('https://api.github.com/repos/'+repo+'/'+kind+'?'+q,{headers:{...headers(),...extra},cache:'no-store'});
 }
@@ -132,16 +133,21 @@ function showWait(){
 }
 
 // ---------- 불러오기 ----------
+// manual: true면 버튼을 누른 것, 'auto'면 자동 확인에서 바뀐 게 있어 조용히 다시 불러오는 것
 async function refresh(manual){
-  if(loading||!repo)return;
+  const auto=manual==='auto';
+  if(loading){if(manual===true)$('refresh').classList.add('spin');return}
+  if(!repo)return;
   const id=identity();
   retryAt=Math.max(Number(store.get(RETRY+id))||0,0);waitKind=store.get(RETRY+id+':kind')||'secondary';
-  if(Date.now()<retryAt){showWait();return}
+  if(Date.now()<retryAt){if(!auto)showWait();return}
   if(manual===true&&Date.now()-lastFetchAt<30000){
     setStatus('방금 불러왔어요. '+waitKo(30000-(Date.now()-lastFetchAt))+' 뒤에 다시 불러올 수 있어요.');return;
   }
-  loading=true;$('refresh').disabled=true;$('refresh').classList.add('spin');$('refresh').querySelector('span').textContent='GitHub 업데이트 중…';setStatus(repo+'의 이슈와 담당자를 불러오고 있어요.');
+  loading=true;if(!auto){$('refresh').disabled=true;$('refresh').classList.add('spin');$('refresh').querySelector('span').textContent='GitHub 업데이트 중…';setStatus(repo+'의 이슈와 담당자를 불러오고 있어요.')}
   try{
+    // 불러오는 사이에 바뀐 것도 다음 확인에서 잡히도록, 먼저 지금 상태의 ETag를 받아 둔다
+    let probe='';if(autoOn())try{const r=await ghGet('latest',1);if(r.ok)probe=r.headers.get('etag')||''}catch{}
     const prev=readCache(),pages=[],branches=[];let page=1,cut=false;
     while(true){
       const old=prev&&prev.pages[page-1];
@@ -169,19 +175,57 @@ async function refresh(manual){
         if(x.length<100)break;
       }
     }catch{}
-    failures=0;capped=cut;list=assemble(pages,branches);last=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});lastFetchAt=Date.now();
-    store.set(cacheKey(),JSON.stringify({v:2,at:Date.now(),last,capped,pages,branches}));
+    const same=auto&&prev&&dataOf(prev.pages,prev.branches||[])===dataOf(pages,branches);
+    failures=0;autoFails=0;checkedAt=Date.now();prAgain=true;capped=cut;list=assemble(pages,branches);last=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});lastFetchAt=Date.now();
+    store.set(cacheKey(),JSON.stringify({v:2,at:Date.now(),last,capped,pages,branches,probe}));
     store.del(OLD_CACHE+repo.toLowerCase());store.del(RETRY+id);store.del(RETRY+id+':kind');
-    addRecent(repo);render();
-    setStatus(last+'에 불러왔어요. 이슈 '+list.length+'개'+(capped?' (이슈가 많아 최근 '+MAX_PAGES*100+'개만 봐요)':'')+'.');
+    addRecent(repo);if(!same)render();
+    setStatus(loadedText('불러왔어요.'));
     loadPrs();
     if(manual===true&&authMode()==='oauth')recheckProfile();
   }catch(e){
     if(e instanceof GhError&&(e.kind==='primary'||e.kind==='secondary')){
       retryAt=e.until;waitKind=e.kind;store.set(RETRY+id,String(retryAt));store.set(RETRY+id+':kind',e.kind);showWait();
-    }else{
+    }else if(auto&&!(e instanceof GhError&&e.kind==='session')){autoFails++}
+    else{
       if(e instanceof GhError&&e.kind==='session'){auth.loggedIn=false;auth.expired=true;store.set(AUTHPREF,'none');renderAuth()}
       setStatus('불러오지 못했어요. '+(e instanceof GhError?e.message:e instanceof TypeError?'인터넷 연결을 확인해 주세요.':'잠시 뒤 다시 시도해 주세요.')+(last?' 지금 보이는 건 '+last+'에 불러온 내용이에요.':''),true);
     }
   }finally{loading=false;$('refresh').disabled=false;$('refresh').classList.remove('spin');$('refresh').querySelector('span').textContent='GitHub에서 업데이트';renderRate()}
 }
+
+// ---------- 1분마다 자동 확인 ----------
+// 노선도를 보고 있는 동안 「바뀐 게 있는지」만 묻고(ETag · 304), 바뀌었을 때만 새로 불러온다.
+// 로그인하지 않으면 하지 않는다: 한도가 공인 IP마다 시간당 60번이고, 그때는 304도 한도를 쓴다.
+const AUTO_MS=60000;
+let checkedAt=0,checking=false,autoFails=0,prAgain=false;
+const autoOn=()=>authMode()!=='none'&&!!repo&&repo!=='example/issuro'&&!$('dash').hidden;
+const dataOf=(pages,branches)=>JSON.stringify([pages.map(p=>[p.items,p.prs]),branches.map(b=>b.names)]);
+const loadedText=word=>last+'에 '+word+' 이슈 '+list.length+'개'+(capped?' (이슈가 많아 최근 '+MAX_PAGES*100+'개만 봐요)':'')+'.'+(autoOn()?' 1분마다 자동으로 확인해요.':'');
+async function autoCheck(){
+  // 이어서 실패하면 2분 · 4분 · 8분 · 최대 10분으로 간격을 늘린다
+  const gap=autoFails?Math.min(10,2**autoFails)*60000-5000:AUTO_MS/2;
+  if(!autoOn()||document.hidden||loading||checking||Date.now()-checkedAt<gap)return;
+  if(Date.now()<(Number(store.get(RETRY+identity()))||0))return;
+  const c=readCache(),key=cacheKey();if(!c)return;
+  checking=true;checkedAt=Date.now();let changed=false;
+  try{
+    // 승인한 직후에는 GitHub 검색에 늦게 반영될 수 있어, 새로 불러온 다음 확인 때 PR 개수를 한 번 더 본다
+    if(prAgain){prAgain=false;loadPrs()}
+    const asks=[['latest',1,c.probe],...(c.branches||[]).map((b,n)=>['branches',n+1,b.etag])];
+    for(const [kind,page,etag] of asks){
+      const r=await ghGet(kind,page,etag);noteRate(r.headers);
+      if(r.status===304)continue;
+      if(r.status>=500)throw new Error('server');
+      changed=true;break;  // 바뀌었거나, 로그인 만료 · 한도 초과처럼 refresh가 처리할 응답
+    }
+    if(!changed)autoFails=0;
+  }catch{autoFails++;return}finally{checking=false}
+  if(loading||key!==cacheKey())return;
+  if(changed){await refresh('auto');return}
+  last=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+  // 매분 바뀌는 시각을 화면 낭독기가 읽지 않게 잠시 끈다
+  const st=$('status');st.setAttribute('aria-live','off');setStatus(loadedText('확인했어요.'));setTimeout(()=>st.removeAttribute('aria-live'),1000);
+}
+setInterval(autoCheck,AUTO_MS);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoCheck()});

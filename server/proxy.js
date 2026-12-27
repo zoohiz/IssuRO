@@ -12,6 +12,8 @@ const hasOrgScope = (s) => typeof s?.scope === 'string' && s.scope.split(/[\s,]+
 
 const KINDS = {
   issues: { maxPage: 20, query: (p) => `state=all&per_page=100&page=${p}` },
+  // 1분마다 바뀐 게 있는지만 묻는다. 바뀐 게 없으면 304라 조회 한도를 쓰지 않는다
+  latest: { maxPage: 1, path: (q) => `/repos/${encodeURIComponent(q.owner)}/${encodeURIComponent(q.repo)}/issues`, query: () => 'state=all&sort=updated&direction=desc&per_page=1' },
   branches: { maxPage: 3, query: (p) => `per_page=100&page=${p}` },
   // 열려 있고 초안이 아니며 승인이 없는 PR. 개수와 가장 최근 것 하나만 필요하다 (검색 한도는 일반 조회 한도와 따로 센다)
   openprs: { maxPage: 1, path: () => '/search/issues', query: (p, q) => `q=${encodeURIComponent(`repo:${q.owner}/${q.repo} is:pr is:open draft:false -review:approved`)}&sort=created&order=desc&per_page=1` },
@@ -206,6 +208,7 @@ export async function handleRepoList(request, kind) {
         }
       }
     }
+    if (kind === 'latest') return json(data.slice(0, 1).map((i) => ({ number: i?.number })), 200, headers);
     const slim = kind === 'issues' ? slimIssues : kind === 'repos' || kind === 'orgrepos' || kind === 'pubrepos' ? slimRepos : kind === 'orgs' ? slimOrgs : slimBranches;
     return json(slim(data), 200, headers);
   }
