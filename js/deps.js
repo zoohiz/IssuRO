@@ -52,9 +52,9 @@ const code=i=>'#'+i.number;
 const bare=i=>i.title.replace(/^\[[^\]]+\]\s*/,'')||i.title;
 const completed=i=>i?.state==='closed';
 const labels=i=>(i.labels||[]).map(x=>typeof x==='string'?x:x.name).join(' ');
-// 이 이슈를 닫겠다고 적은 열린 PR (Closes #번호). 여러 개면 가장 최신(번호가 가장 큰) 하나만 보여 주고 나머지는 개수로
+// 이 이슈를 닫겠다고 적은 열린 PR (Closes #번호). 여러 개면 가장 최신(번호가 가장 큰) 하나만 보여 준다
 const openPrs=i=>(i.w||[]).filter(x=>x.pr).sort((a,b)=>b.pr-a.pr);
-const prText=i=>{const [x,...rest]=openPrs(i);return x?'PR #'+x.pr+(x.draft?' (초안)':'')+(rest.length?' 외 '+rest.length+'개':''):''};
+const prText=i=>{const x=openPrs(i)[0];return x?'PR #'+x.pr+(x.draft?' (초안)':''):''};
 const stateText=(i,ph)=>states[ph]+(ph==='work'&&prText(i)?' · '+prText(i):'');
 const workWhy=i=>{const w=i.w||[],pr=prText(i),br=w.find(x=>x.br);
   return pr?pr+' 열림':br?'브랜치 '+br.br:/in.progress|in.review|wip|doing|진행 중|진행중|리뷰 중/i.test(labels(i))?'GitHub 「진행 중」 라벨':''};
