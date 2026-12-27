@@ -61,6 +61,17 @@ function drawPrs(){
 setInterval(()=>{if(!document.hidden&&prInfo)drawPrsAgo()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&prInfo)drawPrsAgo()});
 function drawPrsAgo(){const s=document.querySelector('#lay-pr .pr-ago'),t=Date.parse(prInfo.newest||'');if(s&&t)s.textContent='가장 최근 '+agoKo(t)}
+// 스크롤할 때 고정: 탭은 늘, 담당자 버튼은 넓은 화면에서만(CSS). 버튼이 많아 두 줄을 넘으면 화면을 너무 가려서 고정하지 않는다
+const pinned=()=>{const sec=$(layoutTab);return !!sec&&rectOf(sec).top<$('lay-nav').offsetHeight-1};
+function setupPin(nav){
+  const tabs=$('tabs'),main=nav.parentElement;
+  const fit=()=>{
+    main.style.setProperty('--nav-h',nav.offsetHeight+'px');main.style.setProperty('--tabs-h',tabs.offsetHeight+'px');
+    const b=tabs.querySelector('.tab');if(b)tabs.classList.toggle('is-many',tabs.scrollHeight>b.offsetHeight*2+40);
+  };
+  if('ResizeObserver' in window){const ro=new ResizeObserver(fit);ro.observe(nav);ro.observe(tabs)}
+  fit();
+}
 function setupLayout(){
   const dash=$('dash');dash.classList.add('layout-brief');
   const main=dash.querySelector('main'),foot=main.querySelector('footer');
@@ -71,8 +82,9 @@ function setupLayout(){
   const chk=$('check');const chkSec=el('section',undefined,'block lay-check');chkSec.id='check-sec';
   chkSec.append(el('h2','고쳐야 할 이슈'),el('p','노선도를 정확하게 그리려면 확인해 주세요.','desc'),chk);foot.before(chkSec);
   const nav=el('nav',undefined,'lay-nav');nav.id='lay-nav';nav.setAttribute('role','tablist');
-  for(const [id,title] of TABS){const b=el('button',undefined,'lay-tab');b.type='button';b.dataset.id=id;b.setAttribute('role','tab');b.append(el('span',title));b.onclick=()=>showTab(id,false);nav.append(b)}
+  for(const [id,title] of TABS){const b=el('button',undefined,'lay-tab');b.type='button';b.dataset.id=id;b.setAttribute('role','tab');b.append(el('span',title));b.onclick=()=>{const down=pinned();showTab(id,false);if(down)$(id).scrollIntoView({block:'start'})};nav.append(b)}
   $('person').before(nav);
+  setupPin(nav);
   const bx=el('div',undefined,'lay-brief');bx.id='lay-brief';
   const hr=el('div',undefined,'lay-hrow'),pr=el('div',undefined,'lay-pr');pr.id='lay-pr';hr.append(el('h2','지금 확인할 것','lay-h'),pr);document.querySelector('.lines-card').before(hr,bx);
   const BRIEF='issue-map:brief-open',more=el('button',undefined,'brief-toggle');more.type='button';more.id='brief-more';more.setAttribute('aria-controls','lay-brief');
