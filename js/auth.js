@@ -79,7 +79,7 @@ async function logout(){
 }
 function useMode(mode){
   store.set(AUTHPREF,mode);renderAuth();renderRate();
-  if(!$('dash').hidden)setStatus((mode==='token'?'개인 토큰으로':mode==='oauth'?'GitHub 로그인으로':'로그인 없이')+' 불러오도록 바꿨어요. '+refreshName()+'를 누르면 바뀐 방식으로 불러와요.');
+  if(!$('dash').hidden)setStatus((mode==='token'?'개인 토큰으로':mode==='oauth'?'GitHub 로그인으로':'로그인 없이')+' 불러오도록 바꿨어요. '+refreshName()+'를 누르면 바로 바뀐 방식으로 불러와요.');
 }
 function clearToken(){
   store.del(TOKEN);session.del(TOKEN);dropCaches('token');
@@ -114,7 +114,7 @@ function fillRateBox(b,r){
 }
 function outButton(text,fn){const b=menuButton(text,fn,'menu-item danger');b.prepend(svgIcon(OUT_ICON,'out-ico'));return b}
 // 상단 메뉴: 로그인 버튼 또는 프로필(아이디 · 사진) + 드롭다운
-function authBox(){
+function authBox(onMap){
   const mode=authMode(),box=el('div',undefined,'auth-box');
   if(mode==='none'){
     if(auth.available)box.append(loginLink());
@@ -126,11 +126,13 @@ function authBox(){
     // 상단에는 프로필 사진만. 사진이 없거나 못 불러오면 아이디 첫 글자 동그라미. 아이디는 메뉴 안에서 보여 준다.
     btn.classList.add('is-avatar');btn.append(avatarPic(),el('span','@'+auth.login,'who-name'));btn.setAttribute('aria-label','@'+auth.login+' 로그인 메뉴');btn.title='@'+auth.login;
     menu.append(menuTop('@'+auth.login,'GitHub 로그인으로 조회 중',avatarPic()),rateBox(),el('p',auth.mode==='app'?'연결한 저장소는 비공개도 읽기 전용으로 볼 수 있어요.':'공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
+    if(onMap)menu.querySelector('.menu-top').append(syncButton());
     if(getToken())menu.append(menuButton('저장된 개인 토큰 쓰기',()=>useMode('token')));
     menu.append(outButton('로그아웃',logout));
   }else{
     btn.append(el('span','개인 토큰','who-name'));btn.setAttribute('aria-label','개인 토큰 메뉴');
     menu.append(menuTop('개인 토큰','개인 토큰으로 조회 중'),rateBox(),el('p','토큰 권한이 있으면 비공개 저장소도 볼 수 있어요.','menu-sub'));
+    if(onMap)menu.querySelector('.menu-top').append(syncButton());
     if(auth.available)menu.append(auth.loggedIn?menuButton('GitHub 로그인으로 바꾸기',()=>useMode('oauth')):loginLink('GitHub로 로그인','menu-item gh-inline'));
     menu.append(outButton('개인 토큰 지우기',clearToken));
   }
@@ -139,12 +141,17 @@ function authBox(){
   box.append(btn,menu);return box;
 }
 
-// 자동으로 확인하는 동안(로그인 · 개인 토큰)에는 새로고침을 작은 아이콘으로, 로그인하지 않으면 글자 버튼으로 보여 준다
-const refreshName=()=>authMode()==='none'?'「GitHub에서 업데이트」':'새로고침(↻)';
-function renderRefresh(){const b=$('refresh');if(!b)return;const icon=authMode()!=='none';b.classList.toggle('is-icon',icon);b.classList.toggle('solid',!icon);b.setAttribute('aria-label',icon?'GitHub에서 새로 불러오기':'GitHub에서 업데이트')}
+// 자동으로 확인하는 동안(로그인 · 개인 토큰)에는 화면의 업데이트 버튼을 빼고, 프로필 메뉴 오른쪽 위의 새로고침 아이콘으로 대신한다
+const refreshName=()=>authMode()==='none'?'「GitHub에서 업데이트」':'프로필 메뉴의 새로고침(↻)';
+function renderRefresh(){const b=$('refresh');if(b)b.hidden=authMode()!=='none'||repo==='example/issuro'}
+const SYNC_ICON='M8 2.5a5.5 5.5 0 0 0-4.6 2.5V3H2v4.5h4.5V6H4.4A4 4 0 0 1 12 8h1.5A5.5 5.5 0 0 0 8 2.5zM9.5 8.5V10h2.1A4 4 0 0 1 4 8H2.5a5.5 5.5 0 0 0 10.1 3v2H14V8.5z';
+function syncButton(){
+  const b=menuButton('',()=>refresh(true),'menu-sync');b.append(svgIcon(SYNC_ICON));
+  b.setAttribute('aria-label','새로고침');b.title=authMode()==='oauth'?'새로고침 (바꾼 GitHub 아이디 · 사진도 가져와요)':'새로고침';return b;
+}
 function renderAuth(){
   renderRefresh();
-  for(const id of ['auth-slot','landing-auth']){const slot=$(id);if(slot){slot.replaceChildren();const b=authBox();if(b)slot.append(b)}}
+  for(const id of ['auth-slot','landing-auth']){const slot=$(id);if(slot){slot.replaceChildren();const b=authBox(id==='auth-slot'&&repo!=='example/issuro');if(b)slot.append(b)}}
   // 시작 화면
   const s=$('setup-auth');if(s){
     s.replaceChildren();const mode=authMode();

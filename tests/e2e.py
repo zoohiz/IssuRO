@@ -85,7 +85,14 @@ def watch(page):
 def loaded(page): page.wait_for_function("document.getElementById('status').textContent.includes('불러왔어요')||document.getElementById('status').textContent.includes('불러온 내용')||document.getElementById('status').textContent.includes('확인했어요')||document.getElementById('status').classList.contains('error')", timeout=15000)
 def settled(page):
     # 열 때 한 번 도는 자동 확인과 PR 개수 조회까지 끝날 때까지 기다린다
-    loaded(page); page.wait_for_function("async()=>{const q=await navigator.locks.query();return !loading&&!checking&&!q.held.length&&!q.pending.length}", timeout=15000)
+    loaded(page)
+    for _ in range(2):  # 막 시작한 요청은 바로 안 보일 수 있어 조금 뒤에 한 번 더 본다
+        page.wait_for_function("async()=>{const q=await navigator.locks.query();return !loading&&!checking&&!q.held.length&&!q.pending.length}", timeout=15000); page.wait_for_timeout(250)
+def press(page):
+    # 로그인하지 않았으면 화면의 버튼, 로그인 · 개인 토큰이면 프로필 메뉴의 새로고침 아이콘
+    if page.locator('#refresh').is_visible(): return page.click('#refresh')
+    if not page.locator('#auth-slot .menu-sync').is_visible(): page.click('#auth-slot .profile')
+    page.click('#auth-slot .menu-sync')
 def no_hscroll(page): return page.evaluate('document.documentElement.scrollWidth<=window.innerWidth+1')
 
 try:
@@ -108,7 +115,7 @@ try:
     check('정적 호스팅: 노선도 정상', pg.locator('.line-row').count() >= 2 and '이슈 6개' in pg.text_content('#status'), pg.text_content('#status'))
     check('정적 호스팅: 조회 한도 표시(응답 헤더 값)', re.search(r'남은 GitHub 조회\s*\d+ / 60회', pg.inner_text('#rate')) and '초기화 예정' in pg.inner_text('#rate'), pg.inner_text('#rate'))
     check('정적 호스팅: 같은 네트워크 안내 + 개인 토큰 안내', '같은 네트워크' in pg.inner_text('#rate') and '개인 토큰' in pg.inner_text('#rate'))
-    check('로그인하지 않으면 글자 버튼 「GitHub에서 업데이트」', pg.locator('#refresh.is-icon').count() == 0 and 'GitHub에서 업데이트' in pg.inner_text('#refresh'), pg.inner_text('#refresh'))
+    check('로그인하지 않으면 글자 버튼 「GitHub에서 업데이트」', pg.locator('#refresh').is_visible() and 'GitHub에서 업데이트' in pg.inner_text('#refresh'), pg.inner_text('#refresh'))
     n0 = len(pg._reqs); pg.evaluate('checkedAt=0;autoCheck()'); pg.wait_for_timeout(300)
     check('로그인하지 않으면 자동 확인을 하지 않음', len(pg._reqs) == n0, pg._reqs[n0:])
     pg._reqs.clear(); pg.reload(); loaded(pg)
@@ -180,21 +187,21 @@ try:
     pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
     check('프로필 메뉴: 인증 상태 · 조회 한도 · 로그아웃', '로그인으로 조회' in pg.inner_text('#auth-slot .auth-menu') and '로그아웃' in pg.inner_text('#auth-slot .auth-menu') and '5,000회' in pg.inner_text('#auth-slot .auth-menu'), pg.inner_text('#auth-slot .auth-menu'))
     pg.screenshot(path=OUT + '/2-login-menu-desktop.png'); pg.keyboard.press('Escape')
-    check('로그인하면 새로고침은 작은 아이콘 (이름은 낭독기용)', pg.locator('#refresh.is-icon').count() == 1 and pg.locator('#refresh').bounding_box()['width'] < 60 and pg.get_attribute('#refresh', 'aria-label') == 'GitHub에서 새로 불러오기', pg.locator('#refresh').bounding_box())
+    check('로그인하면 업데이트 버튼은 없고 프로필 메뉴에 새로고침 아이콘', not pg.locator('#refresh').is_visible() and pg.locator('#auth-slot .menu-sync').count() == 1 and pg.get_attribute('#auth-slot .menu-top .menu-sync', 'aria-label') == '새로고침')
     # 초기화 시각이 지나면 다시 불러오지 않아도 가득 찬 한도를 보여 준다
     keep = pg.evaluate("(()=>{const k=RATE+identity(),v=store.get(k),r=rate;rate=null;store.set(k,JSON.stringify({id:identity(),remaining:12,limit:5000,reset:Date.now()-1000}));renderRate();const t=document.querySelector('#auth-slot .menu-rate').textContent,low=document.querySelector('#auth-slot .menu-rate').classList.contains('low');rate=r;store.set(k,v);renderRate();return [t,low]})()")
     check('조회 한도: 초기화 시각이 지나면 5,000회로 표시', '5,000 / 5,000회' in keep[0] and '다시 채워졌어요' in keep[0] and not keep[1], keep)
     # 승인 안 된 PR: 없으면 0개, 있으면 개수 · 시간 · GitHub 목록 링크
     check('승인 안 된 PR이 없으면 0개로 표시 (시간은 없음)', '0개' in pg.inner_text('#lay-pr') and pg.locator('#lay-pr .pr-ago').count() == 0, pg.inner_text('#lay-pr'))
     pg.route('**/api/github/open-prs**', lambda r: r.fulfill(status=502, content_type='application/json', body='{}'))
-    pg.evaluate('lastFetchAt=0'); pg.click('#refresh')
+    pg.evaluate('lastFetchAt=0'); press(pg)
     try: pg.wait_for_function("document.getElementById('lay-pr').textContent.includes('확인 못 함')", timeout=8000)
     except Exception: pass
     check('PR을 확인하지 못하면 0개가 아니라 「확인 못 함」', '확인 못 함' in pg.inner_text('#lay-pr') and '0개' not in pg.inner_text('#lay-pr'), pg.inner_text('#lay-pr'))
     pg.unroute('**/api/github/open-prs**')
     ago = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - 12 * 60 - 5))
     ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': '2026-12-01T00:00:00Z'}, {'created_at': ago}]})
-    pg.evaluate('lastFetchAt=0'); pg.click('#refresh'); pg.wait_for_selector('#lay-pr .pr-ago', timeout=8000)
+    pg.evaluate('lastFetchAt=0'); press(pg); pg.wait_for_selector('#lay-pr .pr-ago', timeout=8000)
     href = parse_qs(urlparse(pg.get_attribute('#lay-pr .pr-pill', 'href')).query).get('q', [''])[0]
     check('승인 안 된 PR: 개수 · 시간은 버튼 밖 · GitHub 목록 링크', '2개' in pg.inner_text('.pr-pill') and '전' not in pg.inner_text('.pr-pill') and pg.inner_text('.pr-ago') == '가장 최근 12분 전' and href == 'is:pr is:open draft:false -review:approved', (pg.inner_text('#lay-pr'), href))
     check('승인 안 된 PR 조회가 남은 조회 횟수를 바꾸지 않음', pg.evaluate('currentRate().limit') == 5000)
@@ -220,18 +227,18 @@ try:
     # GitHub에서 아이디를 바꾼 뒤: 열 때는 확인하지 않고, 「업데이트」를 누르면 바로 반영된다
     ctl(rename={'user': 'alice', 'login': 'alice-new'}); pg._reqs.clear(); pg.reload(); loaded(pg); pg.wait_for_timeout(500)
     check('페이지를 열 때는 아이디를 GitHub에 다시 묻지 않음', not any('check=1' in u for u in pg._reqs) and pg.text_content('#auth-slot .menu-user') == '@alice', pg.text_content('#auth-slot .menu-user'))
-    pg.evaluate('lastFetchAt=0'); pg.click('#refresh')
+    pg.evaluate('lastFetchAt=0'); press(pg)
     pg.wait_for_function("document.querySelector('#auth-slot .menu-user').textContent==='@alice-new'", timeout=8000)
     check('「업데이트」를 누르면 바꾼 아이디 표시 · 예전 아이디 저장 내용 삭제', pg.evaluate("Object.keys(localStorage).every(k=>!/oauth:alice(:|$)/.test(k))"), pg.evaluate('Object.keys(localStorage)'))
-    ctl(rename={'user': 'alice', 'login': 'alice'}); pg.evaluate('lastFetchAt=0'); pg.click('#refresh')
+    ctl(rename={'user': 'alice', 'login': 'alice'}); pg.evaluate('lastFetchAt=0'); press(pg)
     pg.wait_for_function("document.querySelector('#auth-slot .menu-user').textContent==='@alice'", timeout=8000); pg.reload(); loaded(pg)
 
     # 중복 클릭 · 30초 안 다시 누르기 · ETag 304
     pg.evaluate('lastFetchAt=0'); ctl(reset=True); pg._reqs.clear()
-    pg.click('#refresh'); pg.click('#refresh', force=True); loaded(pg)
+    press(pg); press(pg); loaded(pg)
     calls = [u for u in pg._reqs if '/api/github/issues' in u]
     check('업데이트 연속 클릭: 요청 한 번만', len(calls) == 1, calls)
-    pg.click('#refresh'); pg.wait_for_timeout(200)
+    press(pg); pg.wait_for_timeout(200)
     check('30초 안에 다시 누르면 기다리라고 안내', '방금 불러왔어요' in pg.text_content('#status'), pg.text_content('#status'))
     check('변경 없으면 ETag로 304 (조회 한도 아낌)', mstate()['counts']['api304'] >= 1, mstate()['counts'])
 
@@ -249,7 +256,7 @@ try:
     # 갱신으로 새로 받는 토큰은 실제처럼 길게(8시간) 두고, 지금 토큰만 만료시킨다
     ctl(accessTtl=28800); ctl(expireAccessOf='alice'); ctl(reset=True)
     pg.evaluate('lastFetchAt=0'); pg2.evaluate('lastFetchAt=0')
-    pg.click('#refresh'); pg2.click('#refresh'); loaded(pg); loaded(pg2); pg.wait_for_timeout(300)
+    press(pg); press(pg2); loaded(pg); loaded(pg2); pg.wait_for_timeout(300)
     c = mstate()['counts']
     check('만료된 Access Token을 자동 갱신 (재로그인 없음)', c['refresh'] >= 1 and '불러왔어요' in pg.text_content('#status') and '불러왔어요' in pg2.text_content('#status'), (c, pg.text_content('#status'), pg2.text_content('#status')))
     check('두 탭 동시 업데이트: 갱신 충돌 없음', c['refreshRejected'] == 0 and c['refresh'] == 1, c)
@@ -257,7 +264,7 @@ try:
 
     # Refresh Token까지 폐기 → 그때만 재로그인 안내
     ctl(revokeUser='alice', expireAccessOf='alice')
-    pg.evaluate('lastFetchAt=0'); pg.click('#refresh'); loaded(pg)
+    pg.evaluate('lastFetchAt=0'); press(pg); loaded(pg)
     check('Refresh Token 폐기 시 재로그인 안내', '로그인이 만료' in pg.text_content('#status') and pg.locator('#auth-slot .gh-login').count() == 1, pg.text_content('#status'))
     check('만료돼도 기존 데이터 유지', pg.locator('.line-row').count() >= 2)
 
@@ -272,7 +279,7 @@ try:
     check('토큰이 있어도 방금 로그인하면 GitHub 로그인 사용', pg.inner_text('#auth-slot .profile').startswith('@alice'))
     pg.click('#auth-slot .profile'); pg.click('#auth-slot .menu-item.danger'); pg.wait_for_timeout(300)
     check('로그아웃 뒤 개인 토큰 자동 적용 안 함', pg.locator('#auth-slot .gh-login').count() == 1 and pg.locator('#rate >> text=저장된 개인 토큰 쓰기').count() == 1, pg.inner_text('#rate'))
-    direct['log'].clear(); pg.evaluate('lastFetchAt=0'); pg.click('#refresh'); loaded(pg)
+    direct['log'].clear(); pg.evaluate('lastFetchAt=0'); press(pg); loaded(pg)
     check('로그아웃 뒤 요청에 토큰 없음', direct['log'] and all(x['auth'] is None for x in direct['log']), direct['log'][:2])
     pg.click('#rate >> text=저장된 개인 토큰 쓰기'); pg.wait_for_timeout(100)
     check('개인 토큰을 직접 고르면 상단에 「개인 토큰」 표시', '개인 토큰' in pg.inner_text('#auth-slot'), pg.inner_text('#auth-slot'))
@@ -377,12 +384,12 @@ try:
     # ===== 조회 한도 초과 (비로그인) =====
     ctx = setup_ctx(br); pg = watch(ctx.new_page())
     pg.goto(STATIC + '/?repo=t/r'); loaded(pg)
-    direct['force'] = 'primary'; pg.evaluate('lastFetchAt=0'); pg.click('#refresh'); pg.wait_for_timeout(400)
+    direct['force'] = 'primary'; pg.evaluate('lastFetchAt=0'); press(pg); pg.wait_for_timeout(400)
     st = pg.text_content('#status')
     check('기본 한도 초과: 초기화 시각 · 남은 시간 안내', '조회 한도를 다 썼어요' in st and '초기화돼요' in st and '남음' in st, st)
     check('한도 초과에도 기존 데이터 유지', pg.locator('.line-row').count() >= 2)
     pg.evaluate("localStorage.removeItem('issue-map:retry:anon');localStorage.removeItem('issue-map:retry:anon:kind')")
-    direct['force'] = 'secondary'; pg.click('#refresh'); pg.wait_for_timeout(400)
+    direct['force'] = 'secondary'; press(pg); pg.wait_for_timeout(400)
     check('일시적 요청 제한: 따로 안내 (약 30초)', '잠시 조회를 막았어요' in pg.text_content('#status') and '30초' in pg.text_content('#status'), pg.text_content('#status'))
     direct['force'] = None
     ctx.close()
