@@ -6,6 +6,7 @@ import { json } from '../../server/http.js';
 const ROUTES = new Map([
   ['issues', 'issues'],              // ?owner=&repo=&page=  이슈 · PR
   ['branches', 'branches'],          // ?owner=&repo=&page=  브랜치
+  ['open-prs', 'openprs'],           // ?owner=&repo=       승인 안 된 PR 개수 · 가장 최근에 올라온 시각
   ['repos', 'repos'],                // ?page=      내가 볼 수 있는 공개 저장소
   ['public-repos', 'pubrepos'],      // ?page=      내 계정의 공개 저장소 (설치 없이)
   ['orgs', 'orgs'],                  //             내가 속한 조직

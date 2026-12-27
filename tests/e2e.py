@@ -51,6 +51,8 @@ def gh_route(route):
         return route.fulfill(status=204, headers={**CORS, 'access-control-allow-headers': 'Authorization, If-None-Match, Accept', 'access-control-allow-methods': 'GET'})
     u = urlparse(req.url); m = re.match(r'^/repos/([^/]+)/([^/]+)/(issues|branches)$', u.path)
     auth = req.headers.get('authorization'); inm = req.headers.get('if-none-match')
+    if u.path == '/search/issues':  # 승인 안 된 PR 검색 (일반 조회 한도와 따로)
+        return route.fulfill(status=200, headers={**CORS, 'content-type': 'application/json', 'x-ratelimit-limit': '10', 'x-ratelimit-remaining': '9'}, body=json.dumps({'total_count': 0, 'items': []}))
     direct['log'].append({'auth': auth, 'path': u.path, 'inm': inm})
     limit = 5000 if auth else 60
     if not auth: direct['used'] += 1
@@ -170,6 +172,17 @@ try:
     pg.click('#auth-slot .profile'); pg.wait_for_timeout(150)
     check('프로필 메뉴: 인증 상태 · 조회 한도 · 로그아웃', '로그인으로 조회' in pg.inner_text('#auth-slot .auth-menu') and '로그아웃' in pg.inner_text('#auth-slot .auth-menu') and '5,000회' in pg.inner_text('#auth-slot .auth-menu'), pg.inner_text('#auth-slot .auth-menu'))
     pg.screenshot(path=OUT + '/2-login-menu-desktop.png'); pg.keyboard.press('Escape')
+    # 승인 안 된 PR: 없으면 숨기고, 있으면 개수 · 시간 · GitHub 목록 링크
+    check('승인 안 된 PR이 없으면 표시하지 않음', pg.locator('#lay-pr .pr-pill').count() == 0)
+    ago = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - 12 * 60 - 5))
+    ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': '2026-12-01T00:00:00Z'}, {'created_at': ago}]})
+    pg.evaluate('lastFetchAt=0'); pg.click('#refresh'); pg.wait_for_selector('#lay-pr .pr-pill', timeout=8000)
+    href = parse_qs(urlparse(pg.get_attribute('#lay-pr .pr-pill', 'href')).query).get('q', [''])[0]
+    check('승인 안 된 PR: 개수 · 시간은 버튼 밖 · GitHub 목록 링크', '2개' in pg.inner_text('.pr-pill') and '전' not in pg.inner_text('.pr-pill') and pg.inner_text('.pr-ago') == '가장 최근 12분 전' and href == 'is:pr is:open draft:false -review:approved', (pg.inner_text('#lay-pr'), href))
+    check('승인 안 된 PR 조회가 남은 조회 횟수를 바꾸지 않음', pg.evaluate('currentRate().limit') == 5000)
+    pg.reload(); loaded(pg)
+    check('새로고침해도 저장된 PR 개수를 바로 표시', pg.locator('#lay-pr .pr-pill').count() == 1)
+    pg.locator('.lay-hrow').scroll_into_view_if_needed(); pg.screenshot(path=OUT + '/6-open-prs.png'); pg.evaluate('scrollTo(0,0)')
     # GitHub에서 아이디를 바꾼 뒤: 열 때는 확인하지 않고, 「업데이트」를 누르면 바로 반영된다
     ctl(rename={'user': 'alice', 'login': 'alice-new'}); pg._reqs.clear(); pg.reload(); loaded(pg); pg.wait_for_timeout(500)
     check('페이지를 열 때는 아이디를 GitHub에 다시 묻지 않음', not any('check=1' in u for u in pg._reqs) and pg.text_content('#auth-slot .menu-user') == '@alice', pg.text_content('#auth-slot .menu-user'))

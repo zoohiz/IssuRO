@@ -57,6 +57,28 @@ async function ghGet(kind,page,etag){
   return fetch('https://api.github.com/repos/'+repo+'/'+kind+'?'+q,{headers:{...headers(),...extra},cache:'no-store'});
 }
 
+// ---------- 승인 안 된 PR ----------
+// 열려 있고 초안이 아니며 승인이 없는 PR의 개수와 가장 최근에 올라온 시각. 검색 한도는 일반 조회 한도와 따로라 남은 횟수에는 넣지 않는다.
+const prQuery=()=>'is:pr is:open draft:false -review:approved';
+const prKey=()=>PRCOUNT+identity()+':'+repo.toLowerCase();
+let prInfo;
+function readPrs(){try{const p=JSON.parse(store.get(prKey())||'null');return p&&Number.isInteger(p.count)?p:null}catch{return null}}
+async function loadPrs(){
+  const key=prKey();let p=null;
+  try{
+    if(authMode()==='oauth'){const r=await ghGet('open-prs',1);if(r.ok)p=await r.json()}
+    else{
+      const r=await fetch('https://api.github.com/search/issues?q='+encodeURIComponent('repo:'+repo+' '+prQuery())+'&sort=created&order=desc&per_page=1',{headers:headers(),cache:'no-store'});
+      if(r.ok){const d=await r.json();p={count:d.total_count,newest:d.items&&d.items[0]?d.items[0].created_at:null}}
+    }
+  }catch{}
+  if(key!==prKey())return;
+  prInfo=p&&Number.isInteger(p.count)?{count:p.count,newest:p.newest||null}:null;
+  if(prInfo)store.set(key,JSON.stringify(prInfo));else store.del(key);
+  drawPrs();
+}
+const agoKo=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'방금 전':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'};
+
 class GhError extends Error{constructor(kind,message,until){super(message);this.kind=kind;this.until=until||0}}
 async function toError(r){
   let body=null;try{body=await r.json()}catch{}
@@ -151,6 +173,7 @@ async function refresh(manual){
     store.del(OLD_CACHE+repo.toLowerCase());store.del(RETRY+id);store.del(RETRY+id+':kind');
     addRecent(repo);render();
     setStatus(last+'에 불러왔어요. 이슈 '+list.length+'개'+(capped?' (이슈가 많아 최근 '+MAX_PAGES*100+'개만 봐요)':'')+'.');
+    loadPrs();
     if(manual===true&&authMode()==='oauth')recheckProfile();
   }catch(e){
     if(e instanceof GhError&&(e.kind==='primary'||e.kind==='secondary')){

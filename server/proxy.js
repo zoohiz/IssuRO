@@ -13,6 +13,8 @@ const hasOrgScope = (s) => typeof s?.scope === 'string' && s.scope.split(/[\s,]+
 const KINDS = {
   issues: { maxPage: 20, query: (p) => `state=all&per_page=100&page=${p}` },
   branches: { maxPage: 3, query: (p) => `per_page=100&page=${p}` },
+  // 열려 있고 초안이 아니며 승인이 없는 PR. 개수와 가장 최근 것 하나만 필요하다 (검색 한도는 일반 조회 한도와 따로 센다)
+  openprs: { maxPage: 1, path: () => '/search/issues', query: (p, q) => `q=${encodeURIComponent(`repo:${q.owner}/${q.repo} is:pr is:open draft:false -review:approved`)}&sort=created&order=desc&per_page=1` },
   // 내가 소유했거나 협업자 · 조직 멤버인 저장소. 권한(scope)을 요청하지 않으므로 GitHub가 공개 저장소만 돌려준다.
   repos: { maxPage: 3, user: true, query: (p) => `affiliation=owner,collaborator,organization_member&sort=pushed&per_page=100&page=${p}` },
   // 내가 속한 조직. read:org 권한이 있으면 비공개 멤버십까지(/user/orgs), 예전 로그인처럼 권한이 없으면 공개 멤버십만(/users/{login}/orgs).
@@ -60,6 +62,10 @@ const slimRepos = (list) => list
     archived: !!r.archived,
     fork: !!r.fork,
   }));
+const slimOpenPrs = (data) => ({
+  count: Number.isInteger(data?.total_count) ? data.total_count : 0,
+  newest: typeof data?.items?.[0]?.created_at === 'string' ? data.items[0].created_at : null,
+});
 const slimOrgs = (list) => list
   .filter((o) => typeof o?.login === 'string')
   .map((o) => ({ login: o.login, avatar_url: typeof o.avatar_url === 'string' ? o.avatar_url : '' }));
@@ -152,7 +158,7 @@ export async function handleRepoList(request, kind) {
   }
 
   const target = spec.path
-    ? `${cfg.githubApi}${spec.path(q, s)}?${spec.query(q.page)}`
+    ? `${cfg.githubApi}${spec.path(q, s)}?${spec.query(q.page, q)}`
     : spec.user
     ? `${cfg.githubApi}/user/repos?${spec.query(q.page)}`
     : `${cfg.githubApi}/repos/${encodeURIComponent(q.owner)}/${encodeURIComponent(q.repo)}/${kind}?${spec.query(q.page)}`;
@@ -170,7 +176,7 @@ export async function handleRepoList(request, kind) {
   }
   if (!gh) return json({ code: 'upstream_unreachable', message: 'GitHub에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.' }, 502, { 'Set-Cookie': cookies, Vary: 'Cookie' });
 
-  const headers = { ...passHeaders(gh), 'Set-Cookie': cookies };
+  const headers = { ...(kind === 'openprs' ? { Vary: 'Cookie' } : passHeaders(gh)), 'Set-Cookie': cookies };
   // 조직 목록이 전체인지(read:org) 공개 멤버십만인지 알려 준다. 화면은 공개만일 때 다시 로그인하라고 안내한다.
   if (kind === 'orgs') headers['X-IssuRO-Orgs'] = hasOrgScope(s) ? 'all' : 'public';
   if (gh.status === 401) return expired(cfg);
@@ -178,6 +184,10 @@ export async function handleRepoList(request, kind) {
   if (gh.status === 200) {
     let data;
     try { data = await gh.json(); } catch { data = null; }
+    if (kind === 'openprs') {
+      if (!data || typeof data !== 'object') return json({ code: 'upstream_error', message: 'GitHub 응답을 읽지 못했어요.' }, 502, headers);
+      return json(slimOpenPrs(data), 200, headers);
+    }
     if (kind === 'installs' || kind === 'installrepos') {
       if (!data || typeof data !== 'object') return json({ code: 'upstream_error', message: 'GitHub 응답을 읽지 못했어요.' }, 502, headers);
       return json(kind === 'installs' ? slimInstalls(data) : slimInstallRepos(data), 200, headers);

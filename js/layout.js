@@ -54,6 +54,19 @@ function drawBrief(){
   card('이슈 정리','노선도를 정확하게 그리려면 확인해 주세요','check-sec',chk,'자세히 보기',
     miniBox('이슈 정리',[el('b',cn?cn[1]+'개':'0개')],cn?'확인 필요':'깔끔해요',()=>showTab('check-sec',true)));
 }
+// 「지금 확인할 것」 옆: 승인 안 된 PR 개수. 누르면 GitHub의 그 목록으로 간다. 없으면 보여 주지 않는다
+function drawPrs(){
+  const box=$('lay-pr');if(!box)return;box.replaceChildren();
+  if(prInfo===undefined)prInfo=readPrs();
+  if(!prInfo||!prInfo.count)return;
+  const a=el('a',undefined,'pr-pill');a.href='https://github.com/'+repo+'/pulls?q='+encodeURIComponent(prQuery());a.target='_blank';a.rel='noopener';a.title='GitHub에서 승인 안 된 PR 보기 (새 창)';
+  const dot=el('i'),go=el('span','›','pr-go');dot.setAttribute('aria-hidden','true');go.setAttribute('aria-hidden','true');
+  a.append(dot,el('span','승인 안 된 PR'),el('b',prInfo.count+'개'),go);box.append(a);
+  const t=Date.parse(prInfo.newest||'');if(t)box.append(el('span','가장 최근 '+agoKo(t),'pr-ago'));
+}
+setInterval(()=>{if(!document.hidden&&prInfo)drawPrsAgo()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&prInfo)drawPrsAgo()});
+function drawPrsAgo(){const s=document.querySelector('#lay-pr .pr-ago'),t=Date.parse(prInfo.newest||'');if(s&&t)s.textContent='가장 최근 '+agoKo(t)}
 function setupLayout(){
   const dash=$('dash');dash.classList.add('layout-brief');
   const main=dash.querySelector('main'),foot=main.querySelector('footer');
@@ -66,12 +79,13 @@ function setupLayout(){
   const nav=el('nav',undefined,'lay-nav');nav.id='lay-nav';nav.setAttribute('role','tablist');
   for(const [id,title] of TABS){const b=el('button',undefined,'lay-tab');b.type='button';b.dataset.id=id;b.setAttribute('role','tab');b.append(el('span',title));b.onclick=()=>showTab(id,false);nav.append(b)}
   $('person').before(nav);
-  const bx=el('div',undefined,'lay-brief');bx.id='lay-brief';nav.before(bx);bx.before(el('h2','지금 확인할 것','lay-h'));
+  const bx=el('div',undefined,'lay-brief');bx.id='lay-brief';nav.before(bx);
+  const hr=el('div',undefined,'lay-hrow'),pr=el('div',undefined,'lay-pr');pr.id='lay-pr';hr.append(el('h2','지금 확인할 것','lay-h'),pr);bx.before(hr);
   showTab('person',false);
   // 노선도에서 이름 · 역을 누르면 해당 탭을 열고 그곳으로 이동
   const oi=selectIssue,op=selectPerson;
   selectIssue=function(n,scroll=true){showTab('chain',false);return oi(n,scroll)};
   selectPerson=function(k,focus,scroll=true){if(scroll&&!focus)showTab('person',false);return op(k,focus,scroll)};
-  const or=render;render=function(){const r=or.apply(this,arguments);drawBrief();return r};
+  const or=render;render=function(){const r=or.apply(this,arguments);drawBrief();drawPrs();return r};
 }
 setupLayout();

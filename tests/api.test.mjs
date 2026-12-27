@@ -116,6 +116,19 @@ test('GitHub에서 아이디를 바꾸면: 「업데이트」 때(check=1)만 �
   } finally { await control({ rename: { user: 'alice', login: 'alice' } }); }
 });
 
+test('승인 안 된 PR: 개수와 가장 최근 시각만 돌려주고, 검색 한도는 섞지 않는다', async () => {
+  const { jar } = await login('alice');
+  await control({ repo: { name: 't/pr', issues: [], branches: [], openPrs: [{ created_at: '2026-12-20T00:00:00Z' }, { created_at: '2026-12-26T00:00:00Z' }] } });
+  const r = await jar.get(APP + '/api/github/open-prs?owner=t&repo=pr&page=1');
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('x-ratelimit-remaining'), null);
+  assert.deepEqual(await r.json(), { count: 2, newest: '2026-12-26T00:00:00Z' });
+  const last = (await state()).apiLog.filter((x) => x.kind === 'search').pop();
+  assert.equal(last.q, 'repo:t/pr is:pr is:open draft:false -review:approved');
+  assert.equal((await jar.get(APP + '/api/github/open-prs?owner=t&repo=' + encodeURIComponent('pr is:closed'))).status, 400, '검색어를 끼워 넣을 수 없다');
+  assert.equal((await fetch(APP + '/api/github/open-prs?owner=t&repo=pr', { headers: { 'sec-fetch-site': 'same-origin' } })).status, 401);
+});
+
 test('로그인 취소 · state 위조 · 진행 쿠키 없음', async () => {
   await control({ deny: true });
   let jar = new Jar();
