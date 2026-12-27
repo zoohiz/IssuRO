@@ -1,9 +1,9 @@
 /* IssuRO 디자인 토큰 */
-/* 넓은 화면(1025px 이상)의 기본 크기: 노선도 75%, 첫 화면 90%. 브라우저 배율을 줄인 것과 같게,
+/* 넓은 화면(1025px 이상)의 기본 크기: 노선도 80%, 첫 화면 90%. 브라우저 배율을 줄인 것과 같게,
    화면 크기 단위(vh · vw)는 줄어든 만큼 늘려서 쓴다. 새 스타일에서도 var(--vh) · var(--vw)를 쓸 것 */
 :root{--zoom:1;--vh:calc(1vh / var(--zoom));--vw:calc(1vw / var(--zoom));--dvh:calc(1dvh / var(--zoom))}
 @media(min-width:1025px){
-  :root{--zoom:.75;zoom:.75}
+  :root{--zoom:.8;zoom:.8}
   /* 첫 화면(로그인 · 저장소 고르기)은 90% */
   :root:has(#setup:not([hidden])){--zoom:.9;zoom:.9}
 }
@@ -1000,5 +1000,5 @@ ol.brief-list li,.brief-list li.go{cursor:pointer}.brief-list li.go:hover span{c
 .menu-item.danger{color:#B3261E;background:#FFF5F4;border-color:#F1C4C0}
 .menu-item.danger:hover{background:#FDE7E5;border-color:#DF9A94}
 .out-ico{width:17px;height:17px;flex:none}
-/* 노선도 화면은 75%로 줄어드니 메뉴 글자를 그만큼 키운다 */
-@media(min-width:1025px){#dash .auth-menu{zoom:1.2}}
+/* 노선도 화면은 80%로 줄어드니 메뉴 글자를 그만큼 키운다 */
+@media(min-width:1025px){#dash .auth-menu{zoom:1.125}}
