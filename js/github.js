@@ -176,7 +176,9 @@ async function refresh(manual){
       }else throw await toError(r);
       if(count<100)break;
       if(++page>MAX_PAGES){cut=true;break}
+      if(firstLoad)rideTo(0,'이슈를 불러오는 중이에요 · '+pages.reduce((n,p)=>n+p.items.length,0)+'개');
     }
+    if(firstLoad)rideTo(1,'누가 작업 중인지 확인하고 있어요');
     // 브랜치는 진행 중 표시에만 쓰므로, 실패해도 이슈는 그대로 보여 준다.
     try{
       for(let p=1;p<=3;p++){

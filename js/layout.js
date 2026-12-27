@@ -93,24 +93,54 @@ function setupPin(nav){
   if('ResizeObserver' in window){const ro=new ResizeObserver(fit);ro.observe(nav);ro.observe(tabs)}
   fit();
 }
-// 처음 불러오는 동안: 「이슈가 없어요」 대신 기다리는 화면을 그린다. 다 불러오면 render가 다시 그린다
+// 저장소를 처음 불러오는 동안: 아직 보여 줄 게 없으니 지하철이 달리는 장면 하나만 크게 보여 준다.
+// 아래 정거장(이슈 → 브랜치 → 노선도)은 실제로 어디까지 불러왔는지를 따라간다
+const RIDE=['이슈','브랜치','노선도'];
 function drawFirst(){
-  const dash=$('dash');dash.classList.toggle('is-first',firstLoad);dash.querySelector('main').setAttribute('aria-busy',String(firstLoad));
-  if(!firstLoad)return;
-  const wait=text=>{const w=el('span',text,'ld');const d=el('span',undefined,'ld-dots');d.setAttribute('aria-hidden','true');d.append(el('i'),el('i'),el('i'));w.append(d);return w};
-  $('lede').replaceChildren(wait('이슈를 불러오는 중이에요'));
-  for(const t of ['전체 이슈','완료','남음']){const d=el('div',undefined,'tot-item');d.append(el('dt',t),el('dd'));d.lastChild.append(el('i',undefined,'ld-bar'));$('totals').append(d)}
-  for(const c of document.querySelectorAll('#lay-brief .brief-card'))c.lastChild.replaceWith(wait('불러오는 중'));
-  $('brief-more').hidden=true;
-  const lines=$('lines');lines.replaceChildren();
-  for(let n=0;n<4;n++){
-    const r=el('div',undefined,'ld-row');r.setAttribute('aria-hidden','true');
-    const line=el('span',undefined,'ld-line');for(let k=0;k<5;k++)line.append(el('i',undefined,'ld-stop'));
-    // 첫 노선 위로 작은 열차가 천천히 지나간다
-    if(!n){const t=svgEl('svg',{viewBox:'-13 -11 26 22',class:'ld-train'});svgEl('rect',{x:-11,y:-9,width:22,height:18,rx:5,fill:'#5035F5'},t);svgEl('rect',{x:-6,y:-5.5,width:12,height:9,rx:2,fill:'#fff'},t);line.append(t)}
-    r.append(el('span',undefined,'ld-face'),el('span',undefined,'ld-bar'),line,el('span',undefined,'ld-bar'));lines.append(r);
+  const dash=$('dash'),old=$('ride');dash.classList.toggle('is-first',firstLoad);dash.querySelector('main').setAttribute('aria-busy',String(firstLoad));
+  if(!firstLoad){if(old)old.remove();return}
+  if(old)return;
+  const box=el('div',undefined,'ride');box.id='ride';
+  const text=el('p','이슈를 불러오는 중이에요','ride-text');text.id='ride-text';text.setAttribute('role','status');
+  const ol=el('ol',undefined,'ride-steps');for(const n of RIDE)ol.append(el('li',n));
+  box.append(rideScene(),text,el('p',repo+' 노선도를 준비하고 있어요','ride-sub'),ol);
+  $('totals').before(box);rideTo(0);
+}
+function rideTo(step,text){
+  const box=$('ride');if(!box)return;
+  [...box.querySelectorAll('.ride-steps li')].forEach((li,n)=>{li.className=n<step?'done':n===step?'now':''});
+  if(text)$('ride-text').textContent=text;
+}
+function rideScene(){
+  const s=svgEl('svg',{viewBox:'0 0 900 230',class:'ride-svg','aria-hidden':'true'}),W=900;
+  const rect=(p,x,y,w,h,rx,fill,cls)=>svgEl('rect',{x,y,width:w,height:h,rx,...(fill?{fill}:{}),...(cls?{class:cls}:{})},p);
+  // 같은 그림을 두 번 이어 붙여 끊김 없이 흐르게 한다
+  const loop=(cls,draw)=>{const g=svgEl('g',{class:cls},s);for(const x of [0,W])draw(svgEl('g',{transform:'translate('+x+' 0)'},g))};
+  loop('ride-far',g=>{for(const [x,w,h] of [[20,70,62],[104,46,92],[166,84,48],[292,56,80],[362,92,54],[494,48,98],[556,76,66],[676,60,84],[748,96,50]]){rect(g,x,186-h,w,h+4,9,'#EEEAFB');for(let y=186-h+14;y<172;y+=18)for(let k=x+11;k<x+w-14;k+=17)rect(g,k,y,7,7,2,'#F8F7FF')}});
+  // 지나가는 역 이름판
+  loop('ride-near',g=>{[['이슈',70],['브랜치',370],['PR',670]].forEach(([name,x])=>{
+    rect(g,x+40,70,5,120,2,'#CFC7F2');rect(g,x,42,86,34,17,'#fff','ride-sign');
+    const t=svgEl('text',{x:x+43,y:64.5,'text-anchor':'middle',class:'ride-name'},g);t.textContent=name})});
+  rect(s,0,200,W,5,2.5,'#D6CFF5');
+  loop('ride-ties',g=>{for(let x=0;x<W;x+=30)rect(g,x,208,16,5,2.5,'#E6E1F8')});
+  // 세 칸짜리 열차. 창문마다 팀원이 타고 있다
+  const train=svgEl('g',{class:'ride-train'},s),who=['#2F9BFF','#E968B0','#2FC27A','#FFB02E','#5035F5','#FF7A5C'];
+  for(let c=0;c<3;c++){
+    const x=196+c*172,last=c===2;
+    if(c)rect(train,x-14,150,16,14,3,'#3A22C9');
+    svgEl('path',{d:last?'M'+x+' 106a14 14 0 0 1 14-14h100c30 0 46 26 52 62v18a12 12 0 0 1-12 12h-142a12 12 0 0 1-12-12z':'M'+x+' 106a14 14 0 0 1 14-14h132a14 14 0 0 1 14 14v66a12 12 0 0 1-12 12h-136a12 12 0 0 1-12-12z',fill:'#5035F5'},train);
+    rect(train,x+34,85,58,9,4,'#3A22C9');rect(train,x,160,last?165:160,6,0,'#9DFFDE');
+    for(let k=0;k<2;k++){
+      const wx=x+14+k*50;rect(train,wx,106,40,40,9,'#fff');
+      const col=who[c*2+k],p=svgEl('g',{class:'ride-pal p'+(c*2+k)},train);
+      svgEl('path',{d:'M'+(wx+6)+' 146a14 13 0 0 1 28 0z',fill:col},p);svgEl('circle',{cx:wx+20,cy:126,r:9.5,fill:col},p);
+      svgEl('circle',{cx:wx+18.5,cy:125,r:1.5,fill:'#fff'},p);svgEl('circle',{cx:wx+25,cy:125,r:1.5,fill:'#fff'},p);
+    }
+    if(last){svgEl('path',{d:'M'+(x+116)+' 106c16 2 26 16 32 36h-32z',fill:'#DAD2FF'},train);svgEl('circle',{cx:x+156,cy:173,r:5,fill:'#FFE27A'},train)}
+    else{rect(train,x+116,106,32,72,6,'#6A52F8');rect(train,x+131,106,2,72,0,'#3A22C9')}
+    for(const w of [34,126]){const g=svgEl('g',{class:'ride-wheel'},train);svgEl('circle',{cx:x+w,cy:190,r:10,fill:'#24223A'},g);svgEl('circle',{cx:x+w,cy:190,r:4,fill:'#fff'},g);rect(g,x+w-1,181,2,18,1,'#6E6A8A')}
   }
-  $('detail').replaceChildren(wait('불러오는 중'));$('chain-body').replaceChildren(wait('불러오는 중'));
+  return s;
 }
 function setupLayout(){
   const dash=$('dash');dash.classList.add('layout-brief');
