@@ -14,6 +14,8 @@ const CACHE='issue-map:v2:',OLD_CACHE='issue-map:v1:',RETRY='issue-map:retry:',R
 const AUTHPREF='issue-map:authpref',NOAUTH='issue-map:noauth',RATE='issue-map:rate:',PRCOUNT='issue-map:prs:';
 // 담당자 노선 색: 인디고 · 민트 · 코랄 · 스카이블루 · 오렌지 · 핑크 · 틸 · 그 뒤 보조색
 const COLORS=['#593CFF','#32C27A','#FF646D','#319DFF','#F5A30F','#E968B2','#13B8A6','#8B5CF6','#0EA5E9','#D97706','#DB2777','#65A30D'];
+// firstLoad: 저장해 둔 게 없어서 처음 불러오는 중 (빈 화면을 「이슈가 없다」로 보이지 않게)
+let firstLoad=false;
 let repo='',due='',list=[],loading=false,last='',retryAt=0,failures=0,capped=false,lastFetchAt=0,selected,people=[],palette={'?':'#A3A0B5'};
 // GitHub 로그인 상태. 토큰은 서버의 암호화 쿠키에만 있고, 여기에는 아이디와 프로필 사진만 둔다.
 let auth={available:false,loggedIn:false,login:'',avatar:'',expired:false};

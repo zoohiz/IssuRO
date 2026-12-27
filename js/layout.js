@@ -93,6 +93,25 @@ function setupPin(nav){
   if('ResizeObserver' in window){const ro=new ResizeObserver(fit);ro.observe(nav);ro.observe(tabs)}
   fit();
 }
+// 처음 불러오는 동안: 「이슈가 없어요」 대신 기다리는 화면을 그린다. 다 불러오면 render가 다시 그린다
+function drawFirst(){
+  const dash=$('dash');dash.classList.toggle('is-first',firstLoad);dash.querySelector('main').setAttribute('aria-busy',String(firstLoad));
+  if(!firstLoad)return;
+  const wait=text=>{const w=el('span',text,'ld');const d=el('span',undefined,'ld-dots');d.setAttribute('aria-hidden','true');d.append(el('i'),el('i'),el('i'));w.append(d);return w};
+  $('lede').replaceChildren(wait('이슈를 불러오는 중이에요'));
+  for(const t of ['전체 이슈','완료','남음']){const d=el('div',undefined,'tot-item');d.append(el('dt',t),el('dd'));d.lastChild.append(el('i',undefined,'ld-bar'));$('totals').append(d)}
+  for(const c of document.querySelectorAll('#lay-brief .brief-card'))c.lastChild.replaceWith(wait('불러오는 중'));
+  $('brief-more').hidden=true;
+  const lines=$('lines');lines.replaceChildren();
+  for(let n=0;n<4;n++){
+    const r=el('div',undefined,'ld-row');r.setAttribute('aria-hidden','true');
+    const line=el('span',undefined,'ld-line');for(let k=0;k<5;k++)line.append(el('i',undefined,'ld-stop'));
+    // 첫 노선 위로 작은 열차가 천천히 지나간다
+    if(!n){const t=svgEl('svg',{viewBox:'-13 -11 26 22',class:'ld-train'});svgEl('rect',{x:-11,y:-9,width:22,height:18,rx:5,fill:'#5035F5'},t);svgEl('rect',{x:-6,y:-5.5,width:12,height:9,rx:2,fill:'#fff'},t);line.append(t)}
+    r.append(el('span',undefined,'ld-face'),el('span',undefined,'ld-bar'),line,el('span',undefined,'ld-bar'));lines.append(r);
+  }
+  $('detail').replaceChildren(wait('불러오는 중'));$('chain-body').replaceChildren(wait('불러오는 중'));
+}
 function setupLayout(){
   const dash=$('dash');dash.classList.add('layout-brief');
   const main=dash.querySelector('main'),foot=main.querySelector('footer');
@@ -117,6 +136,6 @@ function setupLayout(){
   const oi=selectIssue,op=selectPerson;
   selectIssue=function(n,scroll=true){showTab('chain',false);return oi(n,scroll)};
   selectPerson=function(k,focus,scroll=true){if(scroll&&!focus)showTab('person',false);return op(k,focus,scroll)};
-  const or=render;render=function(){const r=or.apply(this,arguments);drawBrief();drawPrs();return r};
+  const or=render;render=function(){const r=or.apply(this,arguments);drawBrief();drawPrs();drawFirst();return r};
 }
 setupLayout();

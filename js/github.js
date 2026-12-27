@@ -193,7 +193,7 @@ async function refresh(manual){
     failures=0;autoFails=0;checkedAt=Date.now();prAgain=true;capped=cut;list=assemble(pages,branches);last=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});lastFetchAt=Date.now();
     store.set(cacheKey(),JSON.stringify({v:2,at:Date.now(),last,capped,pages,branches,probe}));
     store.del(OLD_CACHE+repo.toLowerCase());store.del(RETRY+id);store.del(RETRY+id+':kind');
-    addRecent(repo);if(!same)render();
+    firstLoad=false;addRecent(repo);if(!same)render();
     setStatus(loadedText('불러왔어요.'));
     if(!prFirst)loadPrs();
   }catch(e){
