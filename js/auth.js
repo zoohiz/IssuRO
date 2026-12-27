@@ -77,7 +77,7 @@ async function logout(){
   try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store'})}catch{}
   const id=identity();
   auth.loggedIn=false;auth.login='';auth.avatar='';store.set(AUTHPREF,'none');
-  if(id.startsWith('oauth:'))dropCaches(id);
+  if(id.startsWith('oauth:')){dropCaches(id);store.del(RECENT)}  // 비공개 저장소 이름도 남기지 않는다
   dropAccountLists();
   // 보던 저장소에 남지 않고 첫 화면으로 간다 (뒤로 가기로도 돌아오지 않게 바꿔치기)
   if(!$('dash').hidden){location.replace('/');return}

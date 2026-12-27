@@ -81,7 +81,6 @@ function saveDue(){if(!repo||repo==='example/issuro')return;if(due)store.set(DUE
   if((authResult==='ok'||justInstalled)&&auth.loggedIn)store.set(AUTHPREF,'oauth');
   let notice=authResult==='ok'&&!auth.loggedIn?'error':authResult;
   if(auth.expired&&store.get(AUTHPREF)==='oauth'){store.set(AUTHPREF,'none');notice='session'}
-  if(authResult==='ok'&&auth.loggedIn)justLoggedIn=true;
   renderAuth();showAuthResult(notice);
   if(q.has('example')||window.ISSURO_EXAMPLE){showExample();return}
   if(!repo||q.has('change')){showSetup();return}
