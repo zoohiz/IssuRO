@@ -336,6 +336,7 @@ try:
     check('예시 노선도: 병목 역 Hover 툴팁', '기다려요' in pg.inner_text('#map-tip'))
     pg.screenshot(path=OUT + '/3-setup-desktop.png')
     ex = watch(ctx.new_page()); ex.goto(APP + '/?example=1'); ex.wait_for_selector('.line-row')
+    check('탭 줄은 위아래로 스크롤되지 않는다', ex.evaluate("(()=>{const n=document.querySelector('.lay-nav');n.scrollTop=50;return n.scrollTop===0})()"))
     # 이슈가 많은 노선: 진행 중인 역이 가운데, 옆으로 넘기는 버튼, 다시 그려도 보던 자리 유지
     lg = watch(ctx.new_page()); lg.goto(APP + '/?example=1'); lg.wait_for_selector('.track-svg')
     lg.evaluate("()=>{const s=list.find(i=>group(i).includes('jiwoo'));for(let j=0;j<26;j++)list.push({...s,number:900+j,title:'추가 '+j,state:j<16?'closed':'open',body:''});render()}")
