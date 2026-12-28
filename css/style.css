@@ -766,18 +766,18 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 @media(max-width:760px){.pk-grid{grid-template-columns:1fr}.pk-lab{width:100%}}
 /* PC는 화면 전체를 --zoom만큼 줄여 보여 주므로, 줄어든 뒤에도 잘 읽히게 이슈 고르기를 더 크고 넉넉하게 */
 @media(min-width:1025px){
-  .pick-ui{padding:24px 26px}
-  .pick-ui .pk-search{max-width:480px;margin-bottom:18px}.pick-ui .pk-search input{font-size:18px;padding:13px 0}
-  .pk-row{gap:9px;margin-bottom:12px}
-  .pk-lab{width:62px;font-size:16.5px}
-  .pk-chip{font-size:17px;padding:5px 15px 5px 6px}.pk-chip:not(:has(.badge,svg)){padding-left:15px}
-  .pk-chip .badge{width:26px;height:26px;font-size:10.5px}.pk-chip .lg-ico{width:21px;height:21px}
-  .pk-count{font-size:16px;margin:14px 0 12px}
-  .pk-grid{grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;max-height:430px}
-  .pk-item{gap:12px;padding:16px 18px;border-radius:12px}
-  .pk-item b,.pk-t{font-size:18.5px}
-  .pk-item .lg-ico{width:23px;height:23px}.pk-item .badge{width:28px;height:28px;font-size:11px}
-  .pk-empty{font-size:17px}
+  .pick-ui{padding:20px 22px}
+  .pick-ui .pk-search{max-width:440px;margin-bottom:14px}.pick-ui .pk-search input{font-size:16px;padding:11px 0}
+  .pk-row{gap:7px;margin-bottom:9px}
+  .pk-lab{width:56px;font-size:15px}
+  .pk-chip{font-size:15px;padding:4px 13px 4px 5px}.pk-chip:not(:has(.badge,svg)){padding-left:13px}
+  .pk-chip .badge{width:23px;height:23px;font-size:9.5px}.pk-chip .lg-ico{width:19px;height:19px}
+  .pk-count{font-size:14.5px;margin:10px 0}
+  .pk-grid{grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:9px;max-height:322px}
+  .pk-item{gap:9px;padding:10px 12px}
+  .pk-item b,.pk-t{font-size:16px}
+  .pk-item .lg-ico{width:20px;height:20px}.pk-item .badge{width:23px;height:23px;font-size:9.5px}
+  .pk-empty{font-size:15px}
 }
 
 /* 이슈 번호 앞 담당자 닉네임 */
@@ -1168,22 +1168,22 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 
 /* PC: 고른 이슈까지 가는 길도 위의 이슈 고르기와 같은 비율로 크게 */
 @media(min-width:1025px){
-  #chain .journey{padding:30px 34px}
-  #chain .journey .note,#chain .after p{font-size:17px}
-  #chain .leg{padding:0 0 28px 52px}
-  #chain .leg h3{font-size:19px;margin-bottom:16px}
-  #chain .leg-cards{gap:14px}
-  #chain .ticket{width:min(440px,100%);border-radius:12px}
-  #chain .ticket .stop{padding:18px 18px 12px;font-size:18.5px}
-  #chain .ticket .stop .head{gap:11px;margin-bottom:9px}
-  #chain .ticket .badge{width:28px;height:28px;font-size:11px}
-  #chain .ticket .state{font-size:16px}
-  #chain .ticket a{padding:0 18px 18px;font-size:16.5px}
-  #chain .after{padding-top:18px}
+  #chain .journey{padding:26px 30px}
+  #chain .journey .note,#chain .after p{font-size:15.5px}
+  #chain .leg{padding:0 0 24px 48px}
+  #chain .leg h3{font-size:16.5px;margin-bottom:12px}
+  #chain .leg-cards{gap:10px}
+  #chain .ticket{width:min(360px,100%);border-radius:10px}
+  #chain .ticket .stop{padding:12px 14px 8px;font-size:16px}
+  #chain .ticket .stop .head{gap:9px;margin-bottom:5px}
+  #chain .ticket .badge{width:23px;height:23px;font-size:9.5px}
+  #chain .ticket .state{font-size:14px}
+  #chain .ticket a{padding:0 14px 12px;font-size:14.5px}
+  #chain .after{padding-top:16px}
   #chain .rel{gap:5px 7px}
-  #chain .rel .rl,#chain .chip,#chain .chip .c-who{font-size:16px}
-  #chain .chip{padding:3px 12px 3px 4px}
-  #chain .chip .badge{width:24px;height:24px;font-size:9.5px}
+  #chain .rel .rl,#chain .chip,#chain .chip .c-who{font-size:14.5px}
+  #chain .chip{padding:2px 10px 2px 3px}
+  #chain .chip .badge{width:21px;height:21px;font-size:8.5px}
 }
 
 /* 담당자 노선 순서의 끝낸 이슈 목록. 모두 끝낸 사람은 이 목록만 나온다 */
