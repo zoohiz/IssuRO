@@ -754,13 +754,13 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .pk-chip:hover{border-color:#B9AEF2}
 .pk-chip.on{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
 .pk-count{font-size:12.5px;color:var(--muted);margin:8px 0 10px}
-.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:9px 8px;max-height:300px;overflow-y:auto;padding:2px}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:9px 8px;max-height:312px;overflow-y:auto;padding:2px}
 .pk-item{display:flex;align-items:center;gap:8px;text-align:left;border:1.5px solid var(--rule);border-left:4px solid var(--line);background:#fff;border-radius:10px;padding:10px;min-width:0}
 .pk-item:hover{border-color:var(--line)}
 .pk-item.on{background:color-mix(in srgb,var(--line) 10%,#fff);border-color:var(--line);box-shadow:0 0 0 2px color-mix(in srgb,var(--line) 25%,transparent)}
 .pk-item .lg-ico{width:18px;height:18px;flex:none}
-.pk-item b{flex:none;font-size:13.5px}
-.pk-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.pk-item b{flex:none;font-size:15px}
+.pk-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .pk-item .badge{width:20px;height:20px;font-size:8px;flex:none}
 .pk-empty{color:var(--muted);font-size:13.5px;padding:8px}
 @media(max-width:760px){.pk-grid{grid-template-columns:1fr}.pk-lab{width:100%}}
