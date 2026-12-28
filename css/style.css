@@ -1185,3 +1185,9 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
   #chain .chip{padding:3px 12px 3px 4px}
   #chain .chip .badge{width:24px;height:24px;font-size:9.5px}
 }
+
+/* 담당자 노선 순서의 끝낸 이슈 목록. 모두 끝낸 사람은 이 목록만 나온다 */
+.donebox.only{margin-top:0;border-top:0;padding-top:16px}
+@media(min-width:1025px){
+  .donebox{font-size:17px}.donebox ul{margin-top:14px;gap:10px}
+}
