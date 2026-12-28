@@ -256,13 +256,13 @@ button.stn:hover{transform:scale(1.15)}
 .leg.end::before{display:none}
 .leg>.mark{position:absolute;left:4px;top:0;width:24px;height:24px;border-radius:50%;background:#fff;border:5px solid var(--primary)}
 .leg.end>.mark{width:32px;height:32px;left:0;top:-4px;border-width:7px;border-color:var(--ink);box-shadow:0 0 0 6px var(--soft)}
-.leg h3{font-size:15px;font-weight:700;margin-bottom:8px}
+.leg h3{font-size:15px;font-weight:700;margin-bottom:12px}
 .leg-cards{display:flex;flex-wrap:wrap;gap:8px}
 .ticket{border:1px solid var(--rule);border-top:5px solid var(--line);border-radius:8px;background:#fff;width:min(340px,100%);overflow-wrap:anywhere}
-.ticket .stop{margin:0;padding:10px 12px 6px;border-radius:0}
-.ticket .stop .head{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.ticket .stop{margin:0;padding:14px 12px 10px;border-radius:0}
+.ticket .stop .head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .ticket .state{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
-.ticket a{display:block;padding:0 12px 10px;font-size:13px;color:var(--muted)}
+.ticket a{display:block;padding:0 12px 14px;font-size:13px;color:var(--muted)}
 .after{border-top:1px solid var(--soft);padding-top:14px;margin-top:4px}
 .after p{margin-bottom:6px}
 
@@ -753,17 +753,32 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .pk-chip .badge{width:22px;height:22px;font-size:9px}.pk-chip .lg-ico{width:18px;height:18px;margin-left:4px}
 .pk-chip:hover{border-color:#B9AEF2}
 .pk-chip.on{background:var(--primary-light);border-color:var(--primary);color:var(--primary)}
-.pk-count{font-size:12.5px;color:var(--muted);margin:6px 0 8px}
-.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;max-height:248px;overflow-y:auto;padding:2px}
-.pk-item{display:flex;align-items:center;gap:8px;text-align:left;border:1.5px solid var(--rule);border-left:4px solid var(--line);background:#fff;border-radius:10px;padding:7px 10px;min-width:0}
+.pk-count{font-size:12.5px;color:var(--muted);margin:8px 0 10px}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:9px 8px;max-height:312px;overflow-y:auto;padding:2px}
+.pk-item{display:flex;align-items:center;gap:8px;text-align:left;border:1.5px solid var(--rule);border-left:4px solid var(--line);background:#fff;border-radius:10px;padding:10px;min-width:0}
 .pk-item:hover{border-color:var(--line)}
 .pk-item.on{background:color-mix(in srgb,var(--line) 10%,#fff);border-color:var(--line);box-shadow:0 0 0 2px color-mix(in srgb,var(--line) 25%,transparent)}
 .pk-item .lg-ico{width:18px;height:18px;flex:none}
-.pk-item b{flex:none;font-size:13.5px}
-.pk-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.pk-item b{flex:none;font-size:15px}
+.pk-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .pk-item .badge{width:20px;height:20px;font-size:8px;flex:none}
 .pk-empty{color:var(--muted);font-size:13.5px;padding:8px}
 @media(max-width:760px){.pk-grid{grid-template-columns:1fr}.pk-lab{width:100%}}
+/* PC는 화면 전체를 --zoom만큼 줄여 보여 주므로, 줄어든 뒤에도 잘 읽히게 이슈 고르기를 더 크고 넉넉하게 */
+@media(min-width:1025px){
+  .pick-ui{padding:24px 26px}
+  .pick-ui .pk-search{max-width:480px;margin-bottom:18px}.pick-ui .pk-search input{font-size:18px;padding:13px 0}
+  .pk-row{gap:9px;margin-bottom:12px}
+  .pk-lab{width:62px;font-size:16.5px}
+  .pk-chip{font-size:17px;padding:5px 15px 5px 6px}.pk-chip:not(:has(.badge,svg)){padding-left:15px}
+  .pk-chip .badge{width:26px;height:26px;font-size:10.5px}.pk-chip .lg-ico{width:21px;height:21px}
+  .pk-count{font-size:16px;margin:14px 0 12px}
+  .pk-grid{grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;max-height:430px}
+  .pk-item{gap:12px;padding:16px 18px;border-radius:12px}
+  .pk-item b,.pk-t{font-size:18.5px}
+  .pk-item .lg-ico{width:23px;height:23px}.pk-item .badge{width:28px;height:28px;font-size:11px}
+  .pk-empty{font-size:17px}
+}
 
 /* 이슈 번호 앞 담당자 닉네임 */
 .chip .c-who{font-weight:500;color:var(--muted)}.chip:hover .c-who{color:#fff}
@@ -1149,4 +1164,30 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
   #dash :is(.deep,.pill,.rl,.chip,.c-who,.xlabels,.nofeed,.d-pr,.loop-warn,.acts button,.acts a){font-size:13.5px}
   #dash :is(#status,.tap,.lg-all){font-size:14px}
   #dash :is(.brief-sub,.b-who,.go,.bc-go,.nm){font-size:14.5px}
+}
+
+/* PC: 고른 이슈까지 가는 길도 위의 이슈 고르기와 같은 비율로 크게 */
+@media(min-width:1025px){
+  #chain .journey{padding:30px 34px}
+  #chain .journey .note,#chain .after p{font-size:17px}
+  #chain .leg{padding:0 0 28px 52px}
+  #chain .leg h3{font-size:19px;margin-bottom:16px}
+  #chain .leg-cards{gap:14px}
+  #chain .ticket{width:min(440px,100%);border-radius:12px}
+  #chain .ticket .stop{padding:18px 18px 12px;font-size:18.5px}
+  #chain .ticket .stop .head{gap:11px;margin-bottom:9px}
+  #chain .ticket .badge{width:28px;height:28px;font-size:11px}
+  #chain .ticket .state{font-size:16px}
+  #chain .ticket a{padding:0 18px 18px;font-size:16.5px}
+  #chain .after{padding-top:18px}
+  #chain .rel{gap:5px 7px}
+  #chain .rel .rl,#chain .chip,#chain .chip .c-who{font-size:16px}
+  #chain .chip{padding:3px 12px 3px 4px}
+  #chain .chip .badge{width:24px;height:24px;font-size:9.5px}
+}
+
+/* 담당자 노선 순서의 끝낸 이슈 목록. 모두 끝낸 사람은 이 목록만 나온다 */
+.donebox.only{margin-top:0;border-top:0;padding-top:16px}
+@media(min-width:1025px){
+  .donebox{font-size:17px}.donebox ul{margin-top:14px;gap:10px}
 }
