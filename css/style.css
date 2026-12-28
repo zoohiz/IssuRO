@@ -764,6 +764,21 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .pk-item .badge{width:20px;height:20px;font-size:8px;flex:none}
 .pk-empty{color:var(--muted);font-size:13.5px;padding:8px}
 @media(max-width:760px){.pk-grid{grid-template-columns:1fr}.pk-lab{width:100%}}
+/* PC는 화면 전체를 --zoom만큼 줄여 보여 주므로, 줄어든 뒤에도 잘 읽히게 이슈 고르기를 더 크고 넉넉하게 */
+@media(min-width:1025px){
+  .pick-ui{padding:24px 26px}
+  .pick-ui .pk-search{max-width:480px;margin-bottom:18px}.pick-ui .pk-search input{font-size:18px;padding:13px 0}
+  .pk-row{gap:9px;margin-bottom:12px}
+  .pk-lab{width:62px;font-size:16.5px}
+  .pk-chip{font-size:17px;padding:5px 15px 5px 6px}.pk-chip:not(:has(.badge,svg)){padding-left:15px}
+  .pk-chip .badge{width:26px;height:26px;font-size:10.5px}.pk-chip .lg-ico{width:21px;height:21px}
+  .pk-count{font-size:16px;margin:14px 0 12px}
+  .pk-grid{grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;max-height:430px}
+  .pk-item{gap:12px;padding:16px 18px;border-radius:12px}
+  .pk-item b,.pk-t{font-size:18.5px}
+  .pk-item .lg-ico{width:23px;height:23px}.pk-item .badge{width:28px;height:28px;font-size:11px}
+  .pk-empty{font-size:17px}
+}
 
 /* 이슈 번호 앞 담당자 닉네임 */
 .chip .c-who{font-weight:500;color:var(--muted)}.chip:hover .c-who{color:#fff}
