@@ -256,13 +256,13 @@ button.stn:hover{transform:scale(1.15)}
 .leg.end::before{display:none}
 .leg>.mark{position:absolute;left:4px;top:0;width:24px;height:24px;border-radius:50%;background:#fff;border:5px solid var(--primary)}
 .leg.end>.mark{width:32px;height:32px;left:0;top:-4px;border-width:7px;border-color:var(--ink);box-shadow:0 0 0 6px var(--soft)}
-.leg h3{font-size:15px;font-weight:700;margin-bottom:8px}
+.leg h3{font-size:15px;font-weight:700;margin-bottom:12px}
 .leg-cards{display:flex;flex-wrap:wrap;gap:8px}
 .ticket{border:1px solid var(--rule);border-top:5px solid var(--line);border-radius:8px;background:#fff;width:min(340px,100%);overflow-wrap:anywhere}
-.ticket .stop{margin:0;padding:10px 12px 6px;border-radius:0}
-.ticket .stop .head{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.ticket .stop{margin:0;padding:14px 12px 10px;border-radius:0}
+.ticket .stop .head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .ticket .state{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
-.ticket a{display:block;padding:0 12px 10px;font-size:13px;color:var(--muted)}
+.ticket a{display:block;padding:0 12px 14px;font-size:13px;color:var(--muted)}
 .after{border-top:1px solid var(--soft);padding-top:14px;margin-top:4px}
 .after p{margin-bottom:6px}
 
