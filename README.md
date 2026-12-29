@@ -300,6 +300,6 @@ node tools/build-example.mjs [출력 경로] --home=https://<서비스 주소>/
 
 ## License
 
-Copyright © 2026 Juhee Jeong. **All Rights Reserved.**
+Copyright © 2026 Jung Ju Hee. **All Rights Reserved.**
 
 자세한 저작권 및 이용 조건은 [LICENSE](./LICENSE) 파일을 참고해 주세요.
