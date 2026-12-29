@@ -383,6 +383,8 @@ try:
     fin = ex.evaluate("({tab:[...document.querySelectorAll('#tabs .tab')].some(t=>t.textContent.includes('seoyeon')&&t.getAttribute('aria-pressed')==='true'),head:document.querySelector('#detail h3')?.textContent,open:!!document.querySelector('#detail .donebox')?.open,links:document.querySelectorAll('#detail .donebox a').length,all:list.filter(i=>group(i).includes('seoyeon')).length,rows:document.querySelectorAll('#detail .xrow,#detail .nextup').length})")
     check('이슈를 모두 끝낸 사람도 버튼에 남고, 누르면 끝낸 이슈가 펼쳐진다', fin['tab'] and 'seoyeon' in fin['head'] and fin['open'] and fin['links'] == fin['all'] > 0 and fin['rows'] == 0, fin)
     ex.evaluate("(()=>{for(const i of __open)i.state='open';render()})()"); ex.wait_for_timeout(100)
+    part = ex.evaluate("(()=>{const k=people.find(k=>{const a=list.filter(i=>group(i).includes(k));return a.some(completed)&&a.some(i=>i.state==='open')});if(!k)return null;selectPerson(k,undefined,false);return {k,rows:document.querySelectorAll('#detail .xrow').length,box:document.querySelectorAll('#detail .donebox').length}})()")
+    check('남은 이슈가 있는 사람의 노선에는 끝낸 이슈 목록이 없다', part and part['rows'] > 0 and part['box'] == 0, part)
     ex.evaluate("selectPerson('dohyun',undefined,false)"); ex.wait_for_timeout(100); st = lambda n: ex.inner_text('#detail .xrow[data-n="%d"] .d-state' % n)
     check('진행 중인 이슈: 연결된 PR 번호를 상태 옆에 보여 준다 (PR이 없으면 상태만)', 'PR #20' in st(14) and '진행 중' in st(14) and 'PR' not in st(11), (st(14), st(11)))
     ex.evaluate("(()=>{const x=list.find(i=>i.number===8);x.w=[{pr:21},{pr:23,draft:true},{pr:22}];render();selectPerson('dohyun',undefined,false)})()"); ex.wait_for_timeout(100)

@@ -221,8 +221,8 @@ function feedCard(n,m){
   b.onclick=()=>{if(d.state==='open')selectPerson(k,d.number,false);else selectIssue(d.number)};
   return b;
 }
-function doneBox(done,only=false){
-  const det=el('details',undefined,'donebox'+(only?' only':''));det.open=only;det.append(el('summary','끝낸 이슈 '+done.length+'개'+(only?'':' 보기')));
+function doneBox(done){
+  const det=el('details',undefined,'donebox');det.open=true;det.append(el('summary','끝낸 이슈 '+done.length+'개'));
   const ul=el('ul');for(const i of done){const li=el('li'),a=el('a',code(i)+'  '+bare(i)+(i.state_reason==='not_planned'?'  (계획 없음으로 닫힘)':i.state_reason==='duplicate'?'  (중복으로 닫힘)':''));a.href=issueUrl(i.number);a.target='_blank';a.rel='noopener';li.append(a);ul.append(li)}
   det.append(ul);return det;
 }
@@ -252,8 +252,8 @@ function renderPerson(focus){
   const allMine=list.filter(i=>group(i).includes(person));txt.append(el('h3',who(person)+' 노선'),el('p','전체 '+allMine.length+'개 중 '+done.length+'개 완료, '+(mine.length?mine.length+'개 남았어요. 남은 이슈 중 '+(go?go+'개는 지금 손댈 수 있고':'지금 손댈 수 있는 건 없고')+(wait?', '+wait+'개는 선행 이슈를 기다려요.':', 기다리는 이슈는 없어요.'):'남은 이슈가 없어요.')));
   head.append(badge(person),txt);
   box.append(head);
-  // 모두 끝낸 사람은 앞으로 할 일 대신 끝낸 이슈를 바로 펼쳐 보여 준다
-  if(!mine.length){box.append(doneBox(done,true));return}
+  // 끝낸 이슈 목록은 모두 끝낸 사람에게만, 앞으로 할 일 대신 펼쳐 보여 준다
+  if(!mine.length){box.append(doneBox(done));return}
   const nx=el('div',undefined,'nextup');nx.append(el('h4','다음에 할 일'));
   const cand=mine.filter(i=>['work','mock','ready'].includes(ph.get(i.number))).sort((a,b)=>(ph.get(a.number)==='work'?0:1)-(ph.get(b.number)==='work'?0:1)||opensAfter(b.number,next,m).length-opensAfter(a.number,next,m).length||reach(b.number)-reach(a.number)||a.number-b.number).slice(0,3);
   if(cand.length){
@@ -310,7 +310,6 @@ function renderPerson(focus){
     row.append(svg,feeds,hub,dest);xline.append(row);
   }
   box.append(xline);
-  if(done.length)box.append(doneBox(done));
   drawWires();
   if(focus){const r=box.querySelector('.xrow[data-n="'+focus+'"]');if(r){r.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});r.classList.add('flash');setTimeout(()=>r.classList.remove('flash'),1800)}}
 }
