@@ -12,8 +12,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 import net from 'node:net';
 // 다른 프로그램이 쓰는 포트와 겹치지 않게 빈 포트를 고른다
 const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.once('error', rej); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
-const [P_APP, P_NOENV, P_GH, P_GHAPP] = [await freePort(), await freePort(), await freePort(), await freePort()];
-const APP = `http://localhost:${P_APP}`, GH = `http://127.0.0.1:${P_GH}`, NOENV = `http://localhost:${P_NOENV}`, GHAPP = `http://localhost:${P_GHAPP}`;
+const [P_APP, P_NOENV, P_GH, P_GHAPP, P_DUE] = [await freePort(), await freePort(), await freePort(), await freePort(), await freePort()];
+const APP = `http://localhost:${P_APP}`, GH = `http://127.0.0.1:${P_GH}`, NOENV = `http://localhost:${P_NOENV}`, GHAPP = `http://localhost:${P_GHAPP}`, DUE = `http://localhost:${P_DUE}`;
 const SECRET = 'test-session-secret-0123456789-abcdefghij';
 const mock = createMock({ port: P_GH });
 const servers = []; let logs = '';
@@ -42,6 +42,8 @@ before(async () => {
   await startServer(P_NOENV, {});
   // GitHub App 방식 (GITHUB_APP_SLUG만 더 넣은 같은 설정)
   await startServer(P_GHAPP, { GITHUB_CLIENT_ID: 'test-client-id', GITHUB_CLIENT_SECRET: 'test-client-secret', SESSION_SECRET: SECRET, APP_BASE_URL: GHAPP, GITHUB_WEB_BASE_URL: GH, GITHUB_API_BASE_URL: GH, GITHUB_APP_SLUG: 'issuro-test' });
+  // 마감일 저장소까지 연결한 설정
+  await startServer(P_DUE, { GITHUB_CLIENT_ID: 'test-client-id', GITHUB_CLIENT_SECRET: 'test-client-secret', SESSION_SECRET: SECRET, APP_BASE_URL: DUE, GITHUB_WEB_BASE_URL: GH, GITHUB_API_BASE_URL: GH, KV_REST_API_URL: GH + '/__redis', KV_REST_API_TOKEN: 'test-redis-token' });
 });
 after(async () => { servers.forEach((p) => p.kill()); await mock.close(); });
 
@@ -305,8 +307,47 @@ test('미리보기 주소 · 환경변수 없음: 로그인을 끄고 기존 기
   assert.equal(page.status, 200);
 });
 
+test('마감일 저장: 쓰기 권한이 있는 사람만 바꾸고, 바꾼 날짜는 누구에게나 보인다', async () => {
+  await control({ repo: { name: 'due/pub', issues: [], branches: [], writers: ['alice'] } });
+  const anon = new Jar(), url = (r) => DUE + '/api/due?owner=due&repo=' + r;
+  const save = async (jar, r, due, headers = {}) => jar.take(await fetch(url(r), { method: 'POST', body: JSON.stringify({ due }), headers: { cookie: jar.header(), 'sec-fetch-site': 'same-origin', ...headers } }));
+  const seen = async (jar, r) => (await jar.get(url(r))).json();
+  const { jar: alice } = await login('alice', '/', DUE), { jar: bob } = await login('bob', '/', DUE);
+  assert.equal((await (await alice.get(DUE + '/api/auth/me')).json()).due_store, true);
+  assert.deepEqual(await seen(anon, 'pub'), { due: null }, '저장한 적 없음');
+  assert.equal((await save(anon, 'pub', '2027-01-10')).status, 401);
+  assert.equal((await save(bob, 'pub', '2027-01-10')).status, 403);
+  assert.equal((await save(alice, 'pub', '2027-01-10', { 'sec-fetch-site': 'cross-site' })).status, 403);
+  for (const bad of ['2027-02-30', 'x', null, 5]) assert.equal((await save(alice, 'pub', bad)).status, 400, String(bad));
+  assert.deepEqual(await seen(anon, 'pub'), { due: null }, '거절한 저장은 남지 않는다');
+  assert.equal((await save(alice, 'pub', '2027-01-10')).status, 200);
+  assert.deepEqual(await seen(anon, 'pub'), { due: '2027-01-10' });
+  assert.deepEqual(await seen(bob, 'PUB'), { due: '2027-01-10' }, '대소문자가 달라도 같은 저장소');
+  await control({ expireAccessOf: 'alice' });
+  assert.equal((await save(alice, 'pub', '')).status, 200, '토큰이 만료됐으면 갱신하고 저장');
+  assert.deepEqual(await seen(anon, 'pub'), { due: '' }, '지운 것도 저장된다');
+  await control({ redisDown: true });
+  assert.equal((await alice.get(url('pub'))).status, 502); assert.equal((await save(alice, 'pub', '2027-01-10')).status, 502);
+  await control({ redisDown: false });
+});
+
+test('마감일 저장: 비공개 저장소의 날짜는 볼 수 있는 사람에게만 알려 준다', async () => {
+  await control({ repo: { name: 'due/priv', issues: [], branches: [], private: true, writers: ['alice'] }, installs: [{ id: 77, account: 'due', repos: ['due/priv'], members: ['alice'] }] });
+  const url = DUE + '/api/due?owner=due&repo=priv', { jar: alice } = await login('alice', '/', DUE), { jar: bob } = await login('bob', '/', DUE);
+  const save = (jar) => fetch(url, { method: 'POST', body: '{"due":"2027-03-01"}', headers: { cookie: jar.header(), 'sec-fetch-site': 'same-origin' } });
+  assert.equal((await save(bob)).status, 403);
+  assert.equal((await save(alice)).status, 200);
+  assert.deepEqual(await (await alice.get(url)).json(), { due: '2027-03-01' });
+  for (const jar of [bob, new Jar()]) assert.deepEqual(await (await jar.get(url)).json(), { due: null });
+  await control({ installs: [] });
+});
+
+test('마감일 저장소를 연결하지 않으면 저장 기능이 꺼진다', async () => {
+  assert.equal((await new Jar().get(APP + '/api/due?owner=t&repo=r')).status, 404);
+});
+
 test('서버 로그에 토큰 · 비밀값이 남지 않는다', () => {
-  assert.ok(!/ghu_|ghr_|test-client-secret|test-session-secret/.test(logs), logs.slice(0, 500));
+  assert.ok(!/ghu_|ghr_|test-redis-token|test-client-secret|test-session-secret/.test(logs), logs.slice(0, 500));
 });
 
 test('내 저장소 목록: 로그인해야 하고, 공개 저장소만 필요한 값만 돌려준다', async () => {

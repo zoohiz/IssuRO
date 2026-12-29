@@ -2,11 +2,7 @@
 import { getConfig, authActiveFor } from './config.js';
 import { json, notModified, methodNotAllowed, isSameOrigin } from './http.js';
 import { repoQuery, pageQuery, orgQuery, installQuery, validEtag } from './validate.js';
-import {
-  readSession, sessionCookie, clearSessionCookie, hasSessionCookie,
-  accessUsable, accessAlive, canRefresh,
-} from './session.js';
-import { refreshTokens, tokenFields, apiHeaders } from './github.js';
+import { askAsUser, callGitHub, expired } from './as-user.js';
 
 const hasOrgScope = (s) => typeof s?.scope === 'string' && s.scope.split(/[\s,]+/).includes('read:org');
 
@@ -106,32 +102,6 @@ const slimInstallRepos = (data) => (Array.isArray(data?.repositories) ? data.rep
   }));
 const slimBranches = (list) => list.map((b) => ({ name: b?.name })).filter((b) => typeof b.name === 'string');
 
-async function callGitHub(cfg, url, token, etag, body) {
-  try {
-    return await fetch(url, {
-      ...(body ? { method: 'POST', body } : {}),
-      headers: apiHeaders(token, etag ? { 'If-None-Match': etag } : {}),
-      signal: AbortSignal.timeout(15000),
-    });
-  } catch {
-    return null;
-  }
-}
-
-const expired = (cfg) => json(
-  { code: 'session_expired', message: 'GitHub 로그인이 만료됐어요. 다시 로그인해 주세요.' },
-  401, { 'Set-Cookie': clearSessionCookie(cfg), Vary: 'Cookie' },
-);
-// 다른 요청이 먼저 토큰을 갱신했을 수 있다. 브라우저가 새 쿠키로 한 번만 다시 시도하게 한다.
-const retryWithNewCookie = () => json(
-  { code: 'auth_retry', message: '로그인 정보를 새로 고치는 중이에요. 다시 시도해 주세요.' },
-  409, { Vary: 'Cookie' },
-);
-const refreshUnavailable = () => json(
-  { code: 'refresh_unavailable', message: 'GitHub 로그인 갱신에 잠시 실패했어요. 잠시 뒤 다시 시도해 주세요.' },
-  502, { Vary: 'Cookie' },
-);
-
 export async function handleRepoList(request, kind) {
   const spec = KINDS[kind];
   const cfg = getConfig();
@@ -143,65 +113,25 @@ export async function handleRepoList(request, kind) {
   if ((kind === 'installs' || kind === 'installrepos') && !cfg.appSlug) return json({ code: 'not_app', message: 'GitHub App 방식이 아니에요.' }, 404);
   const q = spec.install ? installQuery(url.searchParams, spec.maxPage) : spec.org ? orgQuery(url.searchParams, spec.maxPage) : spec.user ? pageQuery(url.searchParams, spec.maxPage) : repoQuery(url.searchParams, spec.maxPage);
   if (!q) return json({ code: 'bad_request', message: '저장소 · 조직 이름이나 페이지 번호가 올바르지 않아요.' }, 400);
-  const isRetry = request.headers.get('x-auth-retry') === '1';
-
-  let s = await readSession(request, cfg);
-  if (!s) {
-    return hasSessionCookie(request, cfg) ? expired(cfg) : json({ code: 'login_required', message: 'GitHub 로그인이 필요해요.' }, 401, { Vary: 'Cookie' });
-  }
-
-  const cookies = [];
-  let refreshed = false;
-
-  // 갱신: 성공하면 새 토큰으로 바꾸고, 실패하면 무엇을 할지 돌려준다.
-  async function refresh() {
-    if (!canRefresh(s)) return 'expired';
-    const r = await refreshTokens(cfg, s.rt);
-    if (r.ok) {
-      s = { ...s, ...tokenFields(r.data) };
-      cookies.length = 0;
-      cookies.push(await sessionCookie(cfg, s));
-      refreshed = true;
-      return 'ok';
-    }
-    if (r.network) return 'network';
-    return 'rejected';
-  }
-
-  if (!accessUsable(s)) {
-    const r = await refresh();
-    if (r === 'network') { if (!accessAlive(s)) return refreshUnavailable(); }
-    else if (r === 'expired') { if (!accessAlive(s)) return expired(cfg); }
-    else if (r === 'rejected') {
-      // 아직 예전 Access Token이 살아 있으면 그대로 쓴다. 아니면 새 쿠키로 한 번 더 시도하게 한다.
-      if (!accessAlive(s)) return isRetry ? expired(cfg) : retryWithNewCookie();
-    }
-  }
-
-  const target = spec.path
+  const target = (s) => (spec.path
     ? `${cfg.githubApi}${spec.path(q, s)}?${spec.query(q.page, q)}`
     : spec.user
     ? `${cfg.githubApi}/user/repos?${spec.query(q.page)}`
-    : `${cfg.githubApi}/repos/${encodeURIComponent(q.owner)}/${encodeURIComponent(q.repo)}/${kind}?${spec.query(q.page)}`;
+    : `${cfg.githubApi}/repos/${encodeURIComponent(q.owner)}/${encodeURIComponent(q.repo)}/${kind}?${spec.query(q.page)}`);
   const inm = request.headers.get('if-none-match');
   const etag = validEtag(inm) ? inm : null;
 
   // 조직 목록은 ETag를 쓰지 않는다 (두 곳의 결과를 합치므로)
   const both = kind === 'openprs' ? prsBody(q) : null;
-  const ask = () => (both ? callGitHub(cfg, `${cfg.githubApi}/graphql`, s.at, null, both) : callGitHub(cfg, target, s.at, kind === 'orgs' ? null : etag));
-  let gh = await ask();
-  if (gh && gh.status === 401 && !refreshed) {
-    const r = await refresh();
-    if (r === 'ok') gh = await ask();
-    else if (r === 'network') return refreshUnavailable();
-    else if (r === 'rejected') return isRetry ? expired(cfg) : retryWithNewCookie();
-    else return expired(cfg);
-  }
+  const asked = await askAsUser(request, cfg, (s) => (both ? callGitHub(cfg, `${cfg.githubApi}/graphql`, s.at, null, both) : callGitHub(cfg, target(s), s.at, kind === 'orgs' ? null : etag)));
+  if (asked.stop) return asked.stop;
+  const { s, cookies } = asked;
+  let { gh } = asked;
   if (both && gh && gh.status !== 401) {
     const got = gh.status === 200 ? slimBothPrs(await gh.json().catch(() => null)) : null;
     if (got) return json(got, 200, { Vary: 'Cookie', 'Set-Cookie': cookies });
     // 한 번에 묻지 못했을 때만 예전 방법으로 승인 안 된 PR 개수라도 가져온다
-    gh = await callGitHub(cfg, target, s.at, null);
+    gh = await callGitHub(cfg, target(s), s.at, null);
   }
   if (!gh) return json({ code: 'upstream_unreachable', message: 'GitHub에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.' }, 502, { 'Set-Cookie': cookies, Vary: 'Cookie' });
 

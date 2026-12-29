@@ -20,6 +20,7 @@ export function createMock({ port = 3200 } = {}) {
     bob: { login: 'bob', id: 2, avatar_url: 'https://avatars.githubusercontent.com/u/2?v=4' },
   };
   const repos = new Map();   // 'owner/name' -> { issues:[], branches:[], private:bool }
+  const redis = new Map();   // 마감일 저장소
   const etagOf = (data) => '"' + createHash('sha1').update(JSON.stringify(data)).digest('hex') + '"';
 
   function issueTokens(user, scope = '') {
@@ -54,7 +55,7 @@ export function createMock({ port = 3200 } = {}) {
     // ----- 테스트 제어 -----
     if (p === '/__control' && req.method === 'POST') {
       const c = JSON.parse((await body(req)) || '{}');
-      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs', 'restrictedOrgs', 'installs', 'installsForbidden', 'installFlow', 'graphqlFail']) if (k in c) st[k] = c[k];
+      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs', 'restrictedOrgs', 'installs', 'installsForbidden', 'installFlow', 'graphqlFail', 'redisDown']) if (k in c) st[k] = c[k];
       if (c.revokeUser) { for (const t of st.access.values()) if (t.user === c.revokeUser) t.revoked = true; for (const t of st.refresh.values()) if (t.user === c.revokeUser) t.used = true; }
       if (c.expireAccessOf) for (const t of st.access.values()) if (t.user === c.expireAccessOf) t.exp = Date.now() - 1;
       if (c.rename) users[c.rename.user].login = c.rename.login; // GitHub에서 아이디를 바꾼 상황
@@ -121,7 +122,25 @@ export function createMock({ port = 3200 } = {}) {
       return send(res, 200, issueTokens(c.user, c.scope));
     }
 
+    // ----- 마감일 저장소 흉내 (Upstash Redis REST: GET · SET) -----
+    if (p === '/__redis' && req.method === 'POST') {
+      if (req.headers.authorization !== 'Bearer test-redis-token') return send(res, 401, { error: 'WRONGPASS invalid password' });
+      if (st.redisDown) return send(res, 400, { error: 'ERR down' });
+      const [cmd, key, value] = JSON.parse(await body(req));
+      if (cmd === 'SET') { redis.set(key, value); return send(res, 200, { result: 'OK' }); }
+      return send(res, 200, { result: redis.has(key) ? redis.get(key) : null });
+    }
+
     // ----- REST API -----
+    // 저장소 하나: writers에 있는 사람만 쓰기 권한
+    const one = p.match(/^\/repos\/([^/]+\/[^/]+)$/);
+    if (one) {
+      const u = tokenUser(req);
+      if (!u) return send(res, 401, { message: 'Bad credentials' });
+      const r = repos.get(one[1]);
+      if (!r || (r.private && !(st.installs || []).some((x) => x.repos.includes(one[1]) && (!x.members || x.members.includes(u))))) return send(res, 404, { message: 'Not Found' });
+      return send(res, 200, { full_name: one[1], private: !!r.private, permissions: { admin: false, push: (r.writers || []).includes(u), pull: true } });
+    }
     if (p === '/user') {
       const u = tokenUser(req);
       if (!u) return send(res, 401, { message: 'Bad credentials' });

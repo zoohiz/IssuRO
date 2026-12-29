@@ -16,6 +16,7 @@
    - `/?example=1`로 열면 GitHub를 조회하지 않고 예시 데이터로 노선도를 보여줘요(소개 · 포트폴리오용 링크).
 2. 주소가 GitHub처럼 `/owner/repo` 형태로 바뀌어요(예: `issuro.vercel.app/Leave-421/alley-crm`). 예전 `?repo=owner/repo` 링크도 그대로 열려요. 이 링크를 보내면 받은 사람은 바로 같은 노선도를 볼 수 있어요.
 3. 팀 진행률 노선 끝의 「+ 마감일 추가」를 눌러 프로젝트 마감일을 넣으면 D-day가 함께 보여요. 날짜를 누르면 언제든 고치거나 지울 수 있고, 「링크 복사」로 복사한 링크에는 마감일(`?due=2026-12-31`)이 함께 들어가서 팀원도 같이 볼 수 있어요. 마감 3일 전부터는 D-day가 주황색, 지나면 빨간색으로 바뀌어요. 마감일은 저장소마다 이 브라우저에 기억해 둬서, 같은 저장소를 다시 열면 그대로 나와요.
+   - **마감일 저장소를 연결한 사이트**([설정](#마감일-저장소-선택))에서는 바꾼 날짜가 사이트에 저장돼서 모두에게 보여요. 예전에 보낸 링크로 들어와도 가장 최근 날짜가 나와요. GitHub로 로그인했고 그 저장소에 쓰기 권한이 있는 사람만 바꿀 수 있고, 비공개 저장소의 날짜는 로그인해서 그 저장소를 볼 수 있는 사람에게만 보여요. 이미 열어 둔 화면은 새로고침해야 바뀌고, GitHub에서 저장소 이름을 바꾸면 한 번 다시 저장해야 해요.
 
 ## 볼 수 있는 것
 
@@ -147,6 +148,7 @@ api/auth/install.js   GET  /api/auth/install   GitHub App 설치(조직 · 저�
 api/auth/callback.js  GET  /api/auth/callback  인가 코드를 토큰으로 바꾸고 세션 쿠키 만들기
 api/auth/me.js        GET  /api/auth/me        로그인 상태 (아이디 · 프로필 사진만)
 api/auth/logout.js    POST /api/auth/logout    토큰 폐기 · 쿠키 삭제
+api/due.js            GET · POST /api/due      저장소의 마감일 읽기 · 저장 (저장소를 연결했을 때만)
 api/github/[kind].js   GET  /api/github/<이름>   로그인 사용자 토큰으로 GitHub 조회 (issues · latest · branches · open-prs · repos · public-repos · orgs · org-repos · installs · install-repos)
 server/               함수들이 함께 쓰는 코드 (환경변수, 암호화 세션, 토큰 갱신, 입력 검증)
 templates/task.md     저장소에 넣어 쓸 이슈 양식
@@ -186,8 +188,9 @@ CI: PR을 올리거나 `main`에 올라오면 GitHub Actions(`.github/workflows/
 | `SESSION_SECRET` | 세션 쿠키 암호화 키. 32자 이상 임의 문자열 |
 | `APP_BASE_URL` | 서비스 주소 (끝에 `/` 없이). 로그인 callback 주소를 만들 때 써요 |
 | `GITHUB_APP_SLUG` | (선택) GitHub App의 URL 이름. `https://github.com/apps/<이 값>`의 `<이 값>` 부분. 넣으면 GitHub App 방식, 없으면 OAuth App 방식 |
+| `KV_REST_API_URL` · `KV_REST_API_TOKEN` | (선택) 마감일을 저장할 Upstash Redis. Vercel에서 연결하면 저절로 들어가요. `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN` 이름도 돼요 |
 
-`GITHUB_APP_SLUG`를 뺀 네 값 중 하나라도 없으면 로그인 기능이 꺼지고 기존 기능만 동작해요. 실제 값은 Vercel 환경변수에만 넣고, `.env`, `.env.local`은 Git에 올리지 않아요(`.gitignore`에 등록돼 있어요).
+위 네 값(`GITHUB_CLIENT_ID` · `GITHUB_CLIENT_SECRET` · `SESSION_SECRET` · `APP_BASE_URL`) 중 하나라도 없으면 로그인 기능이 꺼지고 기존 기능만 동작해요. 실제 값은 Vercel 환경변수에만 넣고, `.env`, `.env.local`은 Git에 올리지 않아요(`.gitignore`에 등록돼 있어요).
 
 `SESSION_SECRET` 만들기:
 
@@ -253,6 +256,17 @@ OAuth App에는 권한(scope)을 설정하는 곳이 없어요. 이 앱은 로�
 
 로그인은 `APP_BASE_URL`과 같은 주소에서만 켜져요. Vercel 미리보기 주소(Preview)에서는 callback 주소가 맞지 않아 로그인이 꺼지고, 로그인 없는 기능만 동작해요.
 
+## 마감일 저장소 (선택)
+
+연결하지 않으면 마감일은 각자의 브라우저와 공유 링크에만 남아요. 연결하면 바꾼 날짜가 모두에게 보여요.
+
+1. https://vercel.com/marketplace/upstash 에서 **Install**을 누르고 **Redis**를 골라 무료(Free) 데이터베이스를 만들어요.
+2. 만든 데이터베이스를 이 프로젝트에 연결하고, 환경은 **Production**을 골라요. `KV_REST_API_URL`과 `KV_REST_API_TOKEN`이 환경변수에 저절로 들어가요. 이름 앞에 붙이는 말(prefix)을 넣는 칸이 있으면 이 이름이 그대로 되게 둬요.
+3. **Redeploy**해요.
+4. `https://<운영 주소>/api/auth/me`에 `"due_store":true`가 보이면 연결된 거예요. 예전에 정한 마감일은 저절로 옮겨지지 않으니, 노선도에서 한 번 다시 저장해요.
+
+저장하는 값은 저장소 이름, 마감일, 비공개 저장소인지 여부뿐이에요.
+
 ## 서비스 주소 바꾸기
 
 코드에는 운영 주소가 들어 있지 않아요. 로그인 콜백 주소와 로그인을 켤 주소는 모두 `APP_BASE_URL` 하나에서 정해져요.
@@ -275,6 +289,7 @@ node tools/build-example.mjs [출력 경로] --home=https://<서비스 주소>/
 
 ## 보안 정리
 
+- 마감일은 저장할 때마다 GitHub에 쓰기 권한이 있는지 물어보고 저장해요. 비공개 저장소의 마감일은 볼 권한이 없는 사람에게 「저장한 적 없음」과 똑같이 답해요.
 - Client Secret과 Access · Refresh Token은 서버에만 있어요. 토큰은 iron-session으로 암호화한 `HttpOnly` · `Secure` · `SameSite=Strict` 쿠키에 담겨서 브라우저 JavaScript가 읽을 수 없어요.
 - 로그인할 때 `state`와 PKCE(S256)를 확인하고, 돌아갈 주소는 이 사이트의 첫 화면과 `repo` · `due` 값만 허용해요.
 - 서버가 대신 부르는 GitHub 주소는 `api/github/[kind].js`에 정해 둔 열 가지(이슈 · 최근 변경 · 브랜치 · PR 개수 · 내 저장소 · 내 공개 저장소 · 내 조직 · 조직 저장소 · 연결한 곳 · 연결한 저장소)뿐이고, owner · repo · 조직 이름 · 연결 번호 · page 값을 검사해요. 다른 사이트에서 보낸 요청은 거절해요.

@@ -151,7 +151,7 @@ function syncPicked(){
   const now=all.find(same);if(now){if(now.id)store.set(key,now.id+' '+picked);return}
   const [id,...name]=(store.get(key)||'').split(' '),moved=name.join(' ')===picked&&Number(id)>0&&all.find(x=>x.id===Number(id));if(!moved)return;
   const old=picked,d=store.get(DUEKEY+old.toLowerCase());
-  if(d){store.set(DUEKEY+moved.full_name.toLowerCase(),d);store.del(DUEKEY+old.toLowerCase())}
+  if(d){store.set(DUEKEY+moved.full_name.toLowerCase(),d);store.del(DUEKEY+old.toLowerCase());if(store.get(DUEOWN+old.toLowerCase())){store.set(DUEOWN+moved.full_name.toLowerCase(),'1');store.del(DUEOWN+old.toLowerCase())}}
   store.set(RECENT,JSON.stringify(recent().map(x=>x.toLowerCase()===old.toLowerCase()?moved.full_name:x)));
   if(store.get(PICKED+identity())===old)store.set(PICKED+identity(),moved.full_name);
   store.set(key,moved.id+' '+moved.full_name);setPicked(moved.full_name);
