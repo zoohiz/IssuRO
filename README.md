@@ -297,3 +297,9 @@ node tools/build-example.mjs [출력 경로] --home=https://<서비스 주소>/
 - 인증 관련 응답은 모두 `Cache-Control: no-store`예요. 화면 데이터 캐시는 계정별로 따로 보관해요.
 - 로그인한 사람의 저장소 · 조직 목록(비공개 멤버십 조직 이름 포함)은 그 탭에만 잠깐 두고, 로그아웃하거나 로그인이 만료되면 지워요.
 - 화면에 넣는 GitHub 데이터(이슈 제목, 저장소 설명, 조직 이름 등)는 HTML이 아닌 글자로만 넣고, 프로필 사진은 GitHub 사진 주소만 받아요.
+
+## License
+
+Copyright © 2026 Juhee Jeong. **All Rights Reserved.**
+
+자세한 저작권 및 이용 조건은 [LICENSE](./LICENSE) 파일을 참고해 주세요.
