@@ -5,6 +5,8 @@ export const REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
 const ETAG_RE = /^(W\/)?"[\x21\x23-\x7E]{1,200}"$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+export const validDate = (d) => typeof d === 'string' && DATE_RE.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d);
+
 export function validRepo(owner, repo) {
   return typeof owner === 'string' && typeof repo === 'string'
     && OWNER_RE.test(owner) && REPO_RE.test(repo) && repo !== '.' && repo !== '..';

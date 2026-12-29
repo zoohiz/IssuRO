@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP, NOENV, STATIC, GH = 'http://localhost:3100', 'http://localhost:3101', 'http://localhost:3102', 'http://127.0.0.1:3200'
 APPX = 'http://localhost:3103'  # GitHub App 방식
+APPD = 'http://localhost:3104'  # 마감일 저장소까지 연결
 OUT = os.environ.get('E2E_OUT', '/tmp/e2e-shots'); os.makedirs(OUT, exist_ok=True)
 results = []
 def check(name, ok, detail=''):
@@ -35,6 +36,8 @@ spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3100', 'GITHUB_CLIENT_ID': 'te
       'SESSION_SECRET': 'e2e-session-secret-0123456789-abcdefghijk', 'APP_BASE_URL': APP, 'GITHUB_WEB_BASE_URL': GH, 'GITHUB_API_BASE_URL': GH})
 spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3103', 'GITHUB_CLIENT_ID': 'test-client-id', 'GITHUB_CLIENT_SECRET': 'test-client-secret', 'GITHUB_APP_SLUG': 'issuro-e2e',
       'SESSION_SECRET': 'e2e-session-secret-0123456789-abcdefghijk', 'APP_BASE_URL': APPX, 'GITHUB_WEB_BASE_URL': GH, 'GITHUB_API_BASE_URL': GH})
+spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3104', 'GITHUB_CLIENT_ID': 'test-client-id', 'GITHUB_CLIENT_SECRET': 'test-client-secret', 'KV_REST_API_URL': GH + '/__redis', 'KV_REST_API_TOKEN': 'test-redis-token',
+      'SESSION_SECRET': 'e2e-session-secret-0123456789-abcdefghijk', 'APP_BASE_URL': APPD, 'GITHUB_WEB_BASE_URL': GH, 'GITHUB_API_BASE_URL': GH})
 spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3101'})
 spawn([sys.executable, '-m', 'http.server', '3102', '--bind', '127.0.0.1'])
 time.sleep(1.5)
@@ -42,7 +45,7 @@ ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES}); ctl(repo={'na
 
 # ---------- 브라우저가 직접 부르는 api.github.com 흉내 (로그인 안 함 · 개인 토큰) ----------
 direct = {'used': 0, 'log': [], 'force': None}
-REPOS = {'t/r': (ISSUES, BRANCHES, False), 't/secret': ([issue(1, '비공개 이슈', ['alice'])], [], True)}
+REPOS = {'t/r': (ISSUES, BRANCHES, False), 't/due': (ISSUES, BRANCHES, False), 't/secret': ([issue(1, '비공개 이슈', ['alice'])], [], True)}
 CORS = {'access-control-allow-origin': '*', 'access-control-expose-headers': 'ETag, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Used, Retry-After'}
 RESET = int(time.time()) + 1800
 def gh_route(route):
@@ -592,6 +595,30 @@ try:
     check('App 방식: 조직에 설치를 요청만 하고 돌아오면 내 저장소로 넘어가지 않고 요청 안내를 보여 준다', urlparse(pg.url).path == '/' and '?repo=' not in pg.url and '설치를 요청' in pg.inner_text('#auth-notice'), pg.url)
     ctx.close()
     ctl(installs=[])
+
+    # ===== 사이트에 저장한 마감일 =====
+    ctl(repo={'name': 't/due', 'issues': ISSUES, 'branches': BRANCHES, 'writers': ['alice']}); ctl(nextUser='alice')
+    old = APPD + '/t/due?due=2026-12-31'; back = APPD + '/api/auth/login?return=/%3Frepo%3Dt/due%26due%3D2026-12-31'
+    def due_is(p, v): p.wait_for_function("v=>dueSaved!==undefined&&due===v", arg=v, timeout=8000); return True
+    cw = setup_ctx(br); pw1 = watch(cw.new_page()); pw1.goto(back); settled(pw1)
+    check('저장한 적이 없으면 링크의 마감일', due_is(pw1, '2026-12-31') and pw1.evaluate('dueSaved') is None)
+    pw1.click('#due-btn'); check('모두에게 보인다고 알려 준다', '모두에게' in pw1.inner_text('#due-msg')); pw1.screenshot(path=OUT + '/11-due-pop.png')
+    pw1.fill('#due-edit', '2027-01-10'); pw1.click('#due-save'); pw1.wait_for_selector('#due-pop', state='hidden')
+    check('쓰기 권한이 있으면 사이트에 저장', pw1.evaluate('[due,dueSaved]') == ['2027-01-10'] * 2 and not pw1._errs, pw1._errs)
+    pw1.click('#share'); pw1.wait_for_timeout(150); check('사이트에 저장했으면 링크에 마감일을 넣지 않는다', pw1.evaluate('navigator.clipboard.readText()') == APPD + '/t/due')
+    ca = setup_ctx(br); pa = watch(ca.new_page()); pa.goto(old); loaded(pa)
+    check('로그인하지 않은 사람이 옛날 링크로 들어와도 새 날짜', due_is(pa, '2027-01-10') and '1월 10일' in pa.text_content('#due-btn') and pa.url == APPD + '/t/due', pa.url)
+    pa.click('#due-btn'); pa.fill('#due-edit', '2027-05-05'); pa.click('#due-save')
+    check('로그인하지 않으면 바꾸지 못하고 이유를 알려 준다', '로그인' in pa.inner_text('#due-msg') and pa.evaluate('due') == '2027-01-10' and pa.locator('#due-pop').is_visible(), pa.inner_text('#due-msg')); ca.close()
+    ctl(nextUser='bob'); cb = setup_ctx(br); pb = cb.new_page(); pb.goto(back); settled(pb); due_is(pb, '2027-01-10')
+    pb.click('#due-btn'); pb.click('#due-clear'); pb.wait_for_function("document.getElementById('due-msg').textContent.includes('쓰기 권한')", timeout=8000)
+    check('쓰기 권한이 없으면 바꾸지 못한다', pb.evaluate('due') == '2027-01-10'); cb.close(); ctl(nextUser='alice')
+    pw1.click('#due-btn'); pw1.click('#due-clear'); pw1.wait_for_selector('#due-pop', state='hidden'); pw1.goto(old); loaded(pw1)
+    check('지운 마감일은 옛날 링크로도 되살아나지 않는다', due_is(pw1, '') and '마감일 추가' in pw1.text_content('#due-btn')); cw.close()
+    # 저장소를 연결하지 않은 곳: 직접 정한 날짜는 옛날 링크가 덮어쓰지 않고, 링크로 받은 날짜는 새 링크로 바뀐다
+    cn = setup_ctx(br); pn = cn.new_page(); pn.goto(APP + '/t/r?due=2026-12-31'); loaded(pn); pn.goto(APP + '/t/r?due=2026-12-30'); loaded(pn); d1 = pn.evaluate('due')
+    pn.click('#due-btn'); pn.fill('#due-edit', '2027-01-10'); pn.click('#due-save'); pn.goto(APP + '/t/r?due=2026-12-31'); loaded(pn)
+    check('직접 정한 마감일을 옛날 링크가 덮어쓰지 않는다', [d1, pn.evaluate('due')] == ['2026-12-30', '2027-01-10'], (d1, pn.evaluate('due'))); cn.close()
 
     # ===== 모바일 =====
     for label, base in [('비로그인', STATIC), ('로그인', APP)]:

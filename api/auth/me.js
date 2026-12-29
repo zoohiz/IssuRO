@@ -3,9 +3,11 @@ import { getConfig, authActiveFor, setupIncomplete } from '../../server/config.j
 import { json, methodNotAllowed } from '../../server/http.js';
 import { readSession, hasSessionCookie, clearSessionCookie, sessionCookie, accessUsable } from '../../server/session.js';
 import { fetchUser } from '../../server/github.js';
+import { dueStore } from '../../server/due-store.js';
 
 // GitHub App 방식이면 설치 화면 주소를 알려 준다 (공개 정보)
-const appInfo = (cfg) => (cfg.appSlug ? { mode: 'app', install_url: cfg.installUrl } : { mode: 'oauth' });
+// 마감일 저장소를 연결했으면 화면이 마감일을 서버에서 읽고 저장하게 알려 준다
+const appInfo = (cfg) => ({ ...(cfg.appSlug ? { mode: 'app', install_url: cfg.installUrl } : { mode: 'oauth' }), ...(dueStore() ? { due_store: true } : {}) });
 
 // 로그인은 몇 달씩 유지되므로, 그 사이 GitHub에서 바꾼 아이디 · 사진을 다시 확인한다.
 // 프로필 메뉴의 새로고침을 누를 때(?check=1)만 GitHub에 묻는다. 페이지를 열 때는 쿠키에 있는 값만 쓴다.
