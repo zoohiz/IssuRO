@@ -1,6 +1,11 @@
 // node --test tests/unit.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { sanitizeReturnTo, repoQuery, validEtag, validRepo, withAuthResult } from '../server/validate.js';
 import { serializeCookie, isSameOrigin, parseCookies } from '../server/http.js';
 import { accessUsable, accessAlive, canRefresh, isLoggedIn, sessionCookie, readSession, txCookie, readTx, SKEW_MS } from '../server/session.js';
@@ -107,5 +112,20 @@ test('도메인 변경: APP_BASE_URL만 바꾸면 콜백 주소 · 로그인 허
   } finally {
     for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k];
     Object.assign(process.env, keep);
+  }
+});
+
+test('예시 노선도 파일: 화면 코드를 모두 담은 HTML 하나로 만든다', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'issuro-example-'));
+  try {
+    const out = path.join(dir, 'demo.html');
+    execFileSync(process.execPath, [fileURLToPath(new URL('../tools/build-example.mjs', import.meta.url)), out, '--home=https://app.example/']);
+    const html = readFileSync(out, 'utf8');
+    assert.ok(html.includes('window.ISSURO_EXAMPLE=true') && html.includes('window.ISSURO_HOME="https://app.example/"'));
+    assert.ok(html.includes('function renderPerson(') && html.includes('.feed.done'), '스크립트와 스타일이 파일 안에 있다');
+    assert.ok(!/<script[^>]+src=/.test(html) && !/<link rel="stylesheet" href="\//.test(html), '따로 불러오는 파일이 없다');
+    assert.ok(!html.includes('\r'), '줄바꿈이 운영체제와 상관없이 같다');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
