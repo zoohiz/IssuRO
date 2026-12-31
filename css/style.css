@@ -206,7 +206,10 @@ button.stn:hover{transform:scale(1.15)}
 .feed .nm{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .feed .deep{display:block;font-size:12px;color:var(--check)}
 .feed.done,.feed.closed{background:#FAF9FE;border-left-style:dashed}.feed.done .nm,.feed.closed .nm{color:var(--muted);text-decoration:line-through;text-decoration-color:#B9BFC6}
-.feed.done .top em{color:#2F7A3F}
+.feed.done{background:#F1F0F6}
+/* 끝난 선행은 사람 색과 상관없이 진한 초록 알약과 체크로 알아보게 한다 */
+.feed.done .top em{background:#1D6B33;color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:1px 10px 1px 8px;white-space:nowrap}
+.feed.done .top em::before{content:"✓ " / "";font-weight:800}
 .feed.missing{border-left-color:var(--wait)}
 .hub{align-self:stretch;display:grid;place-items:center}
 .hub::before{content:"";position:absolute;left:50%;margin-left:-4px;width:8px;top:0;bottom:0;background:var(--line)}
