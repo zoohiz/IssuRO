@@ -12,8 +12,7 @@ self.addEventListener('push',e=>{
 });
 async function showNote(d){
   if(d.about&&Date.now()-d.at>LATE&&await alreadyDone(d.about))return;
-  // requireInteraction: 몇 초 뒤 알림 센터로 들어가지 않고, 누르거나 닫을 때까지 화면에 남는다 (PC의 Chrome · Edge)
-  await self.registration.showNotification(d.title||'이슈로에 새 소식이 있어요',{body:d.body||'',tag:d.tag,renotify:!!d.tag,requireInteraction:true,icon:ICON,data:{url:d.url}});
+  await self.registration.showNotification(d.title||'이슈로에 새 소식이 있어요',{body:d.body||'',tag:d.tag,renotify:!!d.tag,icon:ICON,data:{url:d.url}});
 }
 // 늦게 온 알림이면 그사이 승인 · 머지됐는지 서버에 묻는다. 확인하지 못하면 알려 주는 쪽을 고른다
 async function alreadyDone(about){
