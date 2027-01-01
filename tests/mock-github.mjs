@@ -223,17 +223,17 @@ export function createMock({ port = 3200 } = {}) {
       if (req.headers['if-none-match'] === etag) { st.counts.api304++; res.writeHead(304, { etag, ...rateHeaders(u, false) }); return res.end(); }
       return send(res, 200, list, { etag, ...rateHeaders(u, true) });
     }
-    // 승인 안 된 PR + 승인된 내 PR을 한 번에: 저장소의 openPrs [{ created_at }], approved { 아이디: 개수 }
+    // 승인 안 된 PR + 승인된 내 PR을 한 번에: 저장소의 openPrs [{ created_at, by }], approved { 아이디: 개수 }
     if (p === '/graphql' && req.method === 'POST') {
       const u = tokenUser(req), b = JSON.parse(await body(req));
       if (u === false || !u) return send(res, 401, { message: 'Bad credentials' });
       st.apiLog.push({ user: u, kind: 'graphql', v: b.variables });
       if (st.graphqlFail) return send(res, 200, { errors: [{ message: 'x' }] });
       const r = repos.get((b.variables.wait.match(/repo:(\S+)/) || [])[1]);
-      const items = [...(r?.openPrs || [])].sort((x, y) => y.created_at.localeCompare(x.created_at));
+      const items = (r?.openPrs || []).filter((x) => !(b.variables.wait.includes('-author:@me') && x.by === u)).sort((x, y) => y.created_at.localeCompare(x.created_at));
       return send(res, 200, { data: { wait: { issueCount: items.length, nodes: items.slice(0, 1).map((x) => ({ createdAt: x.created_at })) }, mine: { issueCount: r?.approved?.[u] || 0 } } });
     }
-    // 승인 안 된 PR 검색: 저장소의 openPrs [{ created_at }]
+    // 승인 안 된 PR 검색: 저장소의 openPrs [{ created_at, by }]
     if (p === '/search/issues') {
       const u = tokenUser(req);
       if (u === false) return send(res, 401, { message: 'Bad credentials' });
@@ -241,7 +241,7 @@ export function createMock({ port = 3200 } = {}) {
       st.apiLog.push({ user: u, kind: 'search', q });
       const r = repos.get(name);
       if (!r || r.private) return send(res, 422, { message: 'Validation Failed' });
-      const items = [...(r.openPrs || [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      const items = (r.openPrs || []).filter((x) => !(q.includes('-author:@me') && x.by === u)).sort((a, b) => b.created_at.localeCompare(a.created_at));
       return send(res, 200, { total_count: items.length, items: items.slice(0, 1) }, { 'x-ratelimit-limit': '30', 'x-ratelimit-remaining': '29', 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 60) });
     }
     const m = p.match(/^\/repos\/([^/]+)\/([^/]+)\/(issues|branches)$/);

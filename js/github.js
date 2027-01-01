@@ -60,8 +60,8 @@ async function ghGet(kind,page,etag,together){
 }
 
 // ---------- 승인 안 된 PR ----------
-// 열려 있고 초안이 아니며 승인이 없는 PR의 개수와 가장 최근에 올라온 시각. 검색 한도는 일반 조회 한도와 따로라 남은 횟수에는 넣지 않는다.
-const prQuery=()=>'is:pr is:open draft:false -review:approved';
+// 열려 있고 초안이 아니며 승인이 없는 PR의 개수와 가장 최근에 올라온 시각. 검색 한도는 일반 조회 한도와 따로라 남은 횟수에는 넣지 않는다. 내 PR은 내가 승인할 수 없으니 로그인했으면 뺀다.
+const prQuery=()=>'is:pr is:open draft:false -review:approved'+(authMode()==='none'?'':' -author:@me');
 // 승인을 받은, 내가 올린 PR (이제 머지하면 되는 것). 로그인하지 않으면 누가 나인지 알 수 없어 세지 않는다
 const myPrQuery=()=>'is:pr is:open draft:false review:approved author:@me';
 const prKey=()=>PRCOUNT+identity()+':'+repo.toLowerCase();

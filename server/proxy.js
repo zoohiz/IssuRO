@@ -6,13 +6,13 @@ import { askAsUser, callGitHub, expired } from './as-user.js';
 
 const hasOrgScope = (s) => typeof s?.scope === 'string' && s.scope.split(/[\s,]+/).includes('read:org');
 
-// 승인 안 된 PR(누가 올렸든)과 승인된 내 PR을 GitHub에 한 번만 묻는다. 비용은 1점이고, 일반 조회 한도와 따로 센다
+// 승인 안 된 PR(내가 올린 것은 빼고)과 승인된 내 PR을 GitHub에 한 번만 묻는다. 비용은 1점이고, 일반 조회 한도와 따로 센다
 const PRS_QUERY = `query($wait:String!,$mine:String!){
   wait:search(query:$wait,type:ISSUE,first:1){issueCount nodes{... on PullRequest{createdAt}}}
   mine:search(query:$mine,type:ISSUE,first:1){issueCount}
 }`;
 const prsBody = (q) => JSON.stringify({ query: PRS_QUERY, variables: {
-  wait: `repo:${q.owner}/${q.repo} is:pr is:open draft:false -review:approved sort:created-desc`,
+  wait: `repo:${q.owner}/${q.repo} is:pr is:open draft:false -review:approved -author:@me sort:created-desc`,
   mine: `repo:${q.owner}/${q.repo} is:pr is:open draft:false review:approved author:@me`,
 } });
 const KINDS = {
@@ -21,7 +21,7 @@ const KINDS = {
   latest: { maxPage: 1, path: (q) => `/repos/${encodeURIComponent(q.owner)}/${encodeURIComponent(q.repo)}/issues`, query: () => 'state=all&sort=updated&direction=desc&per_page=1' },
   branches: { maxPage: 3, query: (p) => `per_page=100&page=${p}` },
   // 열려 있고 초안이 아니며 승인이 없는 PR. 개수와 가장 최근 것 하나만 필요하다 (검색 한도는 일반 조회 한도와 따로 센다)
-  openprs: { maxPage: 1, path: () => '/search/issues', query: (p, q) => `q=${encodeURIComponent(`repo:${q.owner}/${q.repo} is:pr is:open draft:false -review:approved`)}&sort=created&order=desc&per_page=1` },
+  openprs: { maxPage: 1, path: () => '/search/issues', query: (p, q) => `q=${encodeURIComponent(`repo:${q.owner}/${q.repo} is:pr is:open draft:false -review:approved -author:@me`)}&sort=created&order=desc&per_page=1` },
   // 내가 소유했거나 협업자 · 조직 멤버인 저장소. 권한(scope)을 요청하지 않으므로 GitHub가 공개 저장소만 돌려준다.
   repos: { maxPage: 3, user: true, query: (p) => `affiliation=owner,collaborator,organization_member&sort=pushed&per_page=100&page=${p}` },
   // 내가 속한 조직. read:org 권한이 있으면 비공개 멤버십까지(/user/orgs), 예전 로그인처럼 권한이 없으면 공개 멤버십만(/users/{login}/orgs).

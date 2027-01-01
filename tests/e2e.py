@@ -218,15 +218,15 @@ try:
     check('PR을 확인하지 못하면 0개가 아니라 「확인 못 함」', '확인 못 함' in pg.inner_text('#lay-pr') and '0개' not in pg.inner_text('#lay-pr'), pg.inner_text('#lay-pr'))
     settled(pg); pg.unroute('**/api/github/open-prs**')
     ago = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - 12 * 60 - 5))
-    ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': '2026-12-01T00:00:00Z'}, {'created_at': ago}], 'approved': {'alice': 1}})
+    ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': '2026-12-01T00:00:00Z'}, {'created_at': ago}, {'created_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'by': 'alice'}], 'approved': {'alice': 1}})
     pg.evaluate('lastFetchAt=0'); press(pg); pg.wait_for_selector('#lay-pr .pr-ago', timeout=8000)
     href = parse_qs(urlparse(pg.get_attribute('#lay-pr .pr-pill:not(.is-ok)', 'href')).query).get('q', [''])[0]
     mine = pg.locator('#lay-pr .is-ok'); mq = parse_qs(urlparse(mine.get_attribute('href')).query).get('q', [''])[0]
     check('승인된 내 PR: 개수 · GitHub 목록 링크', '1개' in mine.inner_text() and mq == 'is:pr is:open draft:false review:approved author:@me' and not mine.get_attribute('title'), (mine.inner_text(), mq))
     tipv = lambda q: pg.evaluate("q=>getComputedStyle(document.querySelector(q)).visibility", q)
     pg.mouse.move(2, 2); pg.wait_for_timeout(250); t0 = tipv('#pr-tip-mine'); mine.hover(); pg.wait_for_timeout(450); t1 = tipv('#pr-tip-mine'); t2 = tipv('#pr-tip-wait'); pg.mouse.move(2, 2)
-    check('PR 버튼 말풍선: 마우스를 올린 버튼만 · 언제 줄어드는지 설명', (t0, t1, t2) == ('hidden', 'visible', 'hidden') and '머지하거나 닫으면 줄어들어요' in pg.text_content('#pr-tip-mine') and '내가 올린 PR도' in pg.text_content('#pr-tip-wait'), (t0, t1, t2))
-    check('승인 안 된 PR: 개수 · 시간은 버튼 밖 · GitHub 목록 링크', '2개' in pg.inner_text('.pr-pill:not(.is-ok)') and '전' not in pg.inner_text('.pr-pill:not(.is-ok)') and pg.inner_text('.pr-ago') == '가장 최근 12분 전' and href == 'is:pr is:open draft:false -review:approved', (pg.inner_text('#lay-pr'), href))
+    check('PR 버튼 말풍선: 마우스를 올린 버튼만 · 언제 줄어드는지 설명', (t0, t1, t2) == ('hidden', 'visible', 'hidden') and '머지하거나 닫으면 줄어들어요' in pg.text_content('#pr-tip-mine') and '내가 올린 PR은 빼고' in pg.text_content('#pr-tip-wait'), (t0, t1, t2))
+    check('승인해야 할 PR: 개수 · 시간은 버튼 밖 · GitHub 목록 링크', '승인해야 할 PR' in pg.inner_text('.pr-pill:not(.is-ok)') and '2개' in pg.inner_text('.pr-pill:not(.is-ok)') and '전' not in pg.inner_text('.pr-pill:not(.is-ok)') and pg.inner_text('.pr-ago') == '가장 최근 12분 전' and href == 'is:pr is:open draft:false -review:approved -author:@me', (pg.inner_text('#lay-pr'), href))
     check('승인 안 된 PR 조회가 남은 조회 횟수를 바꾸지 않음', pg.evaluate('currentRate().limit') == 5000)
     # 칸은 그대로 두고 숫자만 바꾼다. 저장된 노선도가 보이면 PR 개수를 이슈보다 먼저 묻는다
     settled(pg); pg.evaluate("window.keepPr=[...document.querySelectorAll('#lay-pr .pr-pill')]")
@@ -355,6 +355,8 @@ try:
     check('「지금 확인할 것」은 노선도 바로 위', order == ['lay-brief', 'lines-card'], order)
     vis = lambda: ex.locator('#lay-brief .rank-list li:visible').count()
     a = vis(); ex.click('#brief-more'); b = vis(); ex.screenshot(path=OUT + '/9-brief-open.png'); ex.click('#brief-more')
+    ex.click('#brief-more'); ys = ex.evaluate("(()=>{document.querySelectorAll('#lay-brief .first-list li:nth-child(n+2)').forEach(e=>e.remove());return [...document.querySelectorAll('.rank-list li:first-child,.first-list li:first-child,.brief-check')].map(e=>e.getBoundingClientRect().top)})()"); ex.evaluate('drawBrief()'); ex.click('#brief-more')
+    check('요약 카드: 펼쳤을 때 줄 수가 달라도 첫 줄 높이가 같다', len(ys) == 3 and max(ys) - min(ys) < 2, ys)
     check('요약 카드: 한 줄만 보이다가 「전체 보기」로 펼치고 다시 접는다', a == 1 and b > 1 and vis() == 1, (a, b))
     ex.set_viewport_size({'width': 390, 'height': 844}); ex.wait_for_timeout(200); over = ex.evaluate("[...document.querySelectorAll('#lay-brief .brief-card')].some(c=>c.getBoundingClientRect().right>innerWidth)"); ex.set_viewport_size({'width': 1440, 'height': 900})
     check('요약 카드: 휴대폰에서 화면 밖으로 넘치지 않는다', not over)
