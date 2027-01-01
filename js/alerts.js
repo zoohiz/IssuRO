@@ -62,18 +62,41 @@ async function stopPush(){
   }catch{}
 }
 const ALERT_HELP='승인해야 할 PR이 생기거나 내 PR이 승인되면 바로 알려 줘요. 위쪽에 띄워 둔 저장소만 알려 주고, 이슈로를 닫아도 와요.';
-const ALERT_BLOCKED='브라우저에서 알림이 차단돼 있어요. 주소창 왼쪽의 사이트 설정에서 알림을 허용한 뒤 다시 켜 주세요.';
+const ALERT_BLOCKED='브라우저에서 알림이 차단돼 있어요. 스위치를 누르면 푸는 방법을 알려 드려요.';
 const ALERT_STATE={ok:ALERT_HELP,not_installed:'이 저장소에는 IssuRO GitHub App이 설치돼 있지 않아 알림이 오지 않아요. 설치한 다른 저장소의 알림은 그대로 와요.',failed:'이 저장소를 알림에 등록하지 못했어요. 잠시 뒤 새로고침해 주세요.'};
+// 한 번 차단하면 브라우저가 허용 창을 다시 띄워 주지 않는다. 그래서 사이트 설정에서 바꾸는 방법을 팝업으로 알려 주고, 바꾸면 바로 켠다
+async function showUnblock(turnOn){
+  const old=$('unblock');if(old)old.close();
+  const d=el('dialog',undefined,'unblock'),h=el('h2','알림이 차단돼 있어요'),steps=el('ol'),msg=el('p',undefined,'unblock-msg'),row=el('div',undefined,'unblock-btns'),no=el('button','닫기','btn'),ok=el('button','허용으로 바꿨어요','btn solid unblock-ok');
+  d.id='unblock';h.id='unblock-title';d.setAttribute('aria-labelledby',h.id);msg.setAttribute('role','status');no.type=ok.type='button';
+  const step=(...x)=>{const li=el('li');li.append(...x);return li};
+  steps.append(step('주소창 왼쪽의 ',el('b','사이트 설정 아이콘'),'을 눌러요.'),step(el('b','알림'),'을 ',el('b','허용'),'으로 바꿔요.'));
+  row.append(no,ok);d.append(h,el('p','사이트 설정에서 허용으로 바꾸면 PR 알림을 받을 수 있어요.'),steps,el('p','알림 항목이 안 보이면 브라우저 설정의 사이트 권한에서 찾아 주세요.','unblock-note'),msg,row);
+  let state=null,busy=false;
+  const go=async()=>{
+    if(busy||!d.open)return;
+    if(Notification.permission==='denied'){msg.textContent='아직 차단돼 있어요. 바꾼 뒤에도 그대로면 이 페이지를 새로고침해 주세요.';return}
+    busy=true;d.close();await turnOn();
+  };
+  const changed=()=>{if(Notification.permission==='granted')go()};
+  // 팝업을 눌러도 뒤의 프로필 메뉴는 열어 둔다. 바깥을 누르면 팝업만 닫는다
+  d.onclick=e=>{e.stopPropagation();if(e.target===d)d.close()};
+  d.onclose=()=>{if(state)state.removeEventListener('change',changed);d.remove()};
+  no.onclick=()=>d.close();ok.onclick=go;
+  document.body.append(d);d.showModal();
+  try{const s=await navigator.permissions.query({name:'notifications'});if(d.open){state=s;s.addEventListener('change',changed)}}catch{}
+}
 // 프로필 메뉴의 알림 스위치
 function alertSwitch(){
   const w=el('div',undefined,'menu-alert'),b=el('button',undefined,'alert-btn'),knob=el('i'),tip=el('p',undefined,'alert-help');
   b.type='button';b.setAttribute('role','switch');knob.setAttribute('aria-hidden','true');tip.id='alert-help';tip.setAttribute('role','status');b.setAttribute('aria-describedby',tip.id);
   b.append(el('span','PR 알림'),knob);w.append(b,tip);
   const draw=msg=>{b.setAttribute('aria-checked',String(alertsOn()));tip.textContent=msg||(Notification.permission==='denied'?ALERT_BLOCKED:alertsOn()?ALERT_STATE[pushState]:ALERT_HELP)};
-  b.onclick=async e=>{
-    e.stopPropagation();if(b.disabled)return;b.disabled=true;
+  const flip=async()=>{
+    if(b.disabled)return;b.disabled=true;
     try{
       if(alertsOn()){await stopPush();draw();return}
+      if(Notification.permission==='denied'){draw();showUnblock(()=>alertsOn()||flip());return}
       let ok=Notification.permission;
       if(ok==='default'){draw('브라우저가 물어보면 「허용」을 눌러 주세요.');try{ok=await Notification.requestPermission()}catch{}}
       if(ok!=='granted'){draw(ok==='denied'?ALERT_BLOCKED:'알림을 허용하지 않아서 켜지 않았어요.');return}
@@ -84,6 +107,7 @@ function alertSwitch(){
       if(pushState==='ok')(await pushReg()).showNotification('🔔 PR 알림을 켰어요!',{body:'새 소식이 오면 바로 알려 드릴게요.',tag:'issuro:on',icon:'/apple-touch-icon.png'}).catch(()=>{});
     }finally{b.disabled=false}
   };
+  b.onclick=e=>{e.stopPropagation();flip()};
   w.redraw=()=>draw();draw();return w;
 }
 // 노선도를 열 때: 등록이 끝나면 이미 그려 둔 스위치의 설명도 맞춘다
