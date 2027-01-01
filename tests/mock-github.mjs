@@ -232,7 +232,7 @@ export function createMock({ port = 3200 } = {}) {
       const r = repos.get((b.variables.wait.match(/repo:(\S+)/) || [])[1]);
       const items = (r?.openPrs || []).filter((x) => !(b.variables.wait.includes('-author:@me') && x.by === u)).sort((x, y) => y.created_at.localeCompare(x.created_at));
       const ok = r?.approved?.[u] || 0, okList = Array.isArray(ok) ? ok : [];
-      return send(res, 200, { data: { wait: { issueCount: items.length, nodes: items.slice(0, 50).map((x) => ({ createdAt: x.created_at, number: x.number, title: x.title })) }, mine: { issueCount: Array.isArray(ok) ? ok.length : ok, nodes: okList } } });
+      return send(res, 200, { data: { wait: { issueCount: items.length, nodes: items.slice(0, 50).map((x) => ({ createdAt: x.created_at, number: x.number, title: x.title, author: x.by ? { login: x.by } : null })) }, mine: { issueCount: Array.isArray(ok) ? ok.length : ok, nodes: okList } } });
     }
     // 승인 안 된 PR 검색: 저장소의 openPrs [{ created_at, by }]
     if (p === '/search/issues') {

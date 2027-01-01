@@ -69,7 +69,7 @@ let prInfo;
 function readPrs(){try{const p=JSON.parse(store.get(prKey())||'null');return p&&Number.isInteger(p.count)?p:null}catch{return null}}
 // 개인 토큰: 두 숫자를 한 번에 묻는다 (로그인했을 때는 서버가 같은 일을 한다)
 async function bothPrs(){
-  const s=x=>'repo:'+repo+' '+x,query='query($wait:String!,$mine:String!){wait:search(query:$wait,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number title createdAt}}} mine:search(query:$mine,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number title}}}}',few=x=>(x.nodes||[]).filter(p=>p&&Number.isInteger(p.number)).map(p=>({n:p.number,t:String(p.title||'')}));
+  const s=x=>'repo:'+repo+' '+x,query='query($wait:String!,$mine:String!){wait:search(query:$wait,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number title createdAt author{login}}}} mine:search(query:$mine,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number title}}}}',few=x=>(x.nodes||[]).filter(p=>p&&Number.isInteger(p.number)).map(p=>({n:p.number,t:String(p.title||''),by:p.author&&p.author.login||''}));
   try{
     const r=await fetch('https://api.github.com/graphql',{method:'POST',headers:headers(),cache:'no-store',body:JSON.stringify({query,variables:{wait:s(prQuery()+' sort:created-desc'),mine:s(myPrQuery())}})});
     const d=r.ok?(await r.json()).data:null,w=d&&d.wait,m=d&&d.mine;

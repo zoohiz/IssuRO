@@ -8,7 +8,7 @@ const hasOrgScope = (s) => typeof s?.scope === 'string' && s.scope.split(/[\s,]+
 
 // 승인 안 된 PR(내가 올린 것은 빼고)과 승인된 내 PR을 GitHub에 한 번만 묻는다. 비용은 1점이고, 일반 조회 한도와 따로 센다
 const PRS_QUERY = `query($wait:String!,$mine:String!){
-  wait:search(query:$wait,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number title createdAt}}}
+  wait:search(query:$wait,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number title createdAt author{login}}}}
   mine:search(query:$mine,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number title}}}
 }`;
 const prsBody = (q) => JSON.stringify({ query: PRS_QUERY, variables: {
@@ -75,8 +75,8 @@ const slimOpenPrs = (data) => ({
   newest: typeof data?.items?.[0]?.created_at === 'string' ? data.items[0].created_at : null,
   mine: null, // 이 방법으로는 승인된 내 PR을 알 수 없다
 });
-// 알림에 쓸 PR 번호 · 제목만
-const slimPrs = (x) => (Array.isArray(x.nodes) ? x.nodes : []).filter((p) => Number.isInteger(p?.number)).map((p) => ({ n: p.number, t: typeof p.title === 'string' ? p.title : '' }));
+// 알림에 쓸 PR 번호 · 제목 · 올린 사람만 (탈퇴한 계정이면 올린 사람이 없다)
+const slimPrs = (x) => (Array.isArray(x.nodes) ? x.nodes : []).filter((p) => Number.isInteger(p?.number)).map((p) => ({ n: p.number, t: typeof p.title === 'string' ? p.title : '', ...(typeof p.author?.login === 'string' ? { by: p.author.login } : {}) }));
 // 한 번에 물은 결과. 두 숫자를 모두 받았을 때만 쓴다
 function slimBothPrs(d) {
   const w = d?.data?.wait, m = d?.data?.mine;
