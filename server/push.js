@@ -4,7 +4,7 @@ import { json, methodNotAllowed, isSameOrigin } from './http.js';
 import { repoQuery } from './validate.js';
 import { askAsUser, callGitHub } from './as-user.js';
 import { pushConfig, validEndpoint, validKeys } from './push-config.js';
-import { addSub, removeSub, removeRepo } from './push-store.js';
+import { addSub, removeSub, removeRepo, hasRepo, isMarked } from './push-store.js';
 
 const body = async (gh) => (gh?.status === 200 ? gh.json().catch(() => null) : null);
 
@@ -40,6 +40,16 @@ export async function handlePush(request) {
     if (sub.repo !== undefined && !(Number.isSafeInteger(sub.repo) && sub.repo > 0)) return json({ code: 'bad_request' }, 400);
     try { await (sub.repo ? removeRepo(push.store, sub.endpoint, sub.repo) : removeSub(push.store, sub.endpoint)); } catch { return json({ code: 'store_unavailable' }, 502); }
     return json({ ok: true });
+  }
+
+  // 늦게 도착한 알림을 띄워도 되는지 서비스 워커가 묻는다 (브라우저를 껐다 켠 사이 이미 처리됐을 수 있다). 그 저장소를 등록한 브라우저에만 답한다
+  if (sub.about !== undefined) {
+    const { repo, pr, kind } = sub.about || {};
+    if (![repo, pr].every((n) => Number.isSafeInteger(n) && n > 0)) return json({ code: 'bad_request' }, 400);
+    try {
+      const x = { repoId: repo, pr }, known = await hasRepo(push.store, sub.endpoint, repo);
+      return json({ done: known && ((await isMarked(push.store, 'closed', x)) || (kind === 'wait' && (await isMarked(push.store, 'approved', x)))) });
+    } catch { return json({ code: 'store_unavailable' }, 502); }
   }
 
   const q = repoQuery(new URL(request.url).searchParams, 1);
