@@ -1044,10 +1044,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .alert-toast::before{content:"";position:absolute;left:calc(var(--tip) - 11px);top:-11px;width:21px;height:21px;border:1px solid var(--edge);border-right:0;border-bottom:0;border-top-left-radius:4px;background:#fff;transform:rotate(45deg)}
 .alert-toast b{font-weight:800}.alert-toast svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .at-bell{width:42px;height:42px;padding:9px;border-radius:12px;background:#FFF0EA;color:#C2410C}
-.at-how{display:flex;align-items:center;gap:7px;margin-top:5px;font-size:13.5px;color:var(--muted)}
-.at-site{width:26px;height:26px;padding:5px;border-radius:50%;background:var(--soft);color:var(--ink)}
-.at-sw{display:inline-flex;align-items:center;gap:7px;padding:2px 9px;border:1px solid var(--edge);border-radius:8px;color:var(--ink);font-weight:700}
-.at-sw i{position:relative;width:26px;height:15px;border-radius:99px;background:var(--primary)}.at-sw i::after{content:"";position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#fff}
+.alert-toast span{display:block;margin-top:1px;font-size:13.5px;color:var(--muted)}
 @keyframes alert-toast{0%,100%{opacity:0;transform:translateY(-8px) scale(.96)}7%,94%{opacity:1;transform:none}}
 @media(max-width:760px){.alert-toast{--tip:54px;left:12px;top:16px}}
 @media(prefers-reduced-motion:reduce){.alert-toast{animation:none}}
