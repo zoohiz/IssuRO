@@ -78,9 +78,9 @@ def gh_route(route):
     route.fulfill(status=200, headers={**rh, 'etag': etag, 'content-type': 'application/json'}, body=json.dumps(data))
 
 PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000' '1f15c4890000000d49444154789c6360f8cfc0f01f0005000201e2a3f4' '0000000049454e44ae426082')
-def setup_ctx(browser, vp=(1440, 900), bypass=True):
+def setup_ctx(browser, vp=(1440, 900), bypass=True, **more):
     # 테스트 도구(wait_for_function)가 문자열 평가를 쓰므로 테스트에서만 CSP를 우회한다. CSP 자체는 아래에서 따로 확인한다.
-    ctx = browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, permissions=['clipboard-read', 'clipboard-write'], bypass_csp=bypass)
+    ctx = browser.new_context(viewport={'width': vp[0], 'height': vp[1]}, permissions=['clipboard-read', 'clipboard-write'], bypass_csp=bypass, **more)
     # 1분마다 도는 자동 확인이 다른 시험의 요청 수에 끼어들지 않게 멈춰 둔다. 자동 확인 시험은 주소에 #auto를 붙여 켠다
     ctx.add_init_script("{const si=window.setInterval;window.setInterval=(f,t,...a)=>t===60000&&location.hash!=='#auto'?0:si(f,t,...a)}")
     # 지하철 화면을 4초 보여 주는 것도 시험마다 기다리지 않게 건너뛴다. 그 시험은 주소에 #ride를 붙인다
@@ -699,6 +699,25 @@ try:
             check('모바일: 프로필 메뉴가 화면 안에', box and box['x'] >= 0 and box['x'] + box['width'] <= 390, box)
             pg.screenshot(path=OUT + '/5-mobile-menu.png')
         ctx.close()
+    # 휴대폰: PR 버튼은 한 개면 그 PR로, 여러 개면 목록을 펼친다 (조건이 붙은 목록 주소는 GitHub 앱에서 열리지 않는다)
+    ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': '2026-12-20T00:00:00Z', 'number': 12, 'title': '조회 고치기', 'by': 'bob'}, {'created_at': '2026-12-21T00:00:00Z', 'number': 13, 'title': '아주 긴 제목 ' * 12, 'by': 'carol'}], 'approved': {'alice': [{'number': 9, 'title': '내 것'}]}})
+    ph = setup_ctx(br, (390, 844), has_touch=True, is_mobile=True); ph.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
+    pg = watch(ph.new_page()); pg.goto(APP + '/api/auth/login?return=/%3Frepo%3Dt/r'); loaded(pg); pg.wait_for_function("prInfo&&prInfo.list&&prInfo.list.length===2", timeout=8000)
+    tabs = len(ph.pages); pg.tap('.pr-pill:not(.is-ok)'); pg.wait_for_selector('.pr-list', timeout=5000)
+    hrefs = pg.evaluate("[...document.querySelectorAll('.pr-list a')].map(a=>a.href)"); cut = no_hscroll(pg)
+    check('휴대폰: 승인해야 할 PR이 여러 개면 목록이 펼쳐지고 PR마다 바로 간다', hrefs == ['https://github.com/t/r/pull/13', 'https://github.com/t/r/pull/12'] and cut and len(ph.pages) == tabs, (hrefs, cut))
+    check('휴대폰: 승인된 내 PR이 하나면 바로 그 PR로 간다', pg.get_attribute('.pr-pill.is-ok', 'href') == 'https://github.com/t/r/pull/9')
+    pg.tap('.pr-pill:not(.is-ok)'); check('휴대폰: 다시 누르면 목록이 접힌다', pg.locator('.pr-list').count() == 0)
+    # 아이폰 홈 화면 앱: 맨 위에서 당기면 새로고침
+    PULL = """([x,y])=>{const t=document.querySelector('.lines-card')||document.body,f=(k,a,b)=>{const p=new Touch({identifier:1,target:t,clientX:100+a,clientY:200+b});t.dispatchEvent(new TouchEvent(k,{bubbles:true,cancelable:true,touches:k==='touchend'?[]:[p],changedTouches:[p]}))};
+      window.stay=1;f('touchstart',0,0);for(let i=1;i<=6;i++)f('touchmove',x*i/6,y*i/6);f('touchend',x,y)}"""
+    settled(pg); kept = []
+    for prep, move in [("scrollTo(0,0)", [0, 70]), ("scrollTo(0,0)", [200, 60]), ("scrollTo(0,400)", [0, 200])]:
+        pg.evaluate(prep); pg.evaluate(PULL, move); pg.wait_for_timeout(500); kept.append(pg.evaluate('window.stay===1'))
+    check('당겨서 새로고침: 조금만 당기거나, 옆으로 밀거나, 맨 위가 아니면 하지 않는다', kept == [True] * 3, kept)
+    pg.evaluate("scrollTo(0,0)"); pg._reqs.clear(); pg.evaluate(PULL, [0, 200]); pg.wait_for_function("window.stay===undefined", timeout=8000); loaded(pg); settled(pg)
+    check('당겨서 새로고침: 맨 위에서 끌어당기면 이슈와 PR을 새로 가져온다', any('/api/github/issues' in u for u in pg._reqs) and any('open-prs' in u for u in pg._reqs) and not pg._errs, (pg._reqs, pg._errs))
+    ph.close()
     br.close()
 except Exception as e:
     import traceback; traceback.print_exc(); check('테스트 진행 중 예외', False, repr(e)[:300])

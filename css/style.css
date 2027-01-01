@@ -1236,3 +1236,18 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 @media(min-width:1025px){
   .donebox{font-size:17px}.donebox ul{margin-top:14px;gap:10px}
 }
+
+/* 휴대폰: 승인해야 할 PR · 승인된 내 PR을 누르면 펼쳐지는 목록 */
+.pr-list{flex-basis:100%;min-width:0;margin:2px 0 4px;padding:4px 0;list-style:none;background:#fff;border:1.5px solid var(--edge);border-radius:14px}
+.pr-list li+li{border-top:1px solid var(--rule)}
+.pr-list a{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 14px;color:var(--ink);font-size:14.5px;text-decoration:none}
+.pr-list b{flex:none;color:var(--primary)}
+.pr-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-by{flex:none;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
+.pr-all{flex:1;text-align:center;font-weight:700;color:var(--primary)}
+.pr-pill[aria-expanded] .pr-go{transform:rotate(90deg)}.pr-pill[aria-expanded="true"] .pr-go{transform:rotate(-90deg)}
+
+/* 당겨서 새로고침 (아이폰 홈 화면 앱, js/pull.js) */
+.pull{position:fixed;z-index:70;top:env(safe-area-inset-top,0px);left:50%;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--edge);border-radius:50%;background:#fff;box-shadow:0 8px 20px -8px rgba(40,24,140,.35);color:var(--muted);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
+.pull svg{width:20px;height:20px}.pull.is-pull{transition:none}.pull.is-ready{color:var(--primary)}
+.pull.is-going svg{animation:spin .9s linear infinite}
