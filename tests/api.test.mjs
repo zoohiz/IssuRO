@@ -132,14 +132,14 @@ test('자동 확인: 바뀐 게 없으면 304, 바뀌면 200이고 내용은 돌
   assert.equal((await jar.get(url, { 'if-none-match': a.headers.get('etag') })).status, 304);
 });
 
-test('승인 안 된 PR: 내가 올린 것은 빼고 개수와 가장 최근 시각만 돌려주고, 검색 한도는 섞지 않는다', async () => {
+test('승인 안 된 PR: 내가 올린 것은 빼고 개수 · 가장 최근 시각 · 짧은 목록만 돌려주고, 검색 한도는 섞지 않는다', async () => {
   const { jar } = await login('alice');
   await control({ repo: { name: 't/pr', issues: [], branches: [], openPrs: [{ created_at: '2026-12-20T00:00:00Z' }, { created_at: '2026-12-26T00:00:00Z', number: 12, title: '조회 고치기', by: 'bob' }, { created_at: '2026-12-27T00:00:00Z', by: 'alice' }], approved: { alice: [{ number: 9, title: '내 것' }], bob: 5 } } });
   await control({ reset: true });
   const r = await jar.get(APP + '/api/github/open-prs?owner=t&repo=pr&page=1');
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('x-ratelimit-remaining'), null);
-  assert.deepEqual(await r.json(), { count: 2, newest: '2026-12-26T00:00:00Z', mine: 1 });
+  assert.deepEqual(await r.json(), { count: 2, newest: '2026-12-26T00:00:00Z', mine: 1, list: [{ n: 12, t: '조회 고치기', by: 'bob' }], mineList: [{ n: 9, t: '내 것', by: '' }] });
   const asked = (await state()).apiLog;
   assert.deepEqual(asked.map((x) => x.kind), ['graphql'], 'GitHub에는 한 번만 묻는다');
   assert.equal(asked[0].v.wait, 'repo:t/pr is:pr is:open draft:false -review:approved -author:@me sort:created-desc');
