@@ -1,0 +1,56 @@
+// 알림 켜기 · 끄기. 켜기는 로그인한 사람이, 볼 수 있고 GitHub App이 설치된 저장소에서만 할 수 있다.
+import { getConfig, authActiveFor } from './config.js';
+import { json, methodNotAllowed, isSameOrigin } from './http.js';
+import { repoQuery } from './validate.js';
+import { askAsUser, callGitHub } from './as-user.js';
+import { pushConfig, validEndpoint, validKeys } from './push-config.js';
+import { addSub, removeSub } from './push-store.js';
+
+const body = async (gh) => (gh?.status === 200 ? gh.json().catch(() => null) : null);
+
+// 이 저장소에 App이 설치돼 있고, 내가 그 설치로 볼 수 있는지. 확인하지 못하면 null
+async function installedFor(cfg, token, repo) {
+  const all = await body(await callGitHub(cfg, `${cfg.githubApi}/user/installations?per_page=100`, token));
+  if (!Array.isArray(all?.installations)) return null;
+  const owner = repo.full_name.split('/')[0].toLowerCase();
+  const ins = all.installations.find((x) => x?.account?.login?.toLowerCase() === owner && !x.suspended_at);
+  if (!ins) return false;
+  if (ins.repository_selection === 'all') return true;
+  for (let page = 1; page <= 5; page++) {
+    const d = await body(await callGitHub(cfg, `${cfg.githubApi}/user/installations/${Number(ins.id)}/repositories?per_page=100&page=${page}`, token));
+    if (!Array.isArray(d?.repositories)) return null;
+    if (d.repositories.some((r) => r?.id === repo.id)) return true;
+    if (d.repositories.length < 100) return false;
+  }
+  return false;
+}
+
+export async function handlePush(request) {
+  if (request.method !== 'POST' && request.method !== 'DELETE') return methodNotAllowed('POST, DELETE');
+  const cfg = getConfig(), push = pushConfig(cfg);
+  if (!push || !authActiveFor(request, cfg)) return json({ code: 'push_disabled' }, 404);
+  if (!isSameOrigin(request)) return json({ code: 'forbidden_origin' }, 403);
+  let sub = null;
+  try { sub = JSON.parse((await request.text()).slice(0, 2000)); } catch { /* 아래에서 거절 */ }
+  if (!validEndpoint(sub?.endpoint, cfg)) return json({ code: 'bad_request' }, 400);
+
+  // 끄기: 추측할 수 없는 endpoint를 아는 브라우저만 할 수 있다. 로그인이 만료된 뒤에도 끌 수 있게 로그인은 보지 않는다
+  if (request.method === 'DELETE') {
+    try { await removeSub(push.store, sub.endpoint); } catch { return json({ code: 'store_unavailable' }, 502); }
+    return json({ ok: true });
+  }
+
+  const q = repoQuery(new URL(request.url).searchParams, 1);
+  if (!q || !validKeys(sub.keys)) return json({ code: 'bad_request' }, 400);
+  const { stop, gh, s, cookies } = await askAsUser(request, cfg, (x) => callGitHub(cfg, `${cfg.githubApi}/repos/${encodeURIComponent(q.owner)}/${encodeURIComponent(q.repo)}`, x.at));
+  if (stop) return stop;
+  const headers = { 'Set-Cookie': cookies, Vary: 'Cookie' };
+  if (gh?.status === 404) return json({ code: 'not_installed' }, 403, headers);
+  const repo = await body(gh);
+  if (!Number.isInteger(repo?.id) || typeof repo.full_name !== 'string' || !s.id) return json({ code: 'upstream_error' }, 502, headers);
+  const ok = await installedFor(cfg, s.at, repo);
+  if (ok === null) return json({ code: 'upstream_error' }, 502, headers);
+  if (!ok) return json({ code: 'not_installed' }, 403, headers);
+  try { await addSub(push.store, repo.id, s.id, { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }); } catch { return json({ code: 'store_unavailable' }, 502, headers); }
+  return json({ ok: true }, 200, headers);
+}

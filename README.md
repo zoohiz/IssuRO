@@ -86,11 +86,15 @@ Blocked by #12, #15
 
 ### PR 알림
 
-프로필 메뉴의 「PR 알림」을 켜면, 승인해야 할 PR이 새로 생기거나 내 PR이 승인됐을 때 브라우저 알림이 와요. 알림을 누르면 그 PR로 가고, 여러 개를 묶은 알림이면 GitHub의 그 목록으로 가요. 처음에는 꺼져 있고, 켠 브라우저에만 적용돼요.
+프로필 메뉴의 「PR 알림」을 켜면, 승인해야 할 PR이 새로 생기거나 내 PR이 승인됐을 때 브라우저 알림이 와요. 누르면 그 PR로 가요. 처음에는 꺼져 있고, 켠 브라우저에만 적용돼요. GitHub로 로그인했을 때만 쓸 수 있어요.
 
-- **노선도를 탭에 열어 둔 동안에만** 와요. 다른 탭을 보고 있어도 1분마다 PR만 확인해요. 탭이나 브라우저를 닫으면 오지 않고, 다시 열면 그사이 바뀐 것을 한 번에 알려줘요.
-- 지금 열어 둔 저장소의 PR만 알려줘요.
-- 휴대폰 브라우저에서는 쓸 수 없어서 스위치가 보이지 않아요.
+- **이슈로 탭을 닫아도** 와요. 브라우저를 완전히 껐으면 다시 켤 때 와요(하루가 지난 알림은 버려요).
+- **노선도로 띄운 저장소만** 알려줘요. 30일 동안 열지 않은 저장소는 더 보내지 않고, 노선도를 다시 열면 이어져요.
+- **IssuRO GitHub App을 설치한 저장소만** 돼요. 설치하지 않은 저장소에서는 스위치 아래에 알려줘요.
+- 승인은 리뷰에서 「Approve」를 받을 때마다 와요. 승인이 여러 개 필요한 저장소면 첫 승인 때도 와요.
+- 로그아웃하면 그 브라우저의 알림도 꺼져요. 휴대폰은 안드로이드 Chrome에서 되고, 아이폰은 홈 화면에 추가했을 때만 돼요.
+
+1분마다 물어보지 않고, PR에 변화가 있을 때만 GitHub가 서버로 알려 주는 방식(웹훅)이에요. 켜는 방법은 [PR 알림 설정](#pr-알림-설정-선택)에 있어요.
 
 ## 상태 기준
 
@@ -119,7 +123,7 @@ GitHub는 로그인하지 않은 조회를 **공인 IP마다** 시간당 60번�
   - **OAuth App 방식 (`GITHUB_APP_SLUG`가 없을 때):** 권한은 **`read:org`(조직 멤버십 읽기)** 하나만 요청해요. 내가 속한 조직 목록을 읽는 데만 쓰고, 저장소 · 이슈 · PR은 공개 정보만 읽어요. 조직이 OAuth App 접근 제한을 켜 두면(새 조직은 기본으로 켜짐) 조직 관리자가 승인해야 그 조직이 보여요.
   - 어느 방식이든 아무것도 바꿀 수 없어요.
 - 마지막 GitHub 응답 기준의 남은 조회 횟수와 초기화 시각(한국 시간)은 프로필 메뉴에 있어요. 로그인하지 않았거나 한도가 얼마 남지 않았을 때는 노선도 아래에도 보여줘요.
-- 노선도를 열면 이 브라우저에 저장해 둔 결과를 먼저 보여줘요. 로그인했거나 개인 토큰을 쓰면, 보고 있는 동안 1분마다 바뀐 게 있는지 확인하고 바뀌었을 때만 새로 불러와요. 다른 탭으로 가면 쉬고(PR 알림을 켰으면 PR만 확인해요), 돌아오면 다시 확인해요. GitHub 닉네임이나 프로필 사진을 바꿨으면 프로필 메뉴 오른쪽 위의 새로고침 아이콘(↻)을 누르면 돼요. 이 아이콘은 프로필만 새로 가져와요.
+- 노선도를 열면 이 브라우저에 저장해 둔 결과를 먼저 보여줘요. 로그인했거나 개인 토큰을 쓰면, 보고 있는 동안 1분마다 바뀐 게 있는지 확인하고 바뀌었을 때만 새로 불러와요. 다른 탭으로 가면 쉬고, 돌아오면 다시 확인해요. GitHub 닉네임이나 프로필 사진을 바꿨으면 프로필 메뉴 오른쪽 위의 새로고침 아이콘(↻)을 누르면 돼요. 이 아이콘은 프로필만 새로 가져와요.
 - 로그인하지 않으면 자동으로 확인하지 않아요(조회 한도가 시간당 60번이라서요). 이때는 「GitHub에서 업데이트」 버튼이 나와요. 마지막으로 불러온 지 30분이 지났을 때만 노선도를 열면서 다시 불러와요.
 - 같은 저장소를 30초 안에 다시 불러오지 않고, 바뀐 게 없으면 GitHub에 `If-None-Match`로 물어봐요. 로그인 · 개인 토큰 상태에서 304 응답은 조회 한도를 쓰지 않아요.
 - 로그인 기능은 이 사이트 서버(Vercel Functions)가 있을 때만 보여요. 서버 없이 정적 파일만 올린 곳에서는 로그인 없이 동작하고, 첫 화면에 저장소 주소 입력 칸과 개인 토큰 설정이 나와요. 로그인 서버가 있는지는 처음 한 번만 확인하고(`/api/auth/me`), 없으면 하루 동안 다시 묻지 않아요.
@@ -150,7 +154,8 @@ js/auth.js            GitHub 로그인 버튼 · 프로필 메뉴 · 조회 한�
 js/deps.js            선행 관계 읽기, 담당자 정리, 이슈 상태 판단
 js/github.js          GitHub 조회 (로그인 시 서버 경유, ETag 재사용, 조회 한도 처리)
 js/render.js          노선, 담당자 노선 순서, 가는 길, 표 그리기
-js/alerts.js          PR 알림 (브라우저 알림 · 프로필 메뉴의 스위치)
+js/alerts.js          PR 알림 켜고 끄기 (프로필 메뉴의 스위치)
+sw.js                 PR 알림을 받아 띄우는 서비스 워커
 js/layout.js          노선도 위 요약 카드 3개와 노선도 아래 탭 3개
 js/main.js            시작 화면, 버튼, 처음 실행
 js/scroll-thumb.js    스크롤할 때만 보이는 얇은 스크롤 막대
@@ -160,6 +165,8 @@ api/auth/callback.js  GET  /api/auth/callback  인가 코드를 토큰으로 바
 api/auth/me.js        GET  /api/auth/me        로그인 상태 (아이디 · 프로필 사진만)
 api/auth/logout.js    POST /api/auth/logout    토큰 폐기 · 쿠키 삭제
 api/due.js            GET · POST /api/due      저장소의 마감일 읽기 · 저장 (저장소를 연결했을 때만)
+api/push.js           POST · DELETE /api/push  PR 알림 켜기 · 끄기
+api/webhook.js        POST /api/webhook        GitHub의 PR 신호를 받아 알림 보내기 (서명 확인)
 api/github/[kind].js   GET  /api/github/<이름>   로그인 사용자 토큰으로 GitHub 조회 (issues · latest · branches · open-prs · repos · public-repos · orgs · org-repos · installs · install-repos)
 server/               함수들이 함께 쓰는 코드 (환경변수, 암호화 세션, 토큰 갱신, 입력 검증)
 templates/task.md     저장소에 넣어 쓸 이슈 양식
@@ -200,6 +207,7 @@ CI: PR을 올리거나 `main`에 올라오면 GitHub Actions(`.github/workflows/
 | `APP_BASE_URL` | 서비스 주소 (끝에 `/` 없이). 로그인 callback 주소를 만들 때 써요 |
 | `GITHUB_APP_SLUG` | (선택) GitHub App의 URL 이름. `https://github.com/apps/<이 값>`의 `<이 값>` 부분. 넣으면 GitHub App 방식, 없으면 OAuth App 방식 |
 | `KV_REST_API_URL` · `KV_REST_API_TOKEN` | (선택) 마감일을 저장할 Upstash Redis. Vercel에서 연결하면 저절로 들어가요. `UPSTASH_REDIS_REST_URL` · `UPSTASH_REDIS_REST_TOKEN` 이름도 돼요 |
+| `VAPID_PUBLIC_KEY` · `VAPID_PRIVATE_KEY` · `GITHUB_WEBHOOK_SECRET` | (선택) PR 알림. `node tools/make-push-keys.mjs`로 만들어요. 하나라도 없으면 알림 스위치가 보이지 않아요 |
 
 위 네 값(`GITHUB_CLIENT_ID` · `GITHUB_CLIENT_SECRET` · `SESSION_SECRET` · `APP_BASE_URL`) 중 하나라도 없으면 로그인 기능이 꺼지고 기존 기능만 동작해요. 실제 값은 Vercel 환경변수에만 넣고, `.env`, `.env.local`은 Git에 올리지 않아요(`.gitignore`에 등록돼 있어요).
 
@@ -226,7 +234,7 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
    - **Request user authorization (OAuth) during installation:** 끔 (켜도 동작해요)
    - **Enable Device Flow:** 끔
    - **Setup URL:** 서비스 주소 + `/` , **Redirect on update:** 켬 (저장소를 고르고 나면 IssuRO로 돌아와요)
-   - **Webhook → Active:** 끔
+   - **Webhook → Active:** 끔 (PR 알림을 쓰려면 아래 [PR 알림 설정](#pr-알림-설정-선택)에서 켜요)
    - **Repository permissions:** **Contents**, **Issues**, **Pull requests**를 **Read-only**로 (Metadata는 자동으로 Read-only). Organization · Account permissions는 하나도 안 켜요
    - **Where can this GitHub App be installed?:** Any account. 로그인할 때 조직을 고르는 화면이 안 나오고 내 저장소만 보이면 앱이 비공개인 거예요. 앱 설정 → **Advanced** → **Make public**을 눌러요 (저장소나 코드가 공개되지는 않아요)
 3. 만든 뒤 화면의 **Client ID**(`Iv…`)를 복사하고, **Generate a new client secret**으로 Client Secret을 만들어 바로 복사해요. **Private key는 만들 필요 없어요** (IssuRO는 사용자 토큰만 써요).
@@ -278,6 +286,28 @@ OAuth App에는 권한(scope)을 설정하는 곳이 없어요. 이 앱은 로�
 
 저장하는 값은 저장소 이름, 마감일, 비공개 저장소인지 여부뿐이에요.
 
+## PR 알림 설정 (선택)
+
+GitHub App 방식이고 위의 Redis를 연결했을 때 쓸 수 있어요. 둘 다 있으면 세 단계면 돼요.
+
+1. 비밀값 3개를 만들어요. 화면에만 나오고 저장되지 않아요.
+
+   ```bash
+   npm install
+   node tools/make-push-keys.mjs
+   ```
+
+2. Vercel → Settings → Environment Variables(**Production**)에 `VAPID_PUBLIC_KEY` · `VAPID_PRIVATE_KEY` · `GITHUB_WEBHOOK_SECRET`을 넣고 **Redeploy**해요.
+3. GitHub App 설정(https://github.com/settings/apps → 앱 → Edit)
+   - **General → Webhook:** **Active** 켬, **Webhook URL**은 서비스 주소 + `/api/webhook`, **Secret**은 `GITHUB_WEBHOOK_SECRET`과 같은 값. **Save changes**
+   - **Permissions & events → Subscribe to events:** **Pull request**와 **Pull request review**에 체크하고 **Save changes**. Pull requests 읽기 권한이 있어야 보여요
+
+앱 설정의 **Advanced → Recent Deliveries**에서 신호가 200으로 끝났는지 볼 수 있어요. 401이면 Secret이 서로 다르고, 404면 환경변수가 빠졌거나 다시 배포하지 않은 거예요.
+
+- 저장하는 값: GitHub 사용자 번호, 저장소 번호, 브라우저의 알림 주소와 암호화 열쇠. 알림을 끄거나 로그아웃하면 지우고, 30일 동안 열지 않으면 저절로 사라져요.
+- 알림 내용은 암호화해서 보내고, 비공개 저장소의 PR 제목은 넣지 않아요.
+- VAPID 열쇠를 바꾸면 예전 알림은 끊기고, 각자 노선도를 다시 열 때 새로 이어져요.
+
 ## 서비스 주소 바꾸기
 
 코드에는 운영 주소가 들어 있지 않아요. 로그인 콜백 주소와 로그인을 켤 주소는 모두 `APP_BASE_URL` 하나에서 정해져요.
@@ -285,7 +315,8 @@ OAuth App에는 권한(scope)을 설정하는 곳이 없어요. 이 앱은 로�
 1. Vercel 프로젝트 → Settings → Domains에서 새 주소를 추가해요.
 2. Vercel 환경변수 `APP_BASE_URL`을 새 주소로 바꿔요 (끝에 `/` 없이, 예: `https://<새 주소>`). 변수 이름은 그대로예요.
 3. GitHub OAuth App의 **Homepage URL**과 **Authorization callback URL**을 새 주소 기준으로 바꿔요. 콜백 경로는 그대로 `/api/auth/callback`이에요.
-4. 다시 배포(Redeploy)해요.
+4. PR 알림을 쓰면 GitHub App의 **Webhook URL**도 새 주소로 바꿔요.
+5. 다시 배포(Redeploy)해요.
 
 - 로그인은 `APP_BASE_URL`과 같은 주소에서만 켜져요. 예전 주소로 들어오면 로그인 없이 공개 저장소만 볼 수 있어서, Vercel에서 예전 주소를 새 주소로 넘기는(Redirect) 설정을 해 두면 좋아요.
 - 로그인 쿠키와 브라우저 저장값(최근 저장소, 마감일 등)은 주소마다 따로라서, 새 주소에서는 한 번 다시 로그인해야 하고 저장값은 비어 있어요.

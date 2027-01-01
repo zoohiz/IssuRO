@@ -13,7 +13,7 @@ export function createMock({ port = 3200 } = {}) {
     nextUser: 'alice', deny: false, accessTtl: 28800, refreshTtl: 15897600,
     codes: new Map(), access: new Map(), refresh: new Map(),
     counts: { exchange: 0, refresh: 0, refreshRejected: 0, revoke: 0, api: 0, api304: 0 },
-    apiLog: [], authorizeLog: [], rate: new Map(), forceRate: null,
+    apiLog: [], authorizeLog: [], pushes: [], rate: new Map(), forceRate: null,
   };
   const users = {
     alice: { login: 'alice', id: 1, avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' },
@@ -55,15 +55,15 @@ export function createMock({ port = 3200 } = {}) {
     // ----- 테스트 제어 -----
     if (p === '/__control' && req.method === 'POST') {
       const c = JSON.parse((await body(req)) || '{}');
-      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs', 'restrictedOrgs', 'installs', 'installsForbidden', 'installFlow', 'graphqlFail', 'redisDown']) if (k in c) st[k] = c[k];
+      for (const k of ['nextUser', 'deny', 'accessTtl', 'refreshTtl', 'forceRate', 'grantScope', 'privateOrgs', 'restrictedOrgs', 'installs', 'installsForbidden', 'installFlow', 'graphqlFail', 'redisDown', 'pushGone']) if (k in c) st[k] = c[k];
       if (c.revokeUser) { for (const t of st.access.values()) if (t.user === c.revokeUser) t.revoked = true; for (const t of st.refresh.values()) if (t.user === c.revokeUser) t.used = true; }
       if (c.expireAccessOf) for (const t of st.access.values()) if (t.user === c.expireAccessOf) t.exp = Date.now() - 1;
       if (c.rename) users[c.rename.user].login = c.rename.login; // GitHub에서 아이디를 바꾼 상황
       if (c.repo) repos.set(c.repo.name, c.repo);
-      if (c.reset) { st.counts = { exchange: 0, refresh: 0, refreshRejected: 0, revoke: 0, api: 0, api304: 0 }; st.apiLog = []; st.authorizeLog = []; }
+      if (c.reset) { st.counts = { exchange: 0, refresh: 0, refreshRejected: 0, revoke: 0, api: 0, api304: 0 }; st.apiLog = []; st.authorizeLog = []; st.pushes = []; }
       return send(res, 200, { ok: true });
     }
-    if (p === '/__state') return send(res, 200, { counts: st.counts, apiLog: st.apiLog, authorizeLog: st.authorizeLog, liveAccess: [...st.access.values()].filter((t) => !t.revoked && Date.now() < t.exp).length });
+    if (p === '/__state') return send(res, 200, { counts: st.counts, pushes: st.pushes, apiLog: st.apiLog, authorizeLog: st.authorizeLog, liveAccess: [...st.access.values()].filter((t) => !t.revoked && Date.now() < t.exp).length });
 
     // ----- OAuth 인가 화면 (사용자가 승인 / 취소했다고 치고 바로 돌려보낸다) -----
     if (p === '/login/oauth/authorize') {
@@ -122,13 +122,31 @@ export function createMock({ port = 3200 } = {}) {
       return send(res, 200, issueTokens(c.user, c.scope));
     }
 
-    // ----- 마감일 저장소 흉내 (Upstash Redis REST: GET · SET) -----
+    // ----- 마감일 저장소 흉내 (Upstash Redis REST) -----
     if (p === '/__redis' && req.method === 'POST') {
       if (req.headers.authorization !== 'Bearer test-redis-token') return send(res, 401, { error: 'WRONGPASS invalid password' });
       if (st.redisDown) return send(res, 400, { error: 'ERR down' });
-      const [cmd, key, value] = JSON.parse(await body(req));
+      const [cmd, key, value, ...more] = JSON.parse(await body(req));
+      const box = (make) => { if (!redis.has(key)) redis.set(key, make()); return redis.get(key); };
+      if (cmd === 'HSET') { box(() => new Map()).set(value, more[0]); return send(res, 200, { result: 1 }); }
+      if (cmd === 'HDEL') { redis.get(key)?.delete(value); return send(res, 200, { result: 1 }); }
+      if (cmd === 'HGETALL') return send(res, 200, { result: [...(redis.get(key) || [])].flat() });
+      if (cmd === 'SADD') { box(() => new Set()).add(value); return send(res, 200, { result: 1 }); }
+      if (cmd === 'SMEMBERS') return send(res, 200, { result: [...(redis.get(key) || [])] });
+      if (cmd === 'EXPIRE') return send(res, 200, { result: 1 });
+      if (cmd === 'DEL') { [key, value, ...more].forEach((k) => redis.delete(k)); return send(res, 200, { result: 1 }); }
+      if (cmd === 'SET' && more.includes('NX') && redis.has(key)) return send(res, 200, { result: null });
       if (cmd === 'SET') { redis.set(key, value); return send(res, 200, { result: 'OK' }); }
       return send(res, 200, { result: redis.has(key) ? redis.get(key) : null });
+    }
+
+    // ----- 브라우저 회사의 푸시 서버 흉내: 받은 암호문을 그대로 모아 둔다 (pushGone에 있으면 지워진 구독) -----
+    if (p.startsWith('/__push/') && req.method === 'POST') {
+      const chunks = []; for await (const c of req) chunks.push(c);
+      const to = p.slice(8);
+      if ((st.pushGone || []).includes(to)) return send(res, 410, {});
+      st.pushes.push({ to, body: Buffer.concat(chunks).toString('base64'), auth: req.headers.authorization || '', encoding: req.headers['content-encoding'] });
+      res.writeHead(201); return res.end();
     }
 
     // ----- REST API -----
@@ -139,7 +157,7 @@ export function createMock({ port = 3200 } = {}) {
       if (!u) return send(res, 401, { message: 'Bad credentials' });
       const r = repos.get(one[1]);
       if (!r || (r.private && !(st.installs || []).some((x) => x.repos.includes(one[1]) && (!x.members || x.members.includes(u))))) return send(res, 404, { message: 'Not Found' });
-      return send(res, 200, { full_name: one[1], private: !!r.private, permissions: { admin: false, push: (r.writers || []).includes(u), pull: true } });
+      return send(res, 200, { id: r.id || 0, full_name: one[1], private: !!r.private, permissions: { admin: false, push: (r.writers || []).includes(u), pull: true } });
     }
     if (p === '/user') {
       const u = tokenUser(req);

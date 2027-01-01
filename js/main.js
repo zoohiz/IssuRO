@@ -135,7 +135,7 @@ function saveDue(own){
   const kept=store.get(DUEKEY+repo.toLowerCase())||'';
   if(/^\d{4}-\d{2}-\d{2}$/.test(kept)&&(!due||store.get(DUEOWN+repo.toLowerCase())))due=kept;
   else if(due)saveDue();
-  tidyUrl();loadDue();
+  tidyUrl();loadDue();syncPush();
   updateDeadline();renderRate();
   const cached=readCache();
   if(cached){
