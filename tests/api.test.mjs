@@ -391,6 +391,13 @@ test('PR 알림: 올린 사람을 뺀 사람에게 새 PR을, 올린 사람에�
   assert.ok(!(await B.got())[1].body.includes('로그인 고치기'), '비공개 저장소의 PR 제목은 내보내지 않는다');
   for (const [ev, d] of [['pull_request_review', review('commented')], ['pull_request_review', review('approved', { state: 'closed' })], ['pull_request', { action: 'synchronize', pull_request: pr('bob'), repository: pub }], ['pull_request', { action: 'opened', pull_request: pr('bob', { draft: true }), repository: pub }], ['ping', { zen: 'x' }]]) assert.deepEqual(await sent(ev, d), { sent: 0 }, ev + d.action);
 
+  // 저장소 탭 하나를 닫으면 그 저장소만 빠진다
+  const opened = (n, repository) => sent('pull_request', { action: 'opened', pull_request: pr('alice', { number: n }), repository });
+  assert.equal((await pushCall(bob, 'DELETE', 'pub', { endpoint: B.sub.endpoint, repo: 501 })).status, 200);
+  assert.deepEqual([await opened(60, pub), await opened(61, priv)], [{ sent: 0 }, { sent: 1 }]);
+  assert.equal((await pushCall(bob, 'DELETE', 'pub', { endpoint: B.sub.endpoint, repo: 'x' })).status, 400);
+  assert.deepEqual(await (await on(bob, B, 'pub')).json(), { ok: true, id: 501 });
+
   // 같은 브라우저에서 다른 사람이 로그인하면 앞사람의 알림은 모두 지운다
   assert.equal((await on(bob, A, 'pub')).status, 200);
   assert.deepEqual(await sent('pull_request', { action: 'opened', pull_request: pr('bob'), repository: priv }), { sent: 0 }, 'alice의 priv 등록도 사라진다');

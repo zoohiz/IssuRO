@@ -18,6 +18,7 @@
 <script defer src="/js/deps.js"></script>
 <script defer src="/js/github.js"></script>
 <script defer src="/js/alerts.js"></script>
+<script defer src="/js/repo-tabs.js"></script>
 <script defer src="/js/home.js"></script>
 <script defer src="/js/render.js"></script>
 <script defer src="/js/layout.js"></script>
@@ -109,8 +110,9 @@
 <div id="dash" hidden>
 <header class="bar"><div class="wrap">
   <a class="brand" href="/" id="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M2 8h9l4 5h9" stroke="#0052A4" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M2 18h9l4-5" stroke="#00A84D" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="14" cy="13" r="4.5" fill="#fff" stroke="#17202B" stroke-width="3"/></svg><span class="brand-name">Issu<span class="brand-accent">RO</span></span></a>
-  <div class="actions"><button class="h-link" type="button" data-guide>이슈 만드는 법</button><span class="h-sep" aria-hidden="true"></span><button class="h-link" id="share" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="share-t">링크 복사</span></button><span class="h-sep" aria-hidden="true"></span><button class="h-link" id="change" type="button" title="저장소 바꾸기" aria-label="저장소 바꾸기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="share-t">저장소 바꾸기</span></button><span class="h-sep" aria-hidden="true"></span><span class="auth-slot" id="auth-slot"></span></div>
+  <div class="actions"><button class="h-link" type="button" data-guide>이슈 만드는 법</button><span class="h-sep" aria-hidden="true"></span><button class="h-link" id="share" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="share-t">링크 복사</span></button><span class="h-sep" aria-hidden="true"></span><button class="h-link" id="change" type="button" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="share-t">내 저장소로 보기</span></button><span class="h-sep" aria-hidden="true"></span><span class="auth-slot" id="auth-slot"></span></div>
 </div></header>
+<nav class="wrap repo-tabs" id="repo-tabs" aria-label="띄워 둔 저장소" hidden></nav>
 <main class="wrap">
   <section class="hero">
     <div class="proj">

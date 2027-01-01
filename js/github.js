@@ -207,7 +207,7 @@ async function refresh(manual){
     failures=0;autoFails=0;checkedAt=Date.now();prAgain=true;capped=cut;list=assemble(pages,branches);last=whenKo(Date.now());lastFetchAt=Date.now();
     store.set(cacheKey(),JSON.stringify({v:2,at:Date.now(),last,capped,pages,branches,probe}));
     store.del(OLD_CACHE+repo.toLowerCase());store.del(RETRY+id);store.del(RETRY+id+':kind');
-    addRecent(repo);
+    addRecent(repo);keepTab();
     // 받은 내용은 위에서 이미 저장했다. 지하철 화면이 남은 시간 동안 PR 개수를 미리 물어 둔다
     if(firstLoad){rideTo(2,'노선도를 그리고 있어요');prAsked=true;loadPrs();await rideOut();firstLoad=false}
     if(!same)render();

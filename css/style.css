@@ -1014,6 +1014,23 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .menu-sync:hover+.sync-tip,.menu-sync:focus-visible+.sync-tip,.sync-tip.show{opacity:1;visibility:visible}
 .menu-auto{margin:10px 2px 0;font-size:13.5px;line-height:1.5;color:#4A4A5E}
 .menu-sub{margin-bottom:4px}.menu-auto+.menu-item,.menu-alert+.menu-item{margin-top:14px}
+/* 예시 노선도에서만 쓰는 버튼 */
+#change[hidden],#change[hidden]+.h-sep{display:none}
+/* 저장소 탭: 띄워 둔 저장소를 오간다. 많으면 옆으로 넘기고 「저장소 추가」는 늘 보인다 */
+.repo-tabs{display:flex;align-items:center;gap:8px;padding-top:14px}.repo-tabs[hidden]{display:none}
+.rt-list{display:flex;gap:6px;min-width:0;margin:0;padding:2px;list-style:none;overflow-x:auto;scrollbar-width:none;position:relative}.rt-list::-webkit-scrollbar{display:none}
+.rt-item{display:flex;align-items:center;flex:none;max-width:260px;border:1.5px solid transparent;border-radius:12px;color:#4A4A5C;transition:background .15s}
+.rt-item:hover{background:#EFEBFF}
+.rt-item.is-now{background:#fff;border-color:#C9BEF7;color:var(--ink)}
+.rt-tab{display:flex;align-items:center;gap:5px;min-width:0;min-height:40px;padding:0 2px 0 14px;border-radius:10px;font-size:15px;font-weight:600;color:inherit;text-decoration:none}
+.is-now .rt-tab{font-weight:800;color:var(--primary);cursor:default}
+.rt-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rt-owner{flex:none;font-weight:500;color:var(--muted)}
+.rt-close{display:grid;place-items:center;flex:none;width:28px;height:28px;margin-right:6px;border:0;border-radius:8px;background:none;color:#77748C}
+.rt-close svg{width:13px;height:13px}.rt-close:hover{background:#E1D8FF;color:var(--ink)}
+.rt-add{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:40px;padding:0 12px;border-radius:12px;font-size:14.5px;font-weight:700;color:var(--primary);text-decoration:none}.rt-add:hover{background:#EFEBFF}.rt-add svg{width:14px;height:14px}
+@media(max-width:760px){.repo-tabs{gap:4px;padding-top:10px}.rt-tab{min-height:44px;font-size:14.5px}.rt-item{max-width:200px}.rt-close{width:36px;height:36px;margin-right:3px}.rt-add{min-width:44px;min-height:44px;justify-content:center;padding:0}.rt-add span{display:none}.rt-add svg{width:17px;height:17px}}
+@media(prefers-reduced-motion:reduce){.rt-item{transition:none}}
+
 /* PR 알림 스위치 */
 .menu-alert{margin-top:10px;padding-top:6px;border-top:1px solid var(--rule)}
 .alert-btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 2px;border:0;background:none;font-size:15px;font-weight:700;color:var(--ink);text-align:left}

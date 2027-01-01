@@ -132,6 +132,7 @@ export function createMock({ port = 3200 } = {}) {
       if (cmd === 'HDEL') { redis.get(key)?.delete(value); return send(res, 200, { result: 1 }); }
       if (cmd === 'HGETALL') return send(res, 200, { result: [...(redis.get(key) || [])].flat() });
       if (cmd === 'SADD') { box(() => new Set()).add(value); return send(res, 200, { result: 1 }); }
+      if (cmd === 'SREM') { redis.get(key)?.delete(value); return send(res, 200, { result: 1 }); }
       if (cmd === 'SMEMBERS') return send(res, 200, { result: [...(redis.get(key) || [])] });
       if (cmd === 'EXPIRE') return send(res, 200, { result: 1 });
       if (cmd === 'DEL') { [key, value, ...more].forEach((k) => redis.delete(k)); return send(res, 200, { result: 1 }); }

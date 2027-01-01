@@ -11,7 +11,7 @@ const store=safe(()=>localStorage),session=safe(()=>sessionStorage);
 const JUSTINSTALLED='issue-map:justinstalled';
 function dropAccountLists(){try{for(const k of Object.keys(sessionStorage))if(/^issue-map:(repos|orgs|orgrepos|installs|picked):/.test(k))sessionStorage.removeItem(k)}catch{}}
 const CACHE='issue-map:v2:',OLD_CACHE='issue-map:v1:',RETRY='issue-map:retry:',RECENT='issue-map:recent',TOKEN='issue-map:token',MAX_PAGES=20;
-const AUTHPREF='issue-map:authpref',NOAUTH='issue-map:noauth',RATE='issue-map:rate:',PRCOUNT='issue-map:prs:',PUSHED='issue-map:pushed:';
+const AUTHPREF='issue-map:authpref',NOAUTH='issue-map:noauth',RATE='issue-map:rate:',PRCOUNT='issue-map:prs:',PUSHED='issue-map:pushed:',TABS_KEY='issue-map:tabs:',AUTHPASS='issue-map:authpass';
 // 담당자 노선 색: 인디고 · 민트 · 코랄 · 스카이블루 · 오렌지 · 핑크 · 틸 · 그 뒤 보조색
 const COLORS=['#593CFF','#32C27A','#FF646D','#319DFF','#F5A30F','#E968B2','#13B8A6','#8B5CF6','#0EA5E9','#D97706','#DB2777','#65A30D'];
 // firstLoad: 저장해 둔 게 없어서 처음 불러오는 중 (빈 화면을 「이슈가 없다」로 보이지 않게)

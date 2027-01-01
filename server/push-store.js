@@ -29,6 +29,12 @@ export async function removeSub(store, endpoint) {
   await command(store, ['DEL', subKey(id), ownKey(id)]);
 }
 
+// 저장소 하나만 빼기 (저장소 탭을 닫았을 때)
+export async function removeRepo(store, endpoint, repoId) {
+  const id = subId(endpoint);
+  await Promise.all([command(store, ['HDEL', repoKey(repoId), id]), command(store, ['SREM', subKey(id), String(repoId)])]);
+}
+
 export async function subsOf(store, repoId) {
   const flat = (await command(store, ['HGETALL', repoKey(repoId)])) || [], out = [];
   for (let i = 1; i < flat.length; i += 2) { try { out.push(JSON.parse(flat[i])); } catch { /* 깨진 값은 건너뛴다 */ } }

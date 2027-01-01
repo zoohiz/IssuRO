@@ -5,7 +5,7 @@
 const ALERTS='issue-map:alerts',DAY_MS=24*3600e3;
 const alertsCan=()=>!!auth.push&&authMode()==='oauth'&&window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const alertsOn=()=>store.get(ALERTS)==='1'&&alertsCan()&&Notification.permission==='granted';
-const pushedKey=()=>PUSHED+identity()+':'+repo.toLowerCase();
+const pushedKey=r=>PUSHED+identity()+':'+r.toLowerCase();
 function dropPushed(){try{for(const k of Object.keys(localStorage))if(/^issue-map:(pushed|prseen):/.test(k))localStorage.removeItem(k)}catch{}}
 const keyBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function pushReg(){await navigator.serviceWorker.register('/sw.js');return navigator.serviceWorker.ready}
@@ -16,22 +16,40 @@ async function pushSub(reg){
   if(has&&String(new Uint8Array(has))!==String(want)){await s.unsubscribe();s=null}
   return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:want});
 }
-// 지금 연 저장소를 등록한다. 돌려주는 값: 'ok' · 'not_installed' · 'failed'
+// 저장소 하나를 등록한다. 돌려주는 값: 'ok' · 'not_installed' · 'failed'
 // 이미 등록했으면 하루에 한 번만 다시 알려서 「아직 쓰고 있다」고 표시한다 (30일 동안 열지 않은 저장소는 서버가 보내지 않는다)
+async function registerRepo(r){
+  const key=pushedKey(r);
+  try{
+    const s=await pushSub(await pushReg()),mark=s.endpoint.slice(-24);
+    const old=JSON.parse(store.get(key)||'null');if(old&&old.id&&old.mark===mark&&Date.now()-old.at<DAY_MS)return 'ok';
+    // 설치하지 않은 저장소는 10분에 한 번만 다시 확인한다
+    if(old&&old.no&&Date.now()-old.at<600e3)return 'not_installed';
+    const [owner,name]=r.split('/'),url='/api/push?owner='+encodeURIComponent(owner)+'&repo='+encodeURIComponent(name);
+    const ask=h=>fetch(url,{method:'POST',headers:h,credentials:'same-origin',cache:'no-store',body:JSON.stringify(s)});
+    const res=await withLock(async()=>{const x=await ask({});return x.status===409?ask({'X-Auth-Retry':'1'}):x});
+    const d=await res.json().catch(()=>null);
+    if(res.ok){store.set(key,JSON.stringify({at:Date.now(),mark,id:d&&d.id}));return 'ok'}
+    if(!d||d.code!=='not_installed')return 'failed';
+    store.set(key,JSON.stringify({at:Date.now(),no:1}));return 'not_installed';
+  }catch{return 'failed'}
+}
+// 지금 저장소부터, 이어서 탭으로 띄워 둔 나머지 저장소도 등록한다. 화면에는 지금 저장소의 결과만 보여 준다
 let pushState='ok';
 async function registerPush(){
   if(!alertsOn()||!repo||repo==='example/issuro')return pushState='ok';
-  const key=pushedKey();
+  pushState=await registerRepo(repo);
+  if(pushState!=='failed')(async()=>{for(const r of openTabs())if(!sameRepo(r,repo)&&alertsOn()&&openTabs().includes(r))await registerRepo(r)})();
+  return pushState;
+}
+// 탭을 닫은 저장소 하나만 알림에서 뺀다
+async function stopRepoPush(r){
+  const key=pushedKey(r);let old=null;try{old=JSON.parse(store.get(key)||'null')}catch{}
+  store.del(key);if(!old||!old.id||!('serviceWorker' in navigator))return;
   try{
-    const s=await pushSub(await pushReg()),mark=s.endpoint.slice(-24);
-    const old=JSON.parse(store.get(key)||'null');if(old&&old.mark===mark&&Date.now()-old.at<DAY_MS)return pushState='ok';
-    const [owner,name]=repo.split('/'),url='/api/push?owner='+encodeURIComponent(owner)+'&repo='+encodeURIComponent(name);
-    const ask=h=>fetch(url,{method:'POST',headers:h,credentials:'same-origin',cache:'no-store',body:JSON.stringify(s)});
-    const r=await withLock(async()=>{const x=await ask({});return x.status===409?ask({'X-Auth-Retry':'1'}):x});
-    if(r.ok){store.set(key,JSON.stringify({at:Date.now(),mark}));return pushState='ok'}
-    const d=await r.json().catch(()=>null);
-    return pushState=d&&d.code==='not_installed'?'not_installed':'failed';
-  }catch{return pushState='failed'}
+    const reg=await navigator.serviceWorker.getRegistration('/'),s=reg&&reg.pushManager&&await reg.pushManager.getSubscription();
+    if(s)await fetch('/api/push',{method:'DELETE',credentials:'same-origin',keepalive:true,body:JSON.stringify({endpoint:s.endpoint,repo:old.id})});
+  }catch{}
 }
 // 이 브라우저의 알림을 모두 끈다 (로그아웃할 때도). 서버에 못 알렸어도 구독을 없애면 더는 오지 않는다
 async function stopPush(){
@@ -43,9 +61,9 @@ async function stopPush(){
     await Promise.all([s.unsubscribe(),fetch('/api/push',{method:'DELETE',credentials:'same-origin',keepalive:true,body,...(window.AbortSignal&&AbortSignal.timeout?{signal:AbortSignal.timeout(4000)}:{})}).catch(()=>{})]);
   }catch{}
 }
-const ALERT_HELP='승인해야 할 PR이 생기거나 내 PR이 승인되면 바로 알려 줘요. 노선도로 띄운 저장소만 알려 주고, 이슈로 탭을 닫아도 와요.';
+const ALERT_HELP='승인해야 할 PR이 생기거나 내 PR이 승인되면 바로 알려 줘요. 위쪽에 띄워 둔 저장소만 알려 주고, 이슈로를 닫아도 와요.';
 const ALERT_BLOCKED='브라우저에서 알림이 차단돼 있어요. 주소창 왼쪽의 사이트 설정에서 알림을 허용한 뒤 다시 켜 주세요.';
-const ALERT_STATE={ok:ALERT_HELP,not_installed:'이 저장소에는 IssuRO GitHub App이 설치돼 있지 않아 알림이 오지 않아요. 설치한 저장소의 알림은 그대로 와요.',failed:'이 저장소를 알림에 등록하지 못했어요. 잠시 뒤 새로고침해 주세요.'};
+const ALERT_STATE={ok:ALERT_HELP,not_installed:'이 저장소에는 IssuRO GitHub App이 설치돼 있지 않아 알림이 오지 않아요. 설치한 다른 저장소의 알림은 그대로 와요.',failed:'이 저장소를 알림에 등록하지 못했어요. 잠시 뒤 새로고침해 주세요.'};
 // 프로필 메뉴의 알림 스위치
 function alertSwitch(){
   const w=el('div',undefined,'menu-alert'),b=el('button',undefined,'alert-btn'),knob=el('i'),tip=el('p',undefined,'alert-help');
