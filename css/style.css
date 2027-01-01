@@ -1058,7 +1058,11 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .brief-card h3{font-size:16px;color:var(--ink);margin-bottom:9px}
 .brief-sub{font-size:13.5px;margin-bottom:14px}
 /* 옆 카드가 길어져도 줄을 늘리거나 가운데로 밀지 않고, 세 카드의 첫 줄 높이를 맞춘다 */
-.brief-list{align-content:start}
+.brief-list{align-content:start;grid-template-columns:minmax(0,1fr)}
+/* 좁은 화면에서는 닉네임을 줄여서 오른쪽 「N개 대기」가 잘리지 않게 한다 */
+.brief-list li b{white-space:nowrap}
+.f-lead,.f-lead .b-who{flex:0 1 auto;min-width:0}
+@media(max-width:380px){.f-tag{display:none}}
 .lay-brief:not(.is-open) .brief-list li:nth-child(n+2){display:none}
 .brief-check{display:flex;align-items:center;gap:9px;width:calc(100% + 12px);margin:0 -6px;padding:5px 6px;border:0;border-radius:8px;background:none;text-align:left;font-size:15px;line-height:1.6}
 .brief-check b{flex:none;color:var(--primary);font-weight:800}

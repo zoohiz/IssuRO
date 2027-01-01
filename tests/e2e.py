@@ -368,6 +368,14 @@ try:
     check('요약 카드: 한 줄만 보이다가 「전체 보기」로 펼치고 다시 접는다', a == 1 and b > 1 and vis() == 1, (a, b))
     ex.set_viewport_size({'width': 390, 'height': 844}); ex.wait_for_timeout(200); over = ex.evaluate("[...document.querySelectorAll('#lay-brief .brief-card')].some(c=>c.getBoundingClientRect().right>innerWidth)"); ex.set_viewport_size({'width': 1440, 'height': 900})
     check('요약 카드: 휴대폰에서 화면 밖으로 넘치지 않는다', not over)
+    # 닉네임이 길고 기다리는 사람이 많아도 「N개 대기」가 카드 안에 다 보인다
+    ex.click('#brief-more'); cut = {}
+    ex.evaluate("document.querySelectorAll('#lay-brief .first-list li').forEach(l=>{l.querySelector('.b-who').textContent='@very-long-nickname';l.querySelector('b').textContent='12개 대기';const w=l.querySelector('.f-wait'),b=w.querySelector('.badge');while(w.querySelectorAll('.badge').length<3)w.prepend(b.cloneNode(true));const m=document.createElement('span');m.className='f-more';m.textContent='+2';w.append(m)})")
+    for w in (320, 360, 390):
+        ex.set_viewport_size({'width': w, 'height': 844}); ex.wait_for_timeout(150)
+        cut[w] = ex.evaluate("[...document.querySelectorAll('#lay-brief .brief-list b')].filter(b=>{const r=b.getBoundingClientRect(),c=b.closest('.brief-card').getBoundingClientRect();return r.right>c.right-8||b.scrollWidth>b.clientWidth+1||r.height>30}).length")
+    ex.evaluate('drawBrief()'); ex.click('#brief-more'); ex.set_viewport_size({'width': 1440, 'height': 900})
+    check('요약 카드: 휴대폰에서 펼쳐도 기다리는 개수가 잘리지 않는다', not any(cut.values()), cut)
     check('요약 카드: 무슨 뜻인지 설명이 그대로 보인다', all(t in ex.inner_text('#lay-brief') for t in ['가장 많이 기다리는 이슈', '왼쪽 사람이 끝내야', '고쳐야 할 이슈', '선행 번호가 틀렸거나 담당자가 없으면']))
     check('기본 화면: 요약 카드 3개 + 탭 3개', ex.locator('#lay-brief .brief-card').count() == 3 and ex.locator('.lay-tab').count() == 3 and not ex.locator('#sec-ranks').is_visible())
     ex.evaluate("selectPerson('minsu',undefined,false)"); ex.wait_for_timeout(200)
