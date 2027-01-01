@@ -645,11 +645,11 @@ try:
     pq = watch(cq.new_page()); pq.goto(APPP + '/api/auth/login?return=/%3Frepo%3Dpush/on'); settled(pq); pq.click('#auth-slot .profile')
     sw = lambda: pq.get_attribute('.alert-btn', 'aria-checked')
     opened = lambda rid, who: hook('pull_request', {'action': 'opened', 'pull_request': {'number': 7, 'title': 'x', 'state': 'open', 'draft': False, 'user': {'login': who, 'id': 1 if who == 'alice' else 2}}, 'repository': {'id': rid, 'full_name': 'push/on', 'private': False}})
-    # 차단한 뒤 켜면: 허용으로 바꾸는 방법을 위쪽에 잠깐 알려 주고, 안내가 사라진 뒤에 바꿔도 바로 켠다
+    # 차단한 뒤 켜면: 허용으로 바꾸는 방법을 주소창 아래에 잠깐 알려 주고, 안내가 사라진 뒤에 바꿔도 바로 켠다
     perm = lambda v: pq.evaluate("v=>localStorage.setItem('fake-perm',v)", v)
     perm('denied'); pq.click('.alert-btn'); pq.wait_for_selector('#alert-toast', state='visible'); u1 = pq.inner_text('#alert-toast'), sw(), pq.locator('#auth-slot .auth-menu').is_visible(); pq.screenshot(path=OUT + '/10-alert-blocked.png')
     pq.wait_for_selector('#alert-toast', state='hidden', timeout=9000)
-    check('PR 알림: 차단돼 있으면 허용하는 방법을 위쪽에 잠깐 알려 주고 사라진다', '허용' in u1[0] and u1[1:] == ('false', True), u1)
+    check('PR 알림: 차단돼 있으면 허용하는 방법을 주소창 아래에 잠깐 알려 주고 사라진다', '허용' in u1[0] and u1[1:] == ('false', True), u1)
     perm('granted'); pq.evaluate("dispatchEvent(new Event('focus'))"); pq.wait_for_function("document.querySelector('.alert-btn').getAttribute('aria-checked')==='true'&&!document.querySelector('.alert-btn').disabled", timeout=8000)
     pq.click('.alert-btn'); pq.wait_for_function("document.querySelector('.alert-btn').getAttribute('aria-checked')==='false'&&!document.querySelector('.alert-btn').disabled", timeout=8000); pq.evaluate("dispatchEvent(new Event('focus'))"); pq.wait_for_timeout(300)
     check('PR 알림: 안내가 사라진 뒤 허용해도 바로 켜지고, 직접 끈 뒤에는 저절로 켜지지 않는다', sw() == 'false')

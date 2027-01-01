@@ -64,16 +64,15 @@ async function stopPush(){
 const ALERT_HELP='승인해야 할 PR이 생기거나 내 PR이 승인되면 바로 알려 줘요. 위쪽에 띄워 둔 저장소만 알려 주고, 이슈로를 닫아도 와요.';
 const ALERT_BLOCKED='브라우저에서 알림이 차단돼 있어요. 주소창 왼쪽의 사이트 설정에서 허용할 수 있어요.';
 const ALERT_STATE={ok:ALERT_HELP,not_installed:'이 저장소에는 IssuRO GitHub App이 설치돼 있지 않아 알림이 오지 않아요. 설치한 다른 저장소의 알림은 그대로 와요.',failed:'이 저장소를 알림에 등록하지 못했어요. 잠시 뒤 새로고침해 주세요.'};
-// 한 번 차단하면 브라우저가 허용 창을 다시 띄워 주지 않는다. 그래서 바꾸는 방법을 위쪽에 잠깐 알려 주고,
+// 한 번 차단하면 브라우저가 허용 창을 다시 띄워 주지 않는다. 그래서 바꾸는 방법을 주소창 아래에 잠깐 알려 주고,
 // 켜려고 했다는 것을 이 창에 기억해 두었다가 허용으로 바뀌는 순간 켠다 (안내가 사라졌거나 새로고침한 뒤에도)
 const ALERT_WANT='issue-map:alertwant';
 let toastTimer=0,watching=false;
 function hideToast(){clearTimeout(toastTimer);const t=$('alert-toast');if(t)t.hidden=true}
 function askAllow(){
   session.set(ALERT_WANT,'1');watchAllow();
-  const t=$('alert-toast');t.hidden=false;
-  t.replaceChildren(el('b','알림이 차단돼 있어요'),el('span','주소창 왼쪽 아이콘을 눌러 알림을 허용하면 바로 켜져요.'));
-  clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,4800);
+  // 이미 떠 있을 때 다시 눌러도 처음부터 보여 준다. 시간은 style.css의 alert-toast 움직임과 같다
+  hideToast();void document.body.offsetWidth;$('alert-toast').hidden=false;toastTimer=setTimeout(hideToast,3400);
 }
 function onAllowed(){
   if(session.get(ALERT_WANT)!=='1'||!alertsCan()||Notification.permission!=='granted')return;
