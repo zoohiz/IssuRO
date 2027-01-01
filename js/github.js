@@ -69,15 +69,16 @@ let prInfo;
 function readPrs(){try{const p=JSON.parse(store.get(prKey())||'null');return p&&Number.isInteger(p.count)?p:null}catch{return null}}
 // 개인 토큰: 두 숫자를 한 번에 묻는다 (로그인했을 때는 서버가 같은 일을 한다)
 async function bothPrs(){
-  const s=x=>'repo:'+repo+' '+x,query='query($wait:String!,$mine:String!){wait:search(query:$wait,type:ISSUE,first:1){issueCount nodes{... on PullRequest{createdAt}}} mine:search(query:$mine,type:ISSUE,first:1){issueCount}}';
+  const s=x=>'repo:'+repo+' '+x,query='query($wait:String!,$mine:String!){wait:search(query:$wait,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number title createdAt}}} mine:search(query:$mine,type:ISSUE,first:50){issueCount nodes{... on PullRequest{number title}}}}',few=x=>(x.nodes||[]).filter(p=>p&&Number.isInteger(p.number)).map(p=>({n:p.number,t:String(p.title||'')}));
   try{
     const r=await fetch('https://api.github.com/graphql',{method:'POST',headers:headers(),cache:'no-store',body:JSON.stringify({query,variables:{wait:s(prQuery()+' sort:created-desc'),mine:s(myPrQuery())}})});
     const d=r.ok?(await r.json()).data:null,w=d&&d.wait,m=d&&d.mine;
-    return w&&m&&Number.isInteger(w.issueCount)&&Number.isInteger(m.issueCount)?{count:w.issueCount,newest:w.nodes&&w.nodes[0]?w.nodes[0].createdAt:null,mine:m.issueCount}:null;
+    return w&&m&&Number.isInteger(w.issueCount)&&Number.isInteger(m.issueCount)?{count:w.issueCount,newest:w.nodes&&w.nodes[0]?w.nodes[0].createdAt:null,mine:m.issueCount,waits:few(w),mines:few(m)}:null;
   }catch{return null}
 }
+let prAsk=0;
 async function loadPrs(){
-  const key=prKey();let p=null;
+  const key=prKey(),ask=++prAsk;let p=null;
   try{
     if(authMode()==='oauth'){const r=await ghGet('open-prs',1);if(r.ok)p=await r.json()}
     else if(authMode()==='token')p=await bothPrs();
@@ -86,11 +87,11 @@ async function loadPrs(){
       if(r.ok){const d=await r.json();p={count:d.total_count,newest:d.items&&d.items[0]?d.items[0].created_at:null}}
     }
   }catch{}
-  if(key!==prKey())return;
+  if(key!==prKey()||ask!==prAsk)return;  // 늦게 온 예전 답은 버린다
   // 확인하지 못했을 때 0개로 보이면 안 되므로 failed로 구분한다 (저장하지 않는다)
   prInfo=p&&Number.isInteger(p.count)?{count:p.count,newest:p.newest||null,mine:Number.isInteger(p.mine)?p.mine:null}:{failed:true};
   if(prInfo.failed)store.del(key);else store.set(key,JSON.stringify(prInfo));
-  drawPrs();
+  drawPrs();if(p)alertPrs(p);
 }
 const agoKo=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'방금 전':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'};
 
@@ -237,16 +238,18 @@ function whenKo(t){
 }
 const loadedText=()=>last+'에 업데이트했어요.'+(autoOn()?' 1분마다 자동으로 불러와요.':'')+(capped?' 이슈가 많아 최근 '+MAX_PAGES*100+'개만 보여요.':'');
 async function autoCheck(){
+  if(document.hidden)return awayCheck();  // 알림을 켰을 때만 PR을 확인하고, 아니면 쉰다
   // 이어서 실패하면 2분 · 4분 · 8분 · 최대 10분으로 간격을 늘린다
   const gap=autoFails?Math.min(10,2**autoFails)*60000-5000:AUTO_MS/2;
-  if(!autoOn()||document.hidden||loading||checking||Date.now()-checkedAt<gap)return;
+  if(!autoOn()||loading||checking||Date.now()-checkedAt<gap)return;
   if(Date.now()<(Number(store.get(RETRY+identity()))||0))return;
   const c=readCache(),key=cacheKey();if(!c){checkedAt=Date.now();return refresh('auto')}
   checking=true;checkedAt=Date.now();let changed=false;
   try{
     // 승인한 직후에는 GitHub 검색에 늦게 반영될 수 있어, 새로 불러온 다음 확인 때 PR 개수를 한 번 더 본다
     // 예전에 저장한 값에는 승인된 내 PR이 없으니 한 번 더 본다
-    if(prAgain||prInfo&&!prInfo.failed&&prInfo.mine===undefined){prAgain=false;loadPrs()}
+    // 알림을 켰으면 이슈가 그대로여도 매번 PR을 확인한다
+    if(prAgain||alertsOn()||prInfo&&!prInfo.failed&&prInfo.mine===undefined){prAgain=false;loadPrs()}
     const asks=[['latest',1,c.probe],...(c.branches||[]).map((b,n)=>['branches',n+1,b.etag])];
     for(const [kind,page,etag] of asks){
       const r=await ghGet(kind,page,etag);noteRate(r.headers);

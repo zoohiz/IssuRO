@@ -11,7 +11,7 @@ const store=safe(()=>localStorage),session=safe(()=>sessionStorage);
 const JUSTINSTALLED='issue-map:justinstalled';
 function dropAccountLists(){try{for(const k of Object.keys(sessionStorage))if(/^issue-map:(repos|orgs|orgrepos|installs|picked):/.test(k))sessionStorage.removeItem(k)}catch{}}
 const CACHE='issue-map:v2:',OLD_CACHE='issue-map:v1:',RETRY='issue-map:retry:',RECENT='issue-map:recent',TOKEN='issue-map:token',MAX_PAGES=20;
-const AUTHPREF='issue-map:authpref',NOAUTH='issue-map:noauth',RATE='issue-map:rate:',PRCOUNT='issue-map:prs:';
+const AUTHPREF='issue-map:authpref',NOAUTH='issue-map:noauth',RATE='issue-map:rate:',PRCOUNT='issue-map:prs:',PRSEEN='issue-map:prseen:';
 // 담당자 노선 색: 인디고 · 민트 · 코랄 · 스카이블루 · 오렌지 · 핑크 · 틸 · 그 뒤 보조색
 const COLORS=['#593CFF','#32C27A','#FF646D','#319DFF','#F5A30F','#E968B2','#13B8A6','#8B5CF6','#0EA5E9','#D97706','#DB2777','#65A30D'];
 // firstLoad: 저장해 둔 게 없어서 처음 불러오는 중 (빈 화면을 「이슈가 없다」로 보이지 않게)
@@ -40,7 +40,7 @@ function authMode(){
 // 캐시 · 조회 한도 · 대기 시간을 사람(인증 방식)별로 따로 보관하기 위한 이름
 function identity(){const m=authMode();return m==='oauth'?'oauth:'+auth.login.toLowerCase():m==='token'?'token':'anon'}
 function headers(){const h={Accept:'application/vnd.github+json'},t=getToken();if(t&&authMode()==='token')h.Authorization='Bearer '+t;return h}
-function dropCaches(prefix){try{for(const k of Object.keys(localStorage))if(k.startsWith(CACHE+prefix)||k.startsWith(RATE+prefix)||k.startsWith(RETRY+prefix)||k.startsWith(PRCOUNT+prefix))localStorage.removeItem(k)}catch{}}
+function dropCaches(prefix){try{for(const k of Object.keys(localStorage))if(k.startsWith(CACHE+prefix)||k.startsWith(RATE+prefix)||k.startsWith(RETRY+prefix)||k.startsWith(PRCOUNT+prefix)||k.startsWith(PRSEEN+prefix))localStorage.removeItem(k)}catch{}}
 const api=()=>'https://api.github.com/repos/'+repo+'/issues';
 const issueUrl=n=>'https://github.com/'+repo+'/issues/'+n;
 function recent(){try{const r=JSON.parse(store.get(RECENT)||'[]');return Array.isArray(r)?r.filter(x=>typeof x==='string'):[]}catch{return []}}

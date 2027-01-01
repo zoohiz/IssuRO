@@ -223,7 +223,7 @@ export function createMock({ port = 3200 } = {}) {
       if (req.headers['if-none-match'] === etag) { st.counts.api304++; res.writeHead(304, { etag, ...rateHeaders(u, false) }); return res.end(); }
       return send(res, 200, list, { etag, ...rateHeaders(u, true) });
     }
-    // 승인 안 된 PR + 승인된 내 PR을 한 번에: 저장소의 openPrs [{ created_at, by }], approved { 아이디: 개수 }
+    // 승인 안 된 PR + 승인된 내 PR을 한 번에: 저장소의 openPrs [{ created_at, by, number, title }], approved { 아이디: 개수 또는 [{ number, title }] }
     if (p === '/graphql' && req.method === 'POST') {
       const u = tokenUser(req), b = JSON.parse(await body(req));
       if (u === false || !u) return send(res, 401, { message: 'Bad credentials' });
@@ -231,7 +231,8 @@ export function createMock({ port = 3200 } = {}) {
       if (st.graphqlFail) return send(res, 200, { errors: [{ message: 'x' }] });
       const r = repos.get((b.variables.wait.match(/repo:(\S+)/) || [])[1]);
       const items = (r?.openPrs || []).filter((x) => !(b.variables.wait.includes('-author:@me') && x.by === u)).sort((x, y) => y.created_at.localeCompare(x.created_at));
-      return send(res, 200, { data: { wait: { issueCount: items.length, nodes: items.slice(0, 1).map((x) => ({ createdAt: x.created_at })) }, mine: { issueCount: r?.approved?.[u] || 0 } } });
+      const ok = r?.approved?.[u] || 0, okList = Array.isArray(ok) ? ok : [];
+      return send(res, 200, { data: { wait: { issueCount: items.length, nodes: items.slice(0, 50).map((x) => ({ createdAt: x.created_at, number: x.number, title: x.title })) }, mine: { issueCount: Array.isArray(ok) ? ok.length : ok, nodes: okList } } });
     }
     // 승인 안 된 PR 검색: 저장소의 openPrs [{ created_at, by }]
     if (p === '/search/issues') {

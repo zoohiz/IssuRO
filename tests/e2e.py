@@ -257,6 +257,18 @@ try:
     ap.evaluate("Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'))"); ap.wait_for_timeout(500)
     check('자동 확인: 돌아오면 바로 확인한다', any('/api/github/latest' in u for u in ap._reqs), ap._reqs[:3])
     ap.close(); ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES})
+    # PR 알림: 스위치를 켜면 처음에는 기준만 잡고, 탭을 보고 있지 않아도 새로 생긴 것만 알린다
+    PRS = lambda waits, mine: ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': ago, 'number': n, 'title': 'PR %d' % n, 'by': by} for n, by in waits], 'approved': {'alice': [{'number': n, 'title': 'PR %d' % n} for n in mine]}})
+    PRS([(50, 'bob')], [51]); np = watch(ctx.new_page())
+    np.add_init_script("window.sent=[];window.Notification=class{static permission='default';static async requestPermission(){return Notification.permission='granted'}constructor(t,o){sent.push(t+' | '+o.body)}close(){}}")
+    np.goto(APP + '/?repo=t/r'); settled(np); np.click('#auth-slot .profile')
+    off = np.get_attribute('.alert-btn', 'aria-checked'); np.click('.alert-btn'); settled(np)
+    check('PR 알림: 처음에는 꺼져 있고, 켜면 이미 있던 PR은 알리지 않는다', off == 'false' and np.get_attribute('.alert-btn', 'aria-checked') == 'true' and np.evaluate('sent.length') == 1 and np.locator('#auth-slot .auth-menu').is_visible(), np.evaluate('sent'))
+    np.evaluate("sent.length=0;Object.defineProperty(document,'hidden',{value:true,configurable:true})"); PRS([(50, 'bob'), (52, 'bob'), (53, 'alice')], [51, 54])
+    np.evaluate('awayAt=0;awayCheck()'); settled(np); first = np.evaluate('sent.slice()'); np.evaluate('awayAt=0;awayCheck()'); settled(np)
+    check('PR 알림: 다른 탭을 보고 있어도 새 PR · 승인된 내 PR만 한 번씩 알린다', len(first) == 2 and '승인을 기다리는 PR이 왔어요' in first[0] and '#52' in first[0] and '#53' not in first[0] and '내 PR이 승인됐어요' in first[1] and '#54' in first[1] and np.evaluate('sent') == first, np.evaluate('sent'))
+    np.evaluate("document.querySelector('.alert-btn').click();sent.length=0"); PRS([(60, 'bob')], []); np._reqs.clear(); np.evaluate('awayAt=0;awayCheck()'); np.wait_for_timeout(300)
+    check('PR 알림을 끄면 확인도 알림도 하지 않는다', np.evaluate('sent.length') == 0 and not any('open-prs' in u for u in np._reqs), np.evaluate('sent')); np.close(); ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES})
     # GitHub에서 아이디를 바꾼 뒤: 열 때는 확인하지 않고, 프로필 새로고침을 누르면 바로 반영된다
     ctl(rename={'user': 'alice', 'login': 'alice-new'}); pg._reqs.clear(); pg.reload(); loaded(pg); pg.wait_for_timeout(500)
     check('페이지를 열 때는 아이디를 GitHub에 다시 묻지 않음', not any('check=1' in u for u in pg._reqs) and pg.text_content('#auth-slot .menu-user') == '@alice', pg.text_content('#auth-slot .menu-user'))
