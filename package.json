@@ -10,6 +10,7 @@
     "test": "node --test --test-concurrency=1 tests/unit.test.mjs tests/api.test.mjs"
   },
   "dependencies": {
-    "iron-session": "9.1.1"
+    "iron-session": "9.1.1",
+    "web-push": "3.6.7"
   }
 }

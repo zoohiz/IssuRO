@@ -9,7 +9,7 @@ export function dueStore(env = process.env) {
   return null;
 }
 
-async function command(store, args) {
+export async function command(store, args) {
   const r = await fetch(store.url, {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + store.token, 'Content-Type': 'application/json' },

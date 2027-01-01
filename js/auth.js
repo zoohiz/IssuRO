@@ -39,6 +39,8 @@ async function initAuth(force){
     // 서버는 있는데 설정이 덜 된 상태(setup: incomplete)면 곧 고쳐질 수 있으니 30초만 기억한다
     if(!d||d.enabled!==true){store.set(NOAUTH,String(Date.now()+(d&&d.setup==='incomplete'?30e3:10*60e3)));return}
     store.del(NOAUTH);auth.available=true;auth.dueStore=d.due_store===true;
+    // PR 알림을 보낼 수 있는 서버면 구독에 쓸 공개 열쇠를 받는다
+    if(typeof d.push==='string'&&/^[A-Za-z0-9_-]{87}$/.test(d.push))auth.push=d.push;
     // GitHub App 방식이면 설치 화면 주소를 받는다 (https://github.com/apps/<이름>/installations/select_target 모양만)
     if(d.mode==='app'&&typeof d.install_url==='string'){try{const u=new URL(d.install_url);if(/^https?:$/.test(u.protocol)&&/^\/apps\/[a-z0-9-]+\/installations\/(new|select_target)$/.test(u.pathname)){auth.mode='app';auth.installUrl=u.href}}catch{}}
     if(d.loggedIn===true&&typeof d.login==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(d.login)){auth.loggedIn=true;auth.login=d.login;auth.avatar=safeAvatar(d.avatar_url)}
@@ -75,6 +77,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();const 
 function menuButton(text,fn,cls){const b=el('button',text,cls||'menu-item');b.type='button';b.onclick=()=>{closeMenus();fn()};return b}
 
 async function logout(){
+  await stopPush();  // 함께 쓰는 컴퓨터에서 다음 사람에게 내 알림이 가지 않게
   try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store'})}catch{}
   const id=identity();
   auth.loggedIn=false;auth.login='';auth.avatar='';store.set(AUTHPREF,'none');
@@ -144,7 +147,7 @@ function authBox(onMap){
   }else{
     btn.append(el('span','개인 토큰','who-name'));btn.setAttribute('aria-label','개인 토큰 메뉴');
     menu.append(menuTop('개인 토큰','개인 토큰으로 조회 중'),rateBox(),el('p','토큰 권한이 있으면 비공개 저장소도 볼 수 있어요.','menu-sub'));
-    if(onMap)menu.append(autoNote(),...(alertsCan()?[alertSwitch()]:[]));
+    if(onMap)menu.append(autoNote());
     if(auth.available)menu.append(auth.loggedIn?menuButton('GitHub 로그인으로 바꾸기',()=>useMode('oauth')):loginLink('GitHub로 로그인','menu-item gh-inline'));
     menu.append(outButton('개인 토큰 지우기',clearToken));
   }

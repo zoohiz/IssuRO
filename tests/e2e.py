@@ -9,6 +9,7 @@ APP, NOENV, STATIC, GH = 'http://localhost:3100', 'http://localhost:3101', 'http
 APPX = 'http://localhost:3103'  # GitHub App 방식
 APPD = 'http://localhost:3104'  # 마감일 저장소까지 연결
 OUT = os.environ.get('E2E_OUT', '/tmp/e2e-shots'); os.makedirs(OUT, exist_ok=True)
+APPP = 'http://localhost:3105'  # PR 알림까지 설정
 results = []
 def check(name, ok, detail=''):
     results.append((name, bool(ok), detail)); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else '  -> ' + str(detail)))
@@ -38,6 +39,11 @@ spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3103', 'GITHUB_CLIENT_ID': 'te
       'SESSION_SECRET': 'e2e-session-secret-0123456789-abcdefghijk', 'APP_BASE_URL': APPX, 'GITHUB_WEB_BASE_URL': GH, 'GITHUB_API_BASE_URL': GH})
 spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3104', 'GITHUB_CLIENT_ID': 'test-client-id', 'GITHUB_CLIENT_SECRET': 'test-client-secret', 'KV_REST_API_URL': GH + '/__redis', 'KV_REST_API_TOKEN': 'test-redis-token',
       'SESSION_SECRET': 'e2e-session-secret-0123456789-abcdefghijk', 'APP_BASE_URL': APPD, 'GITHUB_WEB_BASE_URL': GH, 'GITHUB_API_BASE_URL': GH})
+# 시험용으로만 만든 열쇠
+VAPID = json.loads(subprocess.check_output(['node', '-e', "console.log(JSON.stringify(require('web-push').generateVAPIDKeys()))"], cwd=ROOT))
+spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3105', 'GITHUB_CLIENT_ID': 'test-client-id', 'GITHUB_CLIENT_SECRET': 'test-client-secret', 'GITHUB_APP_SLUG': 'issuro-e2e', 'KV_REST_API_URL': GH + '/__redis', 'KV_REST_API_TOKEN': 'test-redis-token',
+      'VAPID_PUBLIC_KEY': VAPID['publicKey'], 'VAPID_PRIVATE_KEY': VAPID['privateKey'], 'GITHUB_WEBHOOK_SECRET': 'e2e-webhook-secret-0123456789',
+      'SESSION_SECRET': 'e2e-session-secret-0123456789-abcdefghijk', 'APP_BASE_URL': APPP, 'GITHUB_WEB_BASE_URL': GH, 'GITHUB_API_BASE_URL': GH})
 spawn(['node', 'tools/dev-server.mjs'], {'PORT': '3101'})
 spawn([sys.executable, '-m', 'http.server', '3102', '--bind', '127.0.0.1'])
 time.sleep(1.5)
@@ -257,19 +263,8 @@ try:
     ap.evaluate("Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'))"); ap.wait_for_timeout(500)
     check('자동 확인: 돌아오면 바로 확인한다', any('/api/github/latest' in u for u in ap._reqs), ap._reqs[:3])
     ap.close(); ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES})
-    # PR 알림: 스위치를 켜면 처음에는 기준만 잡고, 탭을 보고 있지 않아도 새로 생긴 것만 알린다
-    PRS = lambda waits, mine: ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': ago, 'number': n, 'title': 'PR %d' % n, 'by': by} for n, by in waits], 'approved': {'alice': [{'number': n, 'title': 'PR %d' % n} for n in mine]}})
-    PRS([(50, 'bob')], [51]); np = watch(ctx.new_page())
-    np.add_init_script("window.sent=[];window.urls=[];window.open=u=>{urls.push(u)};window.Notification=class{static permission='default';static async requestPermission(){return Notification.permission='granted'}constructor(t,o){sent.push(t+' | '+o.body);setTimeout(()=>this.onclick&&this.onclick())}close(){}}")
-    np.goto(APP + '/?repo=t/r'); settled(np); np.click('#auth-slot .profile')
-    off = np.get_attribute('.alert-btn', 'aria-checked'); np.click('.alert-btn'); settled(np)
-    check('PR 알림: 처음에는 꺼져 있고, 켜면 이미 있던 PR은 알리지 않는다', off == 'false' and np.get_attribute('.alert-btn', 'aria-checked') == 'true' and np.evaluate('sent.length') == 1 and np.locator('#auth-slot .auth-menu').is_visible(), np.evaluate('sent'))
-    np.evaluate("sent.length=0;Object.defineProperty(document,'hidden',{value:true,configurable:true})"); PRS([(50, 'bob'), (52, 'bob'), (53, 'alice')], [51, 54])
-    np.evaluate('awayAt=0;awayCheck()'); settled(np); first = np.evaluate('sent.slice()'); np.evaluate('awayAt=0;awayCheck()'); settled(np)
-    check('PR 알림: 다른 탭을 보고 있어도 새 PR · 승인된 내 PR만 한 번씩 알린다', len(first) == 2 and '@bob님의 #52 PR이 승인을 기다려요' in first[0] and first[0].count('#52') == 1 and '#53' not in first[0] and '내 PR이 승인됐어요' in first[1] and '#54' in first[1] and np.evaluate('sent') == first, np.evaluate('sent'))
-    check('PR 알림을 누르면 그 PR로 간다', np.evaluate('urls') == ['https://github.com/t/r/pull/52', 'https://github.com/t/r/pull/54'], np.evaluate('urls'))
-    np.evaluate("document.querySelector('.alert-btn').click();sent.length=0"); PRS([(60, 'bob')], []); np._reqs.clear(); np.evaluate('awayAt=0;awayCheck()'); np.wait_for_timeout(300)
-    check('PR 알림을 끄면 확인도 알림도 하지 않는다', np.evaluate('sent.length') == 0 and not any('open-prs' in u for u in np._reqs), np.evaluate('sent')); np.close(); ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES})
+    # PR 알림: 서버에 알림 설정이 없으면 스위치가 없다 (켠 서버는 아래에서 따로 확인)
+    check('PR 알림을 설정하지 않은 서버에서는 스위치를 보여 주지 않는다', pg.locator('.alert-btn').count() == 0)
     # GitHub에서 아이디를 바꾼 뒤: 열 때는 확인하지 않고, 프로필 새로고침을 누르면 바로 반영된다
     ctl(rename={'user': 'alice', 'login': 'alice-new'}); pg._reqs.clear(); pg.reload(); loaded(pg); pg.wait_for_timeout(500)
     check('페이지를 열 때는 아이디를 GitHub에 다시 묻지 않음', not any('check=1' in u for u in pg._reqs) and pg.text_content('#auth-slot .menu-user') == '@alice', pg.text_content('#auth-slot .menu-user'))
@@ -636,6 +631,31 @@ try:
     cn = setup_ctx(br); pn = cn.new_page(); pn.goto(APP + '/t/r?due=2099-12-31'); loaded(pn); pn.goto(APP + '/t/r?due=2099-12-30'); loaded(pn); d1 = pn.evaluate('due')
     pn.click('#due-btn'); pn.fill('#due-edit', '2027-01-10'); pn.click('#due-save'); pn.goto(APP + '/t/r?due=2099-12-31'); loaded(pn)
     check('직접 정한 마감일을 옛날 링크가 덮어쓰지 않는다', [d1, pn.evaluate('due')] == ['2099-12-30', '2027-01-10'], (d1, pn.evaluate('due'))); cn.close()
+
+    # ===== PR 알림 (웹 푸시) =====
+    # 시험 브라우저는 진짜 푸시 서버에 붙지 못하므로 구독만 흉내 내고, 나머지(스위치 · 서버 등록 · GitHub 신호 · 보내기)는 실제로 돌린다
+    import hashlib, hmac
+    def hook(event, d):
+        raw = json.dumps(d).encode(); sig = 'sha256=' + hmac.new(b'e2e-webhook-secret-0123456789', raw, hashlib.sha256).hexdigest()
+        return json.loads(urllib.request.urlopen(urllib.request.Request(APPP + '/api/webhook', data=raw, method='POST', headers={'x-github-event': event, 'x-github-delivery': 'e2e-%f' % time.time(), 'x-hub-signature-256': sig})).read())['sent']
+    for n, rid in [('on', 901), ('off', 902)]: ctl(repo={'name': 'push/' + n, 'id': rid, 'issues': ISSUES, 'branches': BRANCHES})
+    ctl(nextUser='alice', reset=True, installs=[{'id': 91, 'account': 'push', 'repos': ['push/on']}])
+    cq = setup_ctx(br); cq.grant_permissions(['notifications'], origin=APPP)
+    cq.add_init_script("{const K='fake-sub',mk=()=>{const s={endpoint:'%s/__push/e2e',keys:{p256dh:'%s',auth:'A'.repeat(22)}};return {...s,options:{},toJSON:()=>s,unsubscribe:async()=>{localStorage.removeItem(K);return true}}};PushManager.prototype.getSubscription=async()=>localStorage.getItem(K)?mk():null;PushManager.prototype.subscribe=async()=>{localStorage.setItem(K,'1');return mk()}}" % (GH, VAPID['publicKey']))
+    pq = watch(cq.new_page()); pq.goto(APPP + '/api/auth/login?return=/%3Frepo%3Dpush/on'); settled(pq); pq.click('#auth-slot .profile')
+    sw = lambda: pq.get_attribute('.alert-btn', 'aria-checked')
+    opened = lambda rid, who: hook('pull_request', {'action': 'opened', 'pull_request': {'number': 7, 'title': 'x', 'state': 'open', 'draft': False, 'user': {'login': who, 'id': 1 if who == 'alice' else 2}}, 'repository': {'id': rid, 'full_name': 'push/on', 'private': False}})
+    a = sw(), opened(901, 'bob'); pq.click('.alert-btn')
+    pq.wait_for_function("document.querySelector('.alert-btn').getAttribute('aria-checked')==='true'&&!document.querySelector('.alert-btn').disabled", timeout=8000); pq.screenshot(path=OUT + '/10-alert-switch.png')
+    check('PR 알림: 처음에는 꺼져 있고, 켜면 메뉴가 열린 채로 켜진다', a == ('false', 0) and sw() == 'true' and pq.locator('#auth-slot .auth-menu').is_visible(), a)
+    pq.goto('about:blank')
+    check('PR 알림: 탭을 닫아도 남의 새 PR만 보낸다', (opened(901, 'bob'), opened(901, 'alice')) == (1, 0) and len(mstate()['pushes']) == 1, mstate()['pushes'])
+    pq.goto(APPP + '/?repo=push/off'); settled(pq); pq.click('#auth-slot .profile'); pq.wait_for_function("document.querySelector('.alert-help').textContent.includes('설치돼 있지 않아')", timeout=8000)
+    check('PR 알림: GitHub App이 없는 저장소에서는 오지 않는다고 알려 주고, 다른 저장소 알림은 그대로다', sw() == 'true' and opened(902, 'bob') == 0 and opened(901, 'bob') == 1)
+    pq.click('.alert-btn'); pq.wait_for_function("document.querySelector('.alert-btn').getAttribute('aria-checked')==='false'", timeout=8000); pq.wait_for_timeout(300)
+    check('PR 알림을 끄면 모든 저장소의 알림이 멈춘다', opened(901, 'bob') == 0)
+    pq.click('.alert-btn'); pq.wait_for_timeout(200); pq.goto(APPP + '/?repo=push/on'); settled(pq); b = opened(901, 'bob'); pq.click('#auth-slot .profile'); pq.click('#auth-slot .menu-item.danger'); pq.wait_for_selector('#gh-login', timeout=8000)
+    check('로그아웃하면 이 브라우저의 알림도 꺼진다', b == 1 and opened(901, 'bob') == 0, b); cq.close(); ctl(installs=[])
 
     # ===== 모바일 =====
     for label, base in [('비로그인', STATIC), ('로그인', APP)]:

@@ -5,15 +5,18 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, createECDH, randomBytes } from 'node:crypto';
+import webpush from 'web-push';
+import ece from 'http_ece';
 import { createMock } from './mock-github.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 import net from 'node:net';
 // 다른 프로그램이 쓰는 포트와 겹치지 않게 빈 포트를 고른다
 const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.once('error', rej); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => res(port)); }); });
-const [P_APP, P_NOENV, P_GH, P_GHAPP, P_DUE] = [await freePort(), await freePort(), await freePort(), await freePort(), await freePort()];
-const APP = `http://localhost:${P_APP}`, GH = `http://127.0.0.1:${P_GH}`, NOENV = `http://localhost:${P_NOENV}`, GHAPP = `http://localhost:${P_GHAPP}`, DUE = `http://localhost:${P_DUE}`;
+const [P_PUSH, P_APP, P_NOENV, P_GH, P_GHAPP, P_DUE] = [await freePort(), await freePort(), await freePort(), await freePort(), await freePort(), await freePort()];
+const APP = `http://localhost:${P_APP}`, GH = `http://127.0.0.1:${P_GH}`, NOENV = `http://localhost:${P_NOENV}`, GHAPP = `http://localhost:${P_GHAPP}`, DUE = `http://localhost:${P_DUE}`, PUSH = `http://localhost:${P_PUSH}`;
+const VAPID = webpush.generateVAPIDKeys(), HOOK = 'test-webhook-secret-0123456789';
 const SECRET = 'test-session-secret-0123456789-abcdefghij';
 const mock = createMock({ port: P_GH });
 const servers = []; let logs = '';
@@ -44,6 +47,8 @@ before(async () => {
   await startServer(P_GHAPP, { GITHUB_CLIENT_ID: 'test-client-id', GITHUB_CLIENT_SECRET: 'test-client-secret', SESSION_SECRET: SECRET, APP_BASE_URL: GHAPP, GITHUB_WEB_BASE_URL: GH, GITHUB_API_BASE_URL: GH, GITHUB_APP_SLUG: 'issuro-test' });
   // 마감일 저장소까지 연결한 설정
   await startServer(P_DUE, { GITHUB_CLIENT_ID: 'test-client-id', GITHUB_CLIENT_SECRET: 'test-client-secret', SESSION_SECRET: SECRET, APP_BASE_URL: DUE, GITHUB_WEB_BASE_URL: GH, GITHUB_API_BASE_URL: GH, KV_REST_API_URL: GH + '/__redis', KV_REST_API_TOKEN: 'test-redis-token' });
+  // PR 알림까지 켠 설정
+  await startServer(P_PUSH, { GITHUB_CLIENT_ID: 'test-client-id', GITHUB_CLIENT_SECRET: 'test-client-secret', SESSION_SECRET: SECRET, APP_BASE_URL: PUSH, GITHUB_WEB_BASE_URL: GH, GITHUB_API_BASE_URL: GH, GITHUB_APP_SLUG: 'issuro-test', KV_REST_API_URL: GH + '/__redis', KV_REST_API_TOKEN: 'test-redis-token', VAPID_PUBLIC_KEY: VAPID.publicKey, VAPID_PRIVATE_KEY: VAPID.privateKey, GITHUB_WEBHOOK_SECRET: HOOK });
 });
 after(async () => { servers.forEach((p) => p.kill()); await mock.close(); });
 
@@ -134,7 +139,7 @@ test('승인 안 된 PR: 내가 올린 것은 빼고 개수와 가장 최근 시
   const r = await jar.get(APP + '/api/github/open-prs?owner=t&repo=pr&page=1');
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('x-ratelimit-remaining'), null);
-  assert.deepEqual(await r.json(), { count: 2, newest: '2026-12-26T00:00:00Z', mine: 1, waits: [{ n: 12, t: '조회 고치기', by: 'bob' }], mines: [{ n: 9, t: '내 것' }] });
+  assert.deepEqual(await r.json(), { count: 2, newest: '2026-12-26T00:00:00Z', mine: 1 });
   const asked = (await state()).apiLog;
   assert.deepEqual(asked.map((x) => x.kind), ['graphql'], 'GitHub에는 한 번만 묻는다');
   assert.equal(asked[0].v.wait, 'repo:t/pr is:pr is:open draft:false -review:approved -author:@me sort:created-desc');
@@ -346,7 +351,65 @@ test('마감일 저장소를 연결하지 않으면 저장 기능이 꺼진다',
   assert.equal((await new Jar().get(APP + '/api/due?owner=t&repo=r')).status, 404);
 });
 
+// 알림을 받는 브라우저 흉내: 실제 브라우저처럼 열쇠를 만들고, 받은 암호문을 풀어 본다
+class Browser {
+  constructor(name) { this.name = name; this.dh = createECDH('prime256v1'); this.dh.generateKeys(); this.secret = randomBytes(16); }
+  get sub() { return { endpoint: GH + '/__push/' + this.name, keys: { p256dh: this.dh.getPublicKey('base64url'), auth: this.secret.toString('base64url') } }; }
+  async got() { return (await state()).pushes.filter((x) => x.to === this.name).map((x) => JSON.parse(ece.decrypt(Buffer.from(x.body, 'base64'), { version: 'aes128gcm', privateKey: this.dh, authSecret: this.secret.toString('base64url') }).toString())); }
+}
+const pushCall = async (jar, method, repo, body, headers = {}) => jar.take(await fetch(PUSH + '/api/push?owner=push&repo=' + repo, { method, body: JSON.stringify(body), headers: { cookie: jar.header(), 'sec-fetch-site': 'same-origin', ...headers } }));
+let hookNo = 0;
+const hook = (event, d, { secret = HOOK, id = 'd-' + ++hookNo } = {}) => { const raw = JSON.stringify(d); return fetch(PUSH + '/api/webhook', { method: 'POST', body: raw, headers: { 'x-github-event': event, 'x-github-delivery': id, 'x-hub-signature-256': 'sha256=' + createHmac('sha256', secret).update(raw).digest('hex') } }); };
+
+test('PR 알림: 올린 사람을 뺀 사람에게 새 PR을, 올린 사람에게 승인을 알린다', async () => {
+  for (const [name, id, priv] of [['pub', 501, false], ['priv', 502, true], ['none', 503, false]]) await control({ repo: { name: 'push/' + name, id, issues: [], branches: [], private: priv } });
+  await control({ reset: true, installs: [{ id: 88, account: 'push', repos: ['push/pub', 'push/priv'], members: ['alice', 'bob'] }] });
+  const { jar: alice } = await login('alice', '/', PUSH), { jar: bob } = await login('bob', '/', PUSH), A = new Browser('a'), B = new Browser('b');
+  const me = await (await alice.get(PUSH + '/api/auth/me')).text();
+  assert.equal(JSON.parse(me).push, VAPID.publicKey); assert.ok(!me.includes(VAPID.privateKey) && !me.includes(HOOK), '비밀값은 알려 주지 않는다');
+  const ids = { alice: 1, bob: 2 };
+  const on = (jar, b, repo = 'pub', h) => pushCall(jar, 'POST', repo, b.sub, h);
+  assert.equal((await on(new Jar(), A)).status, 401);
+  assert.equal((await on(alice, A, 'pub', { 'sec-fetch-site': 'cross-site' })).status, 403);
+  for (const endpoint of ['http://169.254.169.254/x', 'https://example.com/x', 'https://fcm.googleapis.com.evil.com/x', 'https://fcm.googleapis.com:8443/x', 'x']) assert.equal((await pushCall(alice, 'POST', 'pub', { ...A.sub, endpoint })).status, 400, endpoint);
+  const no = await on(alice, A, 'none'); assert.equal(no.status, 403); assert.equal((await no.json()).code, 'not_installed');
+  for (const r of ['pub', 'priv']) { assert.equal((await on(alice, A, r)).status, 200); assert.equal((await on(bob, B, r)).status, 200); }
+
+  const pr = (who, extra = {}) => ({ number: 52, title: '로그인 고치기', state: 'open', draft: false, user: { login: who, id: ids[who] }, ...extra });
+  const pub = { id: 501, full_name: 'push/pub', private: false }, priv = { id: 502, full_name: 'push/priv', private: true };
+  const sent = async (...a) => (await hook(...a)).json();
+  assert.equal((await hook('pull_request', { action: 'opened', pull_request: pr('bob'), repository: pub }, { secret: 'wrong-secret-wrong-secret' })).status, 401, '위조한 신호');
+  assert.deepEqual(await sent('pull_request', { action: 'opened', pull_request: pr('bob'), repository: pub }, { id: 'same' }), { sent: 1 });
+  assert.deepEqual(await sent('pull_request', { action: 'opened', pull_request: pr('bob'), repository: pub }, { id: 'same' }), { sent: 0, repeated: true }, '같은 신호는 한 번만');
+  assert.deepEqual(await A.got(), [{ title: '👀 @bob님의 #52 PR이 승인을 기다려요!', body: '지금 한번 봐 주세요 🙌\npush/pub', tag: 'issuro:wait:501:52', url: 'https://github.com/push/pub/pull/52' }]);
+  assert.deepEqual(await B.got(), [], '내가 올린 PR은 나에게 알리지 않는다');
+
+  const review = (state, extra) => ({ action: 'submitted', review: { state }, pull_request: pr('bob', extra), repository: pub });
+  assert.deepEqual(await sent('pull_request_review', review('approved')), { sent: 1 });
+  assert.equal((await B.got())[0].title, '🎉 내 PR이 승인됐어요!'); assert.match((await B.got())[0].body, /^이제 머지해 주세요 🚀\n#52 로그인 고치기\npush\/pub$/);
+  await sent('pull_request_review', { ...review('approved'), repository: priv });
+  assert.ok(!(await B.got())[1].body.includes('로그인 고치기'), '비공개 저장소의 PR 제목은 내보내지 않는다');
+  for (const [ev, d] of [['pull_request_review', review('commented')], ['pull_request_review', review('approved', { state: 'closed' })], ['pull_request', { action: 'synchronize', pull_request: pr('bob'), repository: pub }], ['pull_request', { action: 'opened', pull_request: pr('bob', { draft: true }), repository: pub }], ['ping', { zen: 'x' }]]) assert.deepEqual(await sent(ev, d), { sent: 0 }, ev + d.action);
+
+  // 같은 브라우저에서 다른 사람이 로그인하면 앞사람의 알림은 모두 지운다
+  assert.equal((await on(bob, A, 'pub')).status, 200);
+  assert.deepEqual(await sent('pull_request', { action: 'opened', pull_request: pr('bob'), repository: priv }), { sent: 0 }, 'alice의 priv 등록도 사라진다');
+  // 지워진 구독은 다음부터 보내지 않고, 끄면 모든 저장소에서 빠진다
+  await control({ pushGone: ['a'] });
+  assert.deepEqual(await sent('pull_request', { action: 'opened', pull_request: pr('alice'), repository: pub }), { sent: 1 });
+  await control({ pushGone: [] });
+  assert.deepEqual(await sent('pull_request', { action: 'reopened', pull_request: pr('alice'), repository: pub }), { sent: 1 }, 'a는 지워졌다');
+  assert.equal((await pushCall(new Jar(), 'DELETE', 'pub', { endpoint: B.sub.endpoint })).status, 200, '로그인이 만료돼도 끌 수 있다');
+  for (const repository of [pub, priv]) assert.deepEqual(await sent('pull_request', { action: 'opened', pull_request: pr('alice'), repository }), { sent: 0 });
+  await control({ installs: [] });
+});
+
+test('PR 알림을 설정하지 않으면 기능이 꺼진다', async () => {
+  for (const p of ['push', 'webhook']) assert.equal((await new Jar().post(APP + '/api/' + p)).status, 404);
+});
+
 test('서버 로그에 토큰 · 비밀값이 남지 않는다', () => {
+  assert.ok(!logs.includes(VAPID.privateKey) && !logs.includes(HOOK) && !logs.includes('/__push/'));
   assert.ok(!/ghu_|ghr_|test-redis-token|test-client-secret|test-session-secret/.test(logs), logs.slice(0, 500));
 });
 
