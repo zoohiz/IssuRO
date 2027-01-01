@@ -110,14 +110,14 @@ try:
 
     # ===== CSP를 켠 채로 실제 화면이 정상 동작하는지 =====
     ctx = setup_ctx(br, bypass=False); pg = watch(ctx.new_page())
-    pg.goto(APP + '/?repo=t/r&due=2026-12-31'); pg.wait_for_selector('.line-row', timeout=15000); pg.wait_for_selector('#auth-slot .gh-login')
+    pg.goto(APP + '/?repo=t/r&due=2099-12-31'); pg.wait_for_selector('.line-row', timeout=15000); pg.wait_for_selector('#auth-slot .gh-login')
     csp = [e for e in pg._errs if 'Content Security Policy' in e]
     check('CSP 적용 상태에서 화면 · 로그인 버튼 정상, CSP 위반 없음', not csp and pg.locator('.line-row').count() >= 2, csp[:2])
     ctx.close()
 
     # ===== 정적 파일만: /api가 없다 =====
     ctx = setup_ctx(br); pg = watch(ctx.new_page())
-    pg.goto(STATIC + '/?repo=t/r&due=2026-12-31'); loaded(pg)
+    pg.goto(STATIC + '/?repo=t/r&due=2099-12-31'); loaded(pg)
     me_calls = [u for u in pg._reqs if '/api/auth/me' in u]
     check('정적 호스팅: 로그인 서버 확인은 한 번만 시도', len(me_calls) == 1, me_calls)
     check('정적 호스팅: 로그인 버튼 없음', pg.locator('.gh-login').count() == 0)
@@ -141,7 +141,7 @@ try:
 
     # ===== 로그인 켜진 Vercel =====
     ctx = setup_ctx(br); pg = watch(ctx.new_page())
-    pg.goto(APP + '/?repo=t/r&due=2026-12-31'); loaded(pg)
+    pg.goto(APP + '/?repo=t/r&due=2099-12-31'); loaded(pg)
     check('비로그인: 상단 GitHub로 로그인 버튼', pg.locator('#auth-slot .gh-login').count() == 1)
     check('비로그인: 공개 저장소를 브라우저가 직접 조회', any('api.github.com/repos/t/r/issues' in u for u in pg._reqs))
     check('비로그인: 조회 한도 안내 + 로그인 안내', '같은 네트워크' in pg.inner_text('#rate') and pg.locator('#rate .rate-login').count() >= 1, pg.inner_text('#rate'))
@@ -152,7 +152,7 @@ try:
     direct_before = len(direct['log'])
 
     pg.click('#auth-slot .gh-login'); pg.wait_for_url(re.compile(r'localhost:3100/(\?repo=|t/r)'), timeout=15000); loaded(pg)
-    check('로그인 후 같은 저장소 · 마감일로 복귀, 주소는 /owner/repo로 짧게', pg.url == APP + '/t/r' and pg.evaluate('due') == '2026-12-31', pg.url)
+    check('로그인 후 같은 저장소 · 마감일로 복귀, 주소는 /owner/repo로 짧게', pg.url == APP + '/t/r' and pg.evaluate('due') == '2099-12-31', pg.url)
     check('로그인 성공 안내', '로그인했어요' in pg.text_content('#auth-notice'))
     check('로그인 상태: @아이디 + 프로필 사진', pg.inner_text('#auth-slot .profile').startswith('@alice') and pg.locator('#auth-slot .profile img').count() == 1, pg.inner_text('#auth-slot'))
     check('상단 프로필: 사진만 보이고 드롭다운 삼각형 없음 · 아이디는 메뉴 안에', pg.locator('#auth-slot .profile .pf-av').count() == 1 and pg.locator('#auth-slot .profile .caret').count() == 0 and not pg.locator('#auth-slot .profile .who-name').evaluate('e => e.getBoundingClientRect().width > 2'))
@@ -176,13 +176,13 @@ try:
     n_api = len(pg._reqs)
     b = pg.evaluate("(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),c=r('#tot-card'),t=r('.track-bar'),n=r('.bar-train'),d=r('#due-btn'),v=+document.querySelector('.track-bar').getAttribute('aria-valuenow')/100;return {inCard:d.right<=c.right&&d.top>=c.top&&d.bottom<=c.bottom,after:d.left>=t.right,train:n.left>=t.left-1&&n.right<=t.right+1,p:+document.querySelector('.track-bar').style.getPropertyValue('--p')===v}})()")
     check('마감일은 진행률 끝에, 열차는 진행률 자리에', all(b.values()), b)
-    pg.click('#due-btn'); check('마감일 팝업 열림', pg.locator('#due-pop').is_visible() and pg.input_value('#due-edit') == '2026-12-31')
+    pg.click('#due-btn'); check('마감일 팝업 열림', pg.locator('#due-pop').is_visible() and pg.input_value('#due-edit') == '2099-12-31')
     pg.fill('#due-edit', '2027-01-10'); pg.click('#due-save')
     check('마감일 저장: 주소 · 표시 갱신', pg.url == APP + '/t/r' and pg.evaluate("store.get(DUEKEY+'t/r')") == '2027-01-10' and '1월 10일 마감' in pg.text_content('#due-btn') and pg.locator('#due-pop').is_hidden(), pg.url)
     pg.click('#due-btn'); pg.click('#due-clear')
     check('마감일 지우기', pg.evaluate("due===''&&!store.get(DUEKEY+'t/r')") and '마감일 추가' in pg.text_content('#due-btn'), pg.url)
     pg.click('#due-btn'); pg.keyboard.press('Escape'); check('Esc로 마감일 팝업 닫힘', pg.locator('#due-pop').is_hidden())
-    pg.click('#due-btn'); pg.fill('#due-edit', '2026-12-31'); pg.keyboard.press('Enter')
+    pg.click('#due-btn'); pg.fill('#due-edit', '2099-12-31'); pg.keyboard.press('Enter')
     check('마감일 바꿔도 GitHub 다시 조회 안 함', not any('/api/github' in u or 'api.github.com' in u for u in pg._reqs[n_api:]))
     check('역 상태가 구분됨 (완료 체크 · 진행 중 열차 · 담당자별 SVG 노선)', pg.locator('.track-svg .st.work .s-train').count() >= 1 and pg.locator('.track-svg .st.done .s-chk').count() >= 1 and pg.locator('.track-svg .track-line').count() >= 2)
     pg.locator('.track-svg .st').first.hover(); pg.wait_for_timeout(150)
@@ -439,7 +439,7 @@ try:
     # ===== 로그인하면 내 저장소 목록에서 골라 열기 =====
     ctx = setup_ctx(br); pg = watch(ctx.new_page())
     ctl(nextUser='alice', reset=True)
-    pg.goto(APP + '/?due=2026-12-31'); pg.wait_for_selector('#gh-login')
+    pg.goto(APP + '/?due=2099-12-31'); pg.wait_for_selector('#gh-login')
     pg.click('#gh-login'); pg.wait_for_selector('#ticket:not([hidden])', timeout=15000)
     check('로그인 후 같은 홈에서 승차권으로 바뀜', pg.locator('#setup-form').is_hidden() and '@alice' in pg.inner_text('#t-login'))
     check('홈에서는 마감일을 고르지 않음 (노선도 화면에서 정함)', pg.locator('#ticket .due-field, #setup-form .due-field').count() == 0)
@@ -468,10 +468,10 @@ try:
     check('새로고침하면 발급 효과는 다시 안 함 · 목록 재조회 없음', pg.locator('#ticket.issuing').count() == 0 and len([x for x in mstate()['apiLog'] if x['kind'] == 'user-repos']) == 1)
     pg.screenshot(path=OUT + '/5-ticket-desktop.png')
     pg.click('#dd-btn'); pg.locator('.dd-item', has_text='t / r').first.click(); pg.click('#ticket .go-btn'); loaded(pg)
-    check('승차권에서 노선도 보기 → 실제 노선도 (마감일 유지)', pg.url == APP + '/t/r' and pg.evaluate('due') == '2026-12-31' and pg.locator('.line-row').count() >= 2, pg.url)
+    check('승차권에서 노선도 보기 → 실제 노선도 (마감일 유지)', pg.url == APP + '/t/r' and pg.evaluate('due') == '2099-12-31' and pg.locator('.line-row').count() >= 2, pg.url)
     # 짧은 주소: 바로 열기 · 새로고침 · 저장소 바꾸기 · 공유 링크 · 없는 파일은 그대로 404
     pu = watch(ctx.new_page()); pu.goto(APP + '/t/r'); loaded(pu); u1 = pu.url; pu.reload(); loaded(pu); pu.click('#share'); pu.wait_for_timeout(150); copied = pu.evaluate('navigator.clipboard.readText()')
-    check('짧은 주소로 바로 열리고 새로고침해도 그대로, 복사한 링크에는 마감일도', u1 == pu.url == APP + '/t/r' and pu.locator('.line-row').count() >= 2 and copied == APP + '/t/r?due=2026-12-31' and not pu._errs, (u1, copied, pu._errs))
+    check('짧은 주소로 바로 열리고 새로고침해도 그대로, 복사한 링크에는 마감일도', u1 == pu.url == APP + '/t/r' and pu.locator('.line-row').count() >= 2 and copied == APP + '/t/r?due=2099-12-31' and not pu._errs, (u1, copied, pu._errs))
     pu.goto(APP + '/?repo=t%2Fr'); loaded(pu); check('저장소 바꾸기는 위쪽 메뉴에', pu.locator('header.bar #change').is_visible()); old = pu.url; pu.click('#change'); pu.wait_for_selector('#ticket:not([hidden])'); ch = pu.url
     check('예전 링크도 열리고 짧은 주소로 바뀐다 · 저장소 바꾸기', old == APP + '/t/r' and urlparse(ch).path == '/' and 'change=1' in ch, (old, ch))
     st = [ctx.request.get(APP + p).status for p in ('/js/none.js', '/api/none/x', '/server/proxy.js', '/js/main.js')]; check('짧은 주소가 다른 파일 · API 주소를 가로채지 않는다', st == [404, 404, 404, 200], st); pu.close()
@@ -503,7 +503,7 @@ try:
     fe.goto(APP + '/?repo=t/r'); fe.wait_for_function("document.getElementById('status').textContent.includes('불러오지 못했어요')", timeout=8000); fe.wait_for_timeout(200)
     check('처음 불러오기에 실패하면 기다리는 화면을 끝낸다', fe.locator('.is-first').count() == 0 and fe.locator('#ride').count() == 0 and '아직 불러온 이슈가 없어요' in fe.inner_text('#lede')); fe.close()
     pg.goto(APP + '/?repo=t/r'); loaded(pg)
-    check('같은 저장소를 다시 열면 기억해 둔 마감일 복원', pg.evaluate('due') == '2026-12-31' and 'D-' in pg.text_content('#due-btn'), pg.url)
+    check('같은 저장소를 다시 열면 기억해 둔 마감일 복원', pg.evaluate('due') == '2099-12-31' and 'D-' in pg.text_content('#due-btn'), pg.url)
     links = pg.evaluate("(()=>{const i=list.find(x=>x.state==='open'&&openPrs(x).length);if(!i)return null;selectPerson(group(i)[0],undefined,false);return [openPrs(i)[0].pr,[...document.querySelectorAll('#detail .d-pr')].map(a=>a.href)]})()")
     check('진행 중인 이슈의 PR 번호를 누르면 그 PR로 간다', bool(links) and any(h.endswith('/t/r/pull/%d' % links[0]) for h in links[1]), links)
     pg.click('.lay-tab[data-id="check-sec"]'); pg.wait_for_timeout(150)
@@ -569,12 +569,12 @@ try:
     pg.click('#dd-btn'); pg.wait_for_selector('.dd-inst', timeout=15000)
     # 목록 새로고침: 그사이 GitHub에서 바꾼 아이디 · 저장소 이름이 새로고침 한 번으로 바뀐다
     ctl(repo={'name': 'acme/priv', 'id': 77, 'org': True, 'issues': ISSUES[:6], 'branches': [], 'private': True}); pg.click('.dd-refresh'); pg.wait_for_function("ddNote==='새로고침했어요'", timeout=15000)
-    p0 = pg.evaluate("[picked,auth.login]"); pg.evaluate("store.set(DUEKEY+'acme/priv','2026-12-31')")
+    p0 = pg.evaluate("[picked,auth.login]"); pg.evaluate("store.set(DUEKEY+'acme/priv','2099-12-31')")
     ctl(repo={'name': 'acme/renamed', 'id': 77, 'org': True, 'issues': ISSUES[:6], 'branches': [], 'private': True}); ctl(rename={'user': 'alice', 'login': 'alice-new'})
     ctl(installs=[{'id': 11, 'account': 'alice-new', 'type': 'user', 'selection': 'all', 'repos': ['t/r']}, {'id': 22, 'account': 'acme', 'type': 'org', 'selection': 'selected', 'repos': ['acme/renamed'], 'members': ['alice', 'alice-new']}])
     pg.wait_for_function("ddNote===''", timeout=8000); pg.click('.dd-refresh'); pg.wait_for_function("ddNote==='새로고침했어요'", timeout=15000)
     p1 = pg.evaluate("[picked,auth.login,$('t-login').textContent,store.get(DUEKEY+'acme/renamed')]"); tx = pg.inner_text('#dd-list')
-    check('목록 새로고침: 아이디 · 저장소 이름 · 고른 저장소 · 마감일까지 새 이름으로, 목록은 연 채로', p0 == ['acme/priv', 'alice'] and p1 == ['acme/renamed', 'alice-new', '@alice-new', '2026-12-31'] and 'renamed' in tx and '/ priv' not in tx and pg.locator('#dd-pop').is_visible(), (p0, p1, tx[:300]))
+    check('목록 새로고침: 아이디 · 저장소 이름 · 고른 저장소 · 마감일까지 새 이름으로, 목록은 연 채로', p0 == ['acme/priv', 'alice'] and p1 == ['acme/renamed', 'alice-new', '@alice-new', '2099-12-31'] and 'renamed' in tx and '/ priv' not in tx and pg.locator('#dd-pop').is_visible(), (p0, p1, tx[:300]))
     ctl(rename={'user': 'alice', 'login': 'alice'})
     keys = pg.evaluate("Object.keys(sessionStorage).filter(k=>k.startsWith('issue-map:installs:')).length")
     pg.evaluate('dropAccountLists()')
@@ -614,10 +614,10 @@ try:
 
     # ===== 사이트에 저장한 마감일 =====
     ctl(repo={'name': 't/due', 'issues': ISSUES, 'branches': BRANCHES, 'writers': ['alice']}); ctl(nextUser='alice')
-    old = APPD + '/t/due?due=2026-12-31'; back = APPD + '/api/auth/login?return=/%3Frepo%3Dt/due%26due%3D2026-12-31'
+    old = APPD + '/t/due?due=2099-12-31'; back = APPD + '/api/auth/login?return=/%3Frepo%3Dt/due%26due%3D2099-12-31'
     def due_is(p, v): p.wait_for_function("v=>dueSaved!==undefined&&due===v", arg=v, timeout=8000); return True
     cw = setup_ctx(br); pw1 = watch(cw.new_page()); pw1.goto(back); settled(pw1)
-    check('저장한 적이 없으면 링크의 마감일', due_is(pw1, '2026-12-31') and pw1.evaluate('dueSaved') is None)
+    check('저장한 적이 없으면 링크의 마감일', due_is(pw1, '2099-12-31') and pw1.evaluate('dueSaved') is None)
     pw1.click('#due-btn'); check('모두에게 보인다고 알려 준다', '모두에게' in pw1.inner_text('#due-msg')); pw1.screenshot(path=OUT + '/11-due-pop.png')
     pw1.fill('#due-edit', '2027-01-10'); pw1.click('#due-save'); pw1.wait_for_selector('#due-pop', state='hidden')
     check('쓰기 권한이 있으면 사이트에 저장', pw1.evaluate('[due,dueSaved]') == ['2027-01-10'] * 2 and not pw1._errs, pw1._errs)
@@ -632,15 +632,15 @@ try:
     pw1.click('#due-btn'); pw1.click('#due-clear'); pw1.wait_for_selector('#due-pop', state='hidden'); pw1.goto(old); loaded(pw1)
     check('지운 마감일은 옛날 링크로도 되살아나지 않는다', due_is(pw1, '') and '마감일 추가' in pw1.text_content('#due-btn')); cw.close()
     # 저장소를 연결하지 않은 곳: 직접 정한 날짜는 옛날 링크가 덮어쓰지 않고, 링크로 받은 날짜는 새 링크로 바뀐다
-    cn = setup_ctx(br); pn = cn.new_page(); pn.goto(APP + '/t/r?due=2026-12-31'); loaded(pn); pn.goto(APP + '/t/r?due=2026-12-30'); loaded(pn); d1 = pn.evaluate('due')
-    pn.click('#due-btn'); pn.fill('#due-edit', '2027-01-10'); pn.click('#due-save'); pn.goto(APP + '/t/r?due=2026-12-31'); loaded(pn)
-    check('직접 정한 마감일을 옛날 링크가 덮어쓰지 않는다', [d1, pn.evaluate('due')] == ['2026-12-30', '2027-01-10'], (d1, pn.evaluate('due'))); cn.close()
+    cn = setup_ctx(br); pn = cn.new_page(); pn.goto(APP + '/t/r?due=2099-12-31'); loaded(pn); pn.goto(APP + '/t/r?due=2099-12-30'); loaded(pn); d1 = pn.evaluate('due')
+    pn.click('#due-btn'); pn.fill('#due-edit', '2027-01-10'); pn.click('#due-save'); pn.goto(APP + '/t/r?due=2099-12-31'); loaded(pn)
+    check('직접 정한 마감일을 옛날 링크가 덮어쓰지 않는다', [d1, pn.evaluate('due')] == ['2099-12-30', '2027-01-10'], (d1, pn.evaluate('due'))); cn.close()
 
     # ===== 모바일 =====
     for label, base in [('비로그인', STATIC), ('로그인', APP)]:
         ctx = setup_ctx(br, (390, 844)); pg = watch(ctx.new_page())
-        if label == '로그인': pg.goto(APP + '/api/auth/login?return=/%3Frepo%3Dt/r%26due%3D2026-12-31')
-        else: pg.goto(base + '/?repo=t/r&due=2026-12-31')
+        if label == '로그인': pg.goto(APP + '/api/auth/login?return=/%3Frepo%3Dt/r%26due%3D2099-12-31')
+        else: pg.goto(base + '/?repo=t/r&due=2099-12-31')
         loaded(pg)
         check('모바일(' + label + '): 가로 스크롤 없음', no_hscroll(pg))
         pg.screenshot(path=OUT + '/4-mobile-' + ('anon' if label == '비로그인' else 'login') + '.png')
