@@ -1247,7 +1247,8 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .pr-all{flex:1;text-align:center;font-weight:700;color:var(--primary)}
 .pr-pill[aria-expanded] .pr-go{transform:rotate(90deg)}.pr-pill[aria-expanded="true"] .pr-go{transform:rotate(-90deg)}
 
-/* 당겨서 새로고침 (아이폰 홈 화면 앱, js/pull.js) */
-.pull{position:fixed;z-index:70;top:env(safe-area-inset-top,0px);left:50%;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--edge);border-radius:50%;background:#fff;box-shadow:0 8px 20px -8px rgba(40,24,140,.35);color:var(--muted);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s}
-.pull svg{width:20px;height:20px}.pull.is-pull{transition:none}.pull.is-ready{color:var(--primary)}
-.pull.is-going svg{animation:spin .9s linear infinite}
+/* 당겨서 새로고침 (휴대폰, js/pull.js). 포트폴리오 · TIL과 같은 표시: 당긴 만큼 살이 하나씩 켜지고, 놓으면 돈다 */
+.pull-spin{position:fixed;z-index:5;left:50%;width:24px;height:24px;margin-left:-12px;opacity:0;pointer-events:none}
+.pull-spin i{position:absolute;left:11px;top:0;width:2.5px;height:7px;border-radius:2px;background:#6b6880;transform-origin:50% 12px;transform:rotate(calc(var(--i) * 45deg));opacity:clamp(0,var(--on,0) - var(--i),1)}
+.pull-spin.is-busy i{animation:pull-spin .8s linear infinite;animation-delay:calc(var(--i) * .1s - .8s)}
+@keyframes pull-spin{from{opacity:1}to{opacity:.2}}

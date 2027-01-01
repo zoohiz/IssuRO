@@ -166,7 +166,7 @@ sw.js                 PR 알림을 받아 띄우는 서비스 워커
 manifest.json         홈 화면에 추가했을 때 앱처럼 열리게 하는 설정 (아이폰 알림에 필요)
 js/repo-tabs.js       띄워 둔 저장소 탭
 js/layout.js          노선도 위 요약 카드 3개와 노선도 아래 탭 3개
-js/pull.js            당겨서 새로고침 (아이폰 홈 화면 앱)
+js/pull.js            당겨서 새로고침 (휴대폰)
 js/main.js            시작 화면, 버튼, 처음 실행
 js/scroll-thumb.js    스크롤할 때만 보이는 얇은 스크롤 막대
 api/auth/login.js     GET  /api/auth/login     GitHub 인증 화면으로 보내기 (state · PKCE S256)
