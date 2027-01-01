@@ -10,12 +10,15 @@
   document.getElementById('web').href='https://'+pr;document.getElementById('back').href=map;
   history.replaceState(null,'',map);  // 새로고침하면 앱을 또 여는 대신 그 저장소의 노선도가 나온다
   // 이슈로가 켜지는 중에는 화면이 아직 숨어 있을 수 있다. 보인 다음에 앱을 연다
+  const log=x=>{try{const k='issue-map:note-log',l=JSON.parse(localStorage.getItem(k)||'[]');l.push([Date.now(),x]);localStorage.setItem(k,JSON.stringify(l.slice(-30)))}catch{}};  // 시험용 기록 (확인이 끝나면 지운다)
+  log('갈아타는 화면 열림'+(document.hidden?' (숨어 있음)':''));
   const go=()=>{
-    if(went||document.hidden)return;went=true;
+    if(went||document.hidden)return;went=true;log('GitHub 앱 열기');
     location.href='github://'+pr;
-    timer=setTimeout(()=>{if(!hid&&!document.hidden)location.href='https://'+pr},2500);  // 앱이 없으면 화면이 그대로 남아 있다. 그때는 웹으로 연다
+    timer=setTimeout(()=>{if(!hid&&!document.hidden){log('앱이 안 켜져 웹으로');location.href='https://'+pr}},2500);  // 앱이 없으면 화면이 그대로 남아 있다. 그때는 웹으로 연다
   };
   document.addEventListener('visibilitychange',()=>{
+    log(document.hidden?'화면 숨음':'화면 보임');
     if(document.hidden){if(went)hid=Date.now();return}
     if(!went)return go();
     // 앱에 다녀오면 노선도를 보여 준다. 켜지면서 잠깐 깜빡인 것은 다녀온 것이 아니다
