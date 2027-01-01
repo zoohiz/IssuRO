@@ -715,6 +715,16 @@ try:
     check('당겨서 새로고침: 조금만 당기거나, 옆으로 밀거나, 맨 위가 아니면 하지 않는다', kept == [True] * 3, kept)
     pg.evaluate("scrollTo(0,0)"); pg._reqs.clear(); pg.evaluate(PULL, [0, 200]); held = pg.evaluate(DOWN); pg.wait_for_function(DOWN + "===''", timeout=8000); settled(pg)
     check('당겨서 새로고침: 내용이 내려온 채로 이슈와 PR을 새로 받고 제자리로 돌아간다', held == 'translateY(64px)' and pg.evaluate('window.stay===1') and any('/api/github/issues' in u for u in pg._reqs) and any('open-prs' in u for u in pg._reqs) and not pg._errs, (held, pg._reqs, pg._errs))
+    # 알림에서 온 화면: GitHub 앱이 없으면 웹으로 열고, 앱에 다녀오면 그 저장소의 노선도로 간다
+    ph.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
+    # 시험 브라우저는 모르는 주소(github://)를 만나면 화면을 오류 페이지로 바꾸므로, 그 한 줄만 기록으로 바꿔 넣는다
+    ph.route('**/js/open.js', lambda r: r.fulfill(status=200, body=r.fetch().text().replace("location.href='github://'+pr", "window.app='github://'+pr"), headers={'content-type': 'text/javascript'}))
+    op = ph.new_page(); op.goto(APP + '/open.html?pr=t/r/9'); first = op.evaluate("[window.app,document.querySelector('#web').href,location.pathname]"); op.wait_for_url('https://github.com/t/r/pull/9', timeout=8000)
+    op.goto(APP + '/open.html?pr=t/r/9'); op.evaluate("setTimeout(()=>{for(const h of [true,false]){Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}},100)"); op.wait_for_selector('#dash', state='attached', timeout=8000)
+    back = op.evaluate('location.pathname'); op.close()
+    check('아이폰 알림: GitHub 앱을 열고, 앱이 없으면 웹으로, 앱에 다녀오면 노선도로 간다', first == ['github://github.com/t/r/pull/9', 'https://github.com/t/r/pull/9', '/t/r'] and back == '/t/r', (first, back))
+    op = ph.new_page(); op.goto(APP + '/manifest.json'); op.evaluate("u=>{setTimeout(()=>{location.href=u},50)}", APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
+    check('아이폰 알림: 잘못된 주소면 이슈로 첫 화면으로 간다', op.url.startswith(APP + '/') and 'open.html' not in op.url, op.url); op.close()
     ph.close()
     br.close()
 except Exception as e:

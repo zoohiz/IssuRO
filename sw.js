@@ -29,8 +29,11 @@ async function clearNote(d){
   await self.registration.showNotification(d.title,{tag:d.clear,silent:true,icon:ICON});
   setTimeout(async()=>{for(const n of await self.registration.getNotifications({tag:d.clear}))n.close()},1500);
 }
+// 아이폰은 알림에서 연 https 주소를 GitHub 앱으로 넘기지 않는다. 그래서 open.html을 거쳐 앱으로 간다(앱이 없으면 거기서 웹으로)
+const IPHONE=/iPhone|iPod/.test(self.navigator&&self.navigator.userAgent||'');
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
-  const url=e.notification.data&&e.notification.data.url;
-  e.waitUntil(self.clients.openWindow(typeof url==='string'&&url.startsWith('https://github.com/')?url:'/'));
+  const d=e.notification.data,url=d&&typeof d.url==='string'&&d.url.startsWith('https://github.com/')?d.url:'/';
+  const pr=IPHONE&&/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)$/.exec(url);
+  e.waitUntil(self.clients.openWindow(pr?'/open.html?pr='+pr[1]+'/'+pr[2]:url));
 });
