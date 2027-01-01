@@ -49,17 +49,17 @@ function drawBrief(){
   const more=$('brief-more');if(more)more.hidden=lastRanking.length<2&&rows.length<2;
 }
 // 「지금 확인할 것」 옆: 승인해야 할 PR · 승인된 내 PR. 칸은 처음부터 그려 두고, 값이 오면 숫자 · 상태 점 · 시각만 바꾼다
-let prFor='',prOpen='';
+let prFor='';
 function buildPrs(box){
   const pill=(id,mark,name,query,tip)=>{
     const a=el('a',undefined,'pr-pill'+(mark?' is-ok':''));a.href='https://github.com/'+repo+'/pulls?q='+encodeURIComponent(query);a.target='_blank';a.rel='noopener';
     const dot=el('i',mark),go=el('span','›','pr-go');dot.setAttribute('aria-hidden','true');go.setAttribute('aria-hidden','true');
-    a.append(dot,el('span',name),el('b'),go);a.dataset.all=a.href;a.onclick=e=>togglePrs(e,mark?'mineList':'list');
+    a.append(dot,el('span',name),el('b'),go);a.dataset.all=a.href;
     // 브라우저 기본 말풍선(title) 대신 노선도 말풍선과 같은 모양으로. 마우스를 올리거나 키보드로 고르면 보인다(CSS)
     const wrap=el('span',undefined,'pr-wrap'),t=el('span',undefined,'pr-tip');t.id='pr-tip-'+id;t.setAttribute('role','tooltip');a.setAttribute('aria-describedby',t.id);
     t.append(el('b',tip[0]),...tip.slice(1).map(x=>el('span',x)));wrap.append(a,t);box.append(wrap);
   };
-  box.replaceChildren();prOpen='';
+  box.replaceChildren();
   // 로그인하지 않으면 내 PR을 가려낼 수 없으니 「승인해야 할」이라고 하지 않는다
   pill('wait','',authMode()==='none'?'승인 안 된 PR':'승인해야 할 PR',prQuery(),['아직 승인이 없는 PR이에요',authMode()==='none'?'누가 올렸든 모두 세요.':'내가 올린 PR은 빼고 세요.','누르면 GitHub에서 볼 수 있어요.']);
   box.append(el('span',undefined,'pr-ago'));
@@ -78,32 +78,16 @@ function drawPrs(){
   };
   put(box.querySelector('.pr-pill:not(.is-ok)'),prInfo&&prInfo.count);
   put(box.querySelector('.pr-pill.is-ok'),prInfo&&prInfo.mine);
-  const w=box.querySelector('.pr-pill:not(.is-ok)'),m=box.querySelector('.pr-pill.is-ok');aimPr(w,prInfo&&prInfo.list,prInfo&&prInfo.count);aimPr(m,prInfo&&prInfo.mineList,prInfo&&prInfo.mine);drawPrList();
+  const w=box.querySelector('.pr-pill:not(.is-ok)'),m=box.querySelector('.pr-pill.is-ok');aimPr(w,prInfo&&prInfo.one);aimPr(m,prInfo&&prInfo.mineOne);
   drawPrsAgo();
 }
-// 휴대폰: GitHub는 조건이 붙은 PR 목록 주소를 앱에서 열지 않는다(웹으로만 간다). PR 하나의 주소는 GitHub 앱이 있으면 앱으로 열린다.
-// 그래서 한 개면 바로 그 PR로, 여러 개면 여기서 목록을 펼쳐 고르게 한다
+// 휴대폰: GitHub 앱이 있으면 앱으로 열리게 한다. 조건(?q=)이 붙은 PR 목록 주소는 GitHub가 앱에서 열지 않게 해 두어서,
+// 하나면 그 PR로, 아니면 조건을 뺀 열린 PR 목록으로 간다 (앱이 없으면 같은 주소가 웹으로 열린다)
 const onPhone=()=>matchMedia('(hover:none) and (pointer:coarse)').matches;
-const pullUrl=n=>'https://github.com/'+repo+'/pull/'+n;
-function aimPr(a,l,n){if(!a)return;const one=onPhone()&&n===1&&l&&l.length===1;a.href=one?pullUrl(l[0].n):a.dataset.all}
-function togglePrs(e,key){
-  const l=prInfo&&prInfo[key],n=prInfo&&(key==='list'?prInfo.count:prInfo.mine);
-  if(!onPhone()||!l||!l.length||n<2)return;  // 한 개거나 목록을 모르면 링크 그대로
-  e.preventDefault();e.stopPropagation();prOpen=prOpen===key?'':key;drawPrList();
+function aimPr(a,one){
+  if(!a)return;const to=onPhone()?'https://github.com/'+repo+(one?'/pull/'+one:'/pulls'):a.dataset.all;
+  if(a.href!==to)a.href=to;
 }
-function drawPrList(){
-  const box=$('lay-pr');if(!box)return;const old=box.querySelector('.pr-list'),l=prOpen&&prInfo&&prInfo[prOpen];if(old)old.remove();
-  const n=prInfo&&(prOpen==='list'?prInfo.count:prInfo.mine);if(!l||!l.length||n<2)prOpen='';
-  for(const a of box.querySelectorAll('.pr-pill')){const k=a.classList.contains('is-ok')?'mineList':'list',m=prInfo&&(k==='list'?prInfo.count:prInfo.mine);if(onPhone()&&prInfo&&prInfo[k]&&prInfo[k].length&&m>1)a.setAttribute('aria-expanded',String(prOpen===k));else a.removeAttribute('aria-expanded')}
-  if(!prOpen)return;
-  const ul=el('ul',undefined,'pr-list');
-  const row=(href,...x)=>{const li=el('li'),a=el('a');a.href=href;a.target='_blank';a.rel='noopener';a.append(...x);li.append(a);ul.append(li)};
-  for(const p of l)row(pullUrl(p.n),el('b','#'+p.n),el('span',p.t,'pr-t'),...(p.by?[el('span','@'+p.by,'pr-by')]:[]));
-  if(n>l.length)row(box.querySelector(prOpen==='list'?'.pr-pill:not(.is-ok)':'.pr-pill.is-ok').dataset.all,el('span','GitHub에서 '+n+'개 모두 보기','pr-all'));
-  box.insertBefore(ul,prOpen==='list'?box.querySelector('.pr-sep'):null);  // 누른 버튼 바로 아래에 펼친다
-}
-document.addEventListener('click',e=>{if(prOpen&&!e.target.closest('.pr-list')){prOpen='';drawPrList()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&prOpen){prOpen='';drawPrList()}});
 setInterval(()=>{if(!document.hidden&&prInfo)drawPrsAgo()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&prInfo)drawPrsAgo()});
 function drawPrsAgo(){const s=document.querySelector('#lay-pr .pr-ago'),t=Date.parse(prInfo&&prInfo.newest||'');if(s){s.textContent=t?'가장 최근 '+agoKo(t):'';s.hidden=!t}}

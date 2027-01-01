@@ -699,15 +699,12 @@ try:
             check('모바일: 프로필 메뉴가 화면 안에', box and box['x'] >= 0 and box['x'] + box['width'] <= 390, box)
             pg.screenshot(path=OUT + '/5-mobile-menu.png')
         ctx.close()
-    # 휴대폰: PR 버튼은 한 개면 그 PR로, 여러 개면 목록을 펼친다 (조건이 붙은 목록 주소는 GitHub 앱에서 열리지 않는다)
+    # 휴대폰: GitHub 앱이 켜지는 주소로 간다 (조건이 붙은 목록 주소는 GitHub 앱에서 열리지 않는다)
     ctl(repo={'name': 't/r', 'issues': ISSUES, 'branches': BRANCHES, 'openPrs': [{'created_at': '2026-12-20T00:00:00Z', 'number': 12, 'title': '조회 고치기', 'by': 'bob'}, {'created_at': '2026-12-21T00:00:00Z', 'number': 13, 'title': '아주 긴 제목 ' * 12, 'by': 'carol'}], 'approved': {'alice': [{'number': 9, 'title': '내 것'}]}})
     ph = setup_ctx(br, (390, 844), has_touch=True, is_mobile=True)
-    pg = watch(ph.new_page()); pg.goto(APP + '/api/auth/login?return=/%3Frepo%3Dt/r'); loaded(pg); pg.wait_for_function("prInfo&&prInfo.list&&prInfo.list.length===2", timeout=8000)
-    tabs = len(ph.pages); pg.tap('.pr-pill:not(.is-ok)'); pg.wait_for_selector('.pr-list', timeout=5000)
-    hrefs = pg.evaluate("[...document.querySelectorAll('.pr-list a')].map(a=>a.href)"); cut = no_hscroll(pg)
-    check('휴대폰: 승인해야 할 PR이 여러 개면 목록이 펼쳐지고 PR마다 바로 간다', hrefs == ['https://github.com/t/r/pull/13', 'https://github.com/t/r/pull/12'] and cut and len(ph.pages) == tabs, (hrefs, cut))
-    check('휴대폰: 승인된 내 PR이 하나면 바로 그 PR로 간다', pg.get_attribute('.pr-pill.is-ok', 'href') == 'https://github.com/t/r/pull/9')
-    pg.tap('.pr-pill:not(.is-ok)'); check('휴대폰: 다시 누르면 목록이 접힌다', pg.locator('.pr-list').count() == 0)
+    pg = watch(ph.new_page()); pg.goto(APP + '/api/auth/login?return=/%3Frepo%3Dt/r'); loaded(pg); pg.wait_for_function("prInfo&&prInfo.count===2&&prInfo.mineOne===9", timeout=8000)
+    aim = [pg.get_attribute('.pr-pill:not(.is-ok)', 'href'), pg.get_attribute('.pr-pill.is-ok', 'href')]
+    check('휴대폰: PR 버튼은 GitHub 앱이 켜지는 주소로 간다 (하나면 그 PR, 여러 개면 조건 없는 목록)', aim == ['https://github.com/t/r/pulls', 'https://github.com/t/r/pull/9'], aim)
     # 맨 위에서 당기면 내용이 따라 내려오고, 놓으면 새로 받는다
     PULL = """([x,y])=>{const t=document.querySelector('.lines-card')||document.body,f=(k,a,b)=>{const p=new Touch({identifier:1,target:t,clientX:100+a,clientY:200+b});t.dispatchEvent(new TouchEvent(k,{bubbles:true,cancelable:true,touches:k==='touchend'?[]:[p],changedTouches:[p]}))};
       window.stay=1;f('touchstart',0,0);for(let i=1;i<=6;i++)f('touchmove',x*i/6,y*i/6);f('touchend',x,y)}"""

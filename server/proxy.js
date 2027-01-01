@@ -8,8 +8,8 @@ const hasOrgScope = (s) => typeof s?.scope === 'string' && s.scope.split(/[\s,]+
 
 // 승인 안 된 PR(내가 올린 것은 빼고)과 승인된 내 PR을 GitHub에 한 번만 묻는다. 비용은 1점이고, 일반 조회 한도와 따로 센다
 const PRS_QUERY = `query($wait:String!,$mine:String!){
-  wait:search(query:$wait,type:ISSUE,first:20){issueCount nodes{... on PullRequest{createdAt number title author{login}}}}
-  mine:search(query:$mine,type:ISSUE,first:20){issueCount nodes{... on PullRequest{number title}}}
+  wait:search(query:$wait,type:ISSUE,first:1){issueCount nodes{... on PullRequest{createdAt number}}}
+  mine:search(query:$mine,type:ISSUE,first:1){issueCount nodes{... on PullRequest{number}}}
 }`;
 const prsBody = (q) => JSON.stringify({ query: PRS_QUERY, variables: {
   wait: `repo:${q.owner}/${q.repo} is:pr is:open draft:false -review:approved -author:@me sort:created-desc`,
@@ -76,13 +76,12 @@ const slimOpenPrs = (data) => ({
   mine: null, // 이 방법으로는 승인된 내 PR을 알 수 없다
 });
 // 한 번에 물은 결과. 두 숫자를 모두 받았을 때만 쓴다
-// 휴대폰에서 누르면 펼쳐지는 목록 (n 번호 · t 제목 · by 올린 사람)
-const prList = (nodes) => (Array.isArray(nodes) ? nodes : []).filter((x) => Number.isInteger(x?.number))
-  .map((x) => ({ n: x.number, t: String(x.title || ''), by: typeof x.author?.login === 'string' ? x.author.login : '' }));
+// PR이 딱 하나일 때 그 번호 (휴대폰에서 누르면 바로 그 PR로 간다)
+const onlyPr = (x) => (x.issueCount === 1 && Number.isInteger(x.nodes?.[0]?.number) ? x.nodes[0].number : null);
 function slimBothPrs(d) {
   const w = d?.data?.wait, m = d?.data?.mine;
   if (!Number.isInteger(w?.issueCount) || !Number.isInteger(m?.issueCount)) return null;
-  return { count: w.issueCount, newest: typeof w.nodes?.[0]?.createdAt === 'string' ? w.nodes[0].createdAt : null, mine: m.issueCount, list: prList(w.nodes), mineList: prList(m.nodes) };
+  return { count: w.issueCount, newest: typeof w.nodes?.[0]?.createdAt === 'string' ? w.nodes[0].createdAt : null, mine: m.issueCount, one: onlyPr(w), mineOne: onlyPr(m) };
 }
 const slimOrgs = (list) => list
   .filter((o) => typeof o?.login === 'string')
