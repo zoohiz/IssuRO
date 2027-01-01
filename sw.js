@@ -35,5 +35,9 @@ self.addEventListener('notificationclick',e=>{
   e.notification.close();
   const d=e.notification.data,url=d&&typeof d.url==='string'&&d.url.startsWith('https://github.com/')?d.url:'/';
   const pr=IPHONE&&/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)$/.exec(url);
-  e.waitUntil(self.clients.openWindow(pr?'/open.html?pr='+pr[1]+'/'+pr[2]:url));
+  if(!pr)return e.waitUntil(self.clients.openWindow(url));
+  // 아이폰은 이 주소를 무시하고 이슈로만 켤 때가 있다. 누른 PR을 적어 두면 켜진 이슈로가 보고 이어서 연다(js/alerts.js의 openNoted)
+  const at=Date.now(),to='/open.html?pr='+pr[1]+'/'+pr[2]+'&at='+at;
+  const note=self.caches?self.caches.open('issuro-note').then(c=>c.put('/noted',new Response(JSON.stringify({to,at})))).catch(()=>{}):null;
+  e.waitUntil(Promise.all([self.clients.openWindow(to),note]));
 });
