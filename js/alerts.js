@@ -73,7 +73,7 @@ function askAllow(){
   session.set(ALERT_WANT,'1');watchAllow();
   const t=$('alert-toast');t.hidden=false;
   t.replaceChildren(el('b','알림이 차단돼 있어요'),el('span','주소창 왼쪽 아이콘을 눌러 알림을 허용하면 바로 켜져요.'));
-  clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,7000);
+  clearTimeout(toastTimer);toastTimer=setTimeout(hideToast,4800);
 }
 function onAllowed(){
   if(session.get(ALERT_WANT)!=='1'||!alertsCan()||Notification.permission!=='granted')return;
