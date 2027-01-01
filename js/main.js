@@ -17,7 +17,6 @@ $('setup-form').onsubmit=e=>{
   goRepo(r,e.submitter||$('setup-form').querySelector('.go-btn'));
 };
 $('token-clear').onclick=clearToken;
-$('change').onclick=()=>{location.assign('/?change=1&repo='+repo)};
 $('share').onclick=async()=>{
   // 받는 사람은 마감일을 모르니 복사하는 링크에는 함께 넣는다
   const u=new URL(repo&&repo!=='example/issuro'?repoUrl(repo,typeof dueSaved==='string'?'':due):location.href,location.href);
@@ -135,9 +134,10 @@ function saveDue(own){
   const kept=store.get(DUEKEY+repo.toLowerCase())||'';
   if(/^\d{4}-\d{2}-\d{2}$/.test(kept)&&(!due||store.get(DUEOWN+repo.toLowerCase())))due=kept;
   else if(due)saveDue();
-  tidyUrl();loadDue();syncPush();
+  tidyUrl();loadDue();
   updateDeadline();renderRate();
   const cached=readCache();
+  if(cached)keepTab();drawTabs();syncPush();
   if(cached){
     list=assemble(cached.pages,cached.branches||[]);last=cached.at?whenKo(cached.at):cached.last||'';capped=!!cached.capped;render();
     setStatus(loadedText());

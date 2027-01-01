@@ -23,12 +23,17 @@ function loginHref(){return '/api/auth/login?return='+backHref()}
 function installHref(){return '/api/auth/install?return='+backHref()}
 function loginLink(text,cls){const a=el('a',undefined,cls||'btn gh-login');a.href=loginHref();a.append(svgIcon(GH_MARK,'gh-mark'),el('span',text||'GitHub로 로그인'));return a}
 
+// 저장소 탭을 누르면 다음 화면이 로그인 상태를 다시 묻지 않고 바로 뜨게 넘겨 준다 (토큰은 들어 있지 않다)
+const passAuth=()=>{if(auth.available)session.set(AUTHPASS,JSON.stringify({at:Date.now(),auth}))};
 // 로그인 기능이 있는 서버(Vercel)인지, 로그인했는지 확인한다.
 // 이 기능이 없는 곳(정적 파일만 올린 곳)에서는 한 번 확인한 뒤 하루 동안 다시 묻지 않는다.
 async function initAuth(force){
   auth={available:false,loggedIn:false,login:'',avatar:'',expired:false,mode:'oauth',installUrl:''};
   // 예시 페이지만 따로 올린 곳(포트폴리오 등)에서는 로그인 서버가 없으니 묻지 않는다
   if(window.ISSURO_EXAMPLE)return;
+  // 저장소 탭으로 막 넘어왔으면 방금 확인한 로그인 상태를 그대로 쓴다 (한 번만, 10초 안에)
+  const pass=session.get(AUTHPASS);session.del(AUTHPASS);
+  if(!force&&pass){try{const p=JSON.parse(pass);if(Date.now()-p.at<10000&&p.auth.available===true){auth=p.auth;return}}catch{}}
   if(!force&&Date.now()<Number(store.get(NOAUTH)||0))return;
   try{
     const opt={credentials:'same-origin',cache:'no-store'};
@@ -54,6 +59,7 @@ function moveAccount(from){
   const old='oauth:'+from.toLowerCase(),now='oauth:'+auth.login.toLowerCase(),last=store.get('issue-map:picked:'+old);
   if(last){store.set('issue-map:picked:'+now,last);store.del('issue-map:picked:'+old)}
   const num=store.get('issue-map:picked:'+old+':id');if(num){store.set('issue-map:picked:'+now+':id',num);store.del('issue-map:picked:'+old+':id')}
+  const tabs=store.get(TABS_KEY+old);if(tabs){store.set(TABS_KEY+now,tabs);store.del(TABS_KEY+old)}
   dropCaches(old);dropAccountLists();
 }
 // 프로필 메뉴의 ↻: 바꾼 GitHub 아이디 · 사진만 가져온다. 돌려주는 값: 'changed' · 'same' · 'failed'
@@ -81,7 +87,7 @@ async function logout(){
   try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store'})}catch{}
   const id=identity();
   auth.loggedIn=false;auth.login='';auth.avatar='';store.set(AUTHPREF,'none');
-  if(id.startsWith('oauth:')){dropCaches(id);store.del(RECENT)}  // 비공개 저장소 이름도 남기지 않는다
+  if(id.startsWith('oauth:')){dropCaches(id);store.del(RECENT);store.del(TABS_KEY+id)}  // 비공개 저장소 이름도 남기지 않는다
   dropAccountLists();
   // 보던 저장소에 남지 않고 첫 화면으로 간다 (뒤로 가기로도 돌아오지 않게 바꿔치기)
   if(!$('dash').hidden){location.replace('/');return}
@@ -93,7 +99,7 @@ function useMode(mode){
   if(mode!=='none'&&!$('dash').hidden)refresh();
 }
 function clearToken(){
-  store.del(TOKEN);session.del(TOKEN);dropCaches('token');
+  store.del(TOKEN);session.del(TOKEN);dropCaches('token');store.del(TABS_KEY+'token');
   if(store.get(AUTHPREF)==='token')store.set(AUTHPREF,'none');
   renderAuth();renderRate();if($('token-saved'))$('token-saved').hidden=true;
 }

@@ -152,7 +152,7 @@ function syncPicked(){
   const [id,...name]=(store.get(key)||'').split(' '),moved=name.join(' ')===picked&&Number(id)>0&&all.find(x=>x.id===Number(id));if(!moved)return;
   const old=picked,d=store.get(DUEKEY+old.toLowerCase());
   if(d){store.set(DUEKEY+moved.full_name.toLowerCase(),d);store.del(DUEKEY+old.toLowerCase());if(store.get(DUEOWN+old.toLowerCase())){store.set(DUEOWN+moved.full_name.toLowerCase(),'1');store.del(DUEOWN+old.toLowerCase())}}
-  store.set(RECENT,JSON.stringify(recent().map(x=>x.toLowerCase()===old.toLowerCase()?moved.full_name:x)));
+  store.set(RECENT,JSON.stringify(recent().map(x=>x.toLowerCase()===old.toLowerCase()?moved.full_name:x)));renameTab(old,moved.full_name);
   if(store.get(PICKED+identity())===old)store.set(PICKED+identity(),moved.full_name);
   store.set(key,moved.id+' '+moved.full_name);setPicked(moved.full_name);
 }
@@ -515,7 +515,7 @@ function showExample(){
   document.title='예시 노선도 | IssuRO';$('title').textContent='예시 노선도';
   const a=$('repo-link');a.removeAttribute('href');a.textContent='예시 노선도 · 실제 저장소가 아니에요';
   for(const id of ['refresh','share'])$(id).hidden=true;
-  $('change').textContent='내 저장소로 보기';$('change').title='';$('change').removeAttribute('aria-label');$('change').onclick=()=>{location.href=window.ISSURO_HOME||'/'};
+  $('change').hidden=false;$('change').textContent='내 저장소로 보기';$('change').title='';$('change').removeAttribute('aria-label');$('change').onclick=()=>{location.href=window.ISSURO_HOME||'/'};
   updateDeadline();
   const d=exampleData();list=assemble(d.pages,d.branches);capped=false;render();
   setStatus('예시 데이터로 그린 노선도예요. GitHub를 조회하지 않아요.');

@@ -29,10 +29,38 @@ export async function removeSub(store, endpoint) {
   await command(store, ['DEL', subKey(id), ownKey(id)]);
 }
 
+// 저장소 하나만 빼기 (저장소 탭을 닫았을 때)
+export async function removeRepo(store, endpoint, repoId) {
+  const id = subId(endpoint);
+  await Promise.all([command(store, ['HDEL', repoKey(repoId), id]), command(store, ['SREM', subKey(id), String(repoId)])]);
+}
+
 export async function subsOf(store, repoId) {
   const flat = (await command(store, ['HGETALL', repoKey(repoId)])) || [], out = [];
   for (let i = 1; i < flat.length; i += 2) { try { out.push(JSON.parse(flat[i])); } catch { /* 깨진 값은 건너뛴다 */ } }
   return out;
+}
+
+// 저장소 하나를 등록한 브라우저인지
+export const hasRepo = async (store, endpoint, repoId) => (await command(store, ['SISMEMBER', subKey(subId(endpoint)), String(repoId)])) === 1;
+
+// PR의 상태: 승인됐는지(approved) · 머지되거나 닫혔는지(closed). mark는 처음 표시했을 때만 true
+const stateKey = (what, x) => `issuro:push:${what}:${x.repoId}:${x.pr}`;
+export const mark = async (store, what, x) => (await command(store, ['SET', stateKey(what, x), '1', 'NX', 'EX', TTL])) === 'OK';
+export const forget = (store, what, x) => command(store, ['DEL', stateKey(what, x)]);
+export const isMarked = async (store, what, x) => (await command(store, ['GET', stateKey(what, x)])) !== null;
+
+// 어느 브라우저에 보냈는지 기억해 두었다가, 처리된 PR의 알림을 그 브라우저에서만 지운다
+const sentKey = (tag) => `issuro:push:sent:${tag}`;
+export async function saveSent(store, tag, ids) {
+  if (!ids.length) return;
+  await command(store, ['SADD', sentKey(tag), ...ids]);
+  await command(store, ['EXPIRE', sentKey(tag), TTL]);
+}
+export async function takeSent(store, tag) {
+  const ids = (await command(store, ['SMEMBERS', sentKey(tag)])) || [];
+  if (ids.length) await command(store, ['DEL', sentKey(tag)]);
+  return ids;
 }
 
 // GitHub가 같은 신호를 다시 보내도 한 번만 알린다

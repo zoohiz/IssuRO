@@ -468,7 +468,7 @@ try:
     # 짧은 주소: 바로 열기 · 새로고침 · 저장소 바꾸기 · 공유 링크 · 없는 파일은 그대로 404
     pu = watch(ctx.new_page()); pu.goto(APP + '/t/r'); loaded(pu); u1 = pu.url; pu.reload(); loaded(pu); pu.click('#share'); pu.wait_for_timeout(150); copied = pu.evaluate('navigator.clipboard.readText()')
     check('짧은 주소로 바로 열리고 새로고침해도 그대로, 복사한 링크에는 마감일도', u1 == pu.url == APP + '/t/r' and pu.locator('.line-row').count() >= 2 and copied == APP + '/t/r?due=2099-12-31' and not pu._errs, (u1, copied, pu._errs))
-    pu.goto(APP + '/?repo=t%2Fr'); loaded(pu); check('저장소 바꾸기는 위쪽 메뉴에', pu.locator('header.bar #change').is_visible()); old = pu.url; pu.click('#change'); pu.wait_for_selector('#ticket:not([hidden])'); ch = pu.url
+    pu.goto(APP + '/?repo=t%2Fr'); loaded(pu); check('저장소 추가는 저장소 탭 옆에 · 위쪽 메뉴에는 없음', pu.locator('#repo-tabs .rt-add').is_visible() and not pu.locator('#change').is_visible()); old = pu.url; pu.click('.rt-add'); pu.wait_for_selector('#ticket:not([hidden])'); ch = pu.url
     check('예전 링크도 열리고 짧은 주소로 바뀐다 · 저장소 바꾸기', old == APP + '/t/r' and urlparse(ch).path == '/' and 'change=1' in ch, (old, ch))
     st = [ctx.request.get(APP + p).status for p in ('/js/none.js', '/api/none/x', '/server/proxy.js', '/js/main.js')]; check('짧은 주소가 다른 파일 · API 주소를 가로채지 않는다', st == [404, 404, 404, 200], st); pu.close()
     # 처음 여는 저장소: 불러오는 동안 「없어요」로 보이지 않고, 실패하면 기다리는 화면을 끝낸다
@@ -652,6 +652,17 @@ try:
     check('PR 알림: 탭을 닫아도 남의 새 PR만 보낸다', (opened(901, 'bob'), opened(901, 'alice')) == (1, 0) and len(mstate()['pushes']) == 1, mstate()['pushes'])
     pq.goto(APPP + '/?repo=push/off'); settled(pq); pq.click('#auth-slot .profile'); pq.wait_for_function("document.querySelector('.alert-help').textContent.includes('설치돼 있지 않아')", timeout=8000)
     check('PR 알림: GitHub App이 없는 저장소에서는 오지 않는다고 알려 주고, 다른 저장소 알림은 그대로다', sw() == 'true' and opened(902, 'bob') == 0 and opened(901, 'bob') == 1)
+    # 저장소 탭: 닫으면 그 저장소의 알림만 멈추고, 탭을 누르면 로그인 확인 없이 저장해 둔 노선도가 바로 뜬다
+    names = lambda: pq.evaluate("[...document.querySelectorAll('.rt-tab')].map(a=>a.title+(a.hasAttribute('aria-current')?'*':''))")
+    t1 = names(); pq._reqs.clear(); pq.click('.rt-tab >> nth=0'); pq.wait_for_url(re.compile('/push/on')); settled(pq); t2 = names(); asked = [u for u in pq._reqs if '/api/' in u]
+    check('저장소 탭: 연 순서대로 남고, 누르면 바로 바뀐다', t1 == ['push/on', 'push/off*'] and t2 == ['push/on*', 'push/off'] and pq.locator('.line-row').count() >= 2 and not any('/api/auth/me' in u or '/issues' in u for u in asked), (t1, t2, asked)); pq.screenshot(path=OUT + '/12-repo-tabs.png')
+    pq.goto(APPP + '/push/nope'); pq.wait_for_function("document.getElementById('notice').hidden===false||!loading&&!checking", timeout=8000); pq.wait_for_timeout(600); n1 = names(); pq.goto(APPP + '/push/off'); settled(pq)
+    check('저장소 탭: 열지 못한 저장소는 남지 않는다', n1[-1] == 'push/nope*' and names() == ['push/on', 'push/off*'], (n1, names()))
+    pq.click('.rt-close >> nth=0'); pq.wait_for_timeout(500)
+    check('저장소 탭을 닫으면 그 저장소의 알림도 멈춘다', names() == ['push/off*'] and opened(901, 'bob') == 0, names())
+    pq.goto(APPP + '/push/on'); settled(pq); pq.wait_for_timeout(300); back = opened(901, 'bob'); pq.click('.is-now .rt-close'); pq.wait_for_url(re.compile('/push/off')); settled(pq)
+    check('보고 있던 탭을 닫으면 옆 저장소로 간다', back == 1 and names() == ['push/off*'], (back, names()))
+    pq.goto(APPP + '/push/on'); settled(pq); pq.click('#auth-slot .profile')
     pq.click('.alert-btn'); pq.wait_for_function("document.querySelector('.alert-btn').getAttribute('aria-checked')==='false'", timeout=8000); pq.wait_for_timeout(300)
     check('PR 알림을 끄면 모든 저장소의 알림이 멈춘다', opened(901, 'bob') == 0)
     pq.click('.alert-btn'); pq.wait_for_timeout(200); pq.goto(APPP + '/?repo=push/on'); settled(pq); b = opened(901, 'bob'); pq.click('#auth-slot .profile'); pq.click('#auth-slot .menu-item.danger'); pq.wait_for_selector('#gh-login', timeout=8000)
