@@ -1,6 +1,8 @@
 // PR 알림을 받는 서비스 워커. 이슈로 탭이 닫혀 있어도 브라우저가 깨워서 실행한다. 화면 파일을 저장해 두는 일은 하지 않는다.
 'use strict';
 const ICON='/apple-touch-icon.png',LATE=60000;
+// 코드를 고쳐 배포하면 바로 교체한다. 그냥 두면 IssuRO 탭이 모두 닫힐 때까지 예전 코드가 알림을 받는다
+self.addEventListener('install',()=>self.skipWaiting());
 // 브라우저를 켜면 밀린 알림이 한꺼번에 온다. 「띄우기」와 「지우기」가 엇갈리지 않게 온 순서대로 하나씩 처리한다
 let line=Promise.resolve();
 self.addEventListener('push',e=>{

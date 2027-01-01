@@ -143,3 +143,18 @@ test('홈 화면 앱: 매니페스트와 아이콘이 있고, 예시 노선도 �
   execFileSync(process.execPath, [fileURLToPath(at('tools/build-example.mjs')), out]);
   assert.doesNotMatch(readFileSync(out, 'utf8'), /rel="manifest"|apple-mobile/);
 });
+
+test('서비스 워커: 새 코드는 바로 교체되고, 지울 알림이 없으면 아무것도 띄우지 않는다', async () => {
+  const on = {}, shown = []; let skipped = false;
+  const self = {
+    addEventListener: (k, f) => { on[k] = f; }, skipWaiting: async () => { skipped = true; },
+    registration: { showNotification: async (title, o) => { shown.push({ title, ...o }); }, getNotifications: async () => [] },
+  };
+  new Function('self', readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))(self);
+  on.install({}); assert.ok(skipped, '예전 코드가 계속 알림을 받지 않게 바로 교체한다');
+  const push = async (d) => { let job; on.push({ data: { json: () => d }, waitUntil: (p) => { job = p; } }); await job; };
+  await push({ title: '승인을 기다려요', tag: 'issuro:wait:1:2', url: 'https://github.com/a/b/pull/2', at: Date.now() });
+  assert.deepEqual(shown.map((n) => n.tag), ['issuro:wait:1:2']);
+  await push({ clear: 'issuro:wait:1:9', title: '✅ #9 PR은 처리됐어요' });
+  assert.equal(shown.length, 1, '지울 알림이 없으면 「처리됐어요」를 띄우지 않는다');
+});
