@@ -633,15 +633,15 @@ try:
     check('직접 정한 마감일을 옛날 링크가 덮어쓰지 않는다', [d1, pn.evaluate('due')] == ['2099-12-30', '2027-01-10'], (d1, pn.evaluate('due'))); cn.close()
 
     # ===== PR 알림 (웹 푸시) =====
-    # 시험 브라우저는 진짜 푸시 서버에 붙지 못하므로 구독만 흉내 내고, 나머지(스위치 · 서버 등록 · GitHub 신호 · 보내기)는 실제로 돌린다
+    # 시험 브라우저는 진짜 푸시 서버에 붙지 못하고 알림 권한도 늘 거부로 답하므로 그 둘만 흉내 내고, 나머지(스위치 · 서버 등록 · GitHub 신호 · 보내기)는 실제로 돌린다
     import hashlib, hmac
     def hook(event, d):
         raw = json.dumps(d).encode(); sig = 'sha256=' + hmac.new(b'e2e-webhook-secret-0123456789', raw, hashlib.sha256).hexdigest()
         return json.loads(urllib.request.urlopen(urllib.request.Request(APPP + '/api/webhook', data=raw, method='POST', headers={'x-github-event': event, 'x-github-delivery': 'e2e-%f' % time.time(), 'x-hub-signature-256': sig})).read())['sent']
     for n, rid in [('on', 901), ('off', 902)]: ctl(repo={'name': 'push/' + n, 'id': rid, 'issues': ISSUES, 'branches': BRANCHES})
     ctl(nextUser='alice', reset=True, installs=[{'id': 91, 'account': 'push', 'repos': ['push/on']}])
-    cq = setup_ctx(br); cq.grant_permissions(['notifications'], origin=APPP)
-    cq.add_init_script("{const K='fake-sub',mk=()=>{const s={endpoint:'%s/__push/e2e',keys:{p256dh:'%s',auth:'A'.repeat(22)}};return {...s,options:{},toJSON:()=>s,unsubscribe:async()=>{localStorage.removeItem(K);return true}}};PushManager.prototype.getSubscription=async()=>localStorage.getItem(K)?mk():null;PushManager.prototype.subscribe=async()=>{localStorage.setItem(K,'1');return mk()}}" % (GH, VAPID['publicKey']))
+    cq = setup_ctx(br)
+    cq.add_init_script("Object.defineProperty(Notification,'permission',{get:()=>'granted'});{const K='fake-sub',mk=()=>{const s={endpoint:'%s/__push/e2e',keys:{p256dh:'%s',auth:'A'.repeat(22)}};return {...s,options:{},toJSON:()=>s,unsubscribe:async()=>{localStorage.removeItem(K);return true}}};PushManager.prototype.getSubscription=async()=>localStorage.getItem(K)?mk():null;PushManager.prototype.subscribe=async()=>{localStorage.setItem(K,'1');return mk()}}" % (GH, VAPID['publicKey']))
     pq = watch(cq.new_page()); pq.goto(APPP + '/api/auth/login?return=/%3Frepo%3Dpush/on'); settled(pq); pq.click('#auth-slot .profile')
     sw = lambda: pq.get_attribute('.alert-btn', 'aria-checked')
     opened = lambda rid, who: hook('pull_request', {'action': 'opened', 'pull_request': {'number': 7, 'title': 'x', 'state': 'open', 'draft': False, 'user': {'login': who, 'id': 1 if who == 'alice' else 2}}, 'repository': {'id': rid, 'full_name': 'push/on', 'private': False}})
