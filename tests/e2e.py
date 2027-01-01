@@ -648,7 +648,7 @@ try:
     # 차단한 뒤 켜면: 허용으로 바꾸는 방법을 팝업으로 알려 주고, 바꾸면 켠다
     perm = lambda v: pq.evaluate("v=>localStorage.setItem('fake-perm',v)", v)
     perm('denied'); pq.click('.alert-btn'); pq.wait_for_selector('#unblock[open]'); u1 = pq.inner_text('#unblock'), sw(); pq.screenshot(path=OUT + '/10-alert-blocked.png')
-    pq.click('.unblock-ok'); u2 = pq.inner_text('.unblock-msg'); pq.click('#unblock .btn >> nth=0'); u3 = pq.locator('#unblock').count(), pq.locator('#auth-slot .auth-menu').is_visible()
+    pq.click('.unblock-ok'); u2 = pq.inner_text('.unblock-msg'); pq.click('#unblock .btn >> nth=0'); pq.wait_for_selector('#unblock', state='detached', timeout=3000); u3 = pq.locator('#unblock').count(), pq.locator('#auth-slot .auth-menu').is_visible()
     check('PR 알림: 차단돼 있으면 사이트 설정에서 허용으로 바꾸라는 팝업이 뜬다', '허용' in u1[0] and u1[1] == 'false' and '아직 차단' in u2 and u3 == (0, True), (u1, u2, u3))
     pq.click('.alert-btn'); pq.wait_for_selector('#unblock[open]'); perm('granted'); pq.click('.unblock-ok'); pq.wait_for_function("document.querySelector('.alert-btn').getAttribute('aria-checked')==='true'&&!document.querySelector('.alert-btn').disabled", timeout=8000)
     u4 = pq.locator('#unblock').count(); pq.click('.alert-btn'); pq.wait_for_function("document.querySelector('.alert-btn').getAttribute('aria-checked')==='false'&&!document.querySelector('.alert-btn').disabled", timeout=8000)
