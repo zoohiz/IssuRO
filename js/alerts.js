@@ -22,14 +22,14 @@ function alertPrs(p){
   const top=cut||old.cut?Math.max(0,...old.w):0;
   // 하나면 그 PR로, 여러 개면 GitHub의 그 목록으로 간다
   const go=(l,query)=>'https://github.com/'+repo+(l.length===1?'/pull/'+l[0].n:'/pulls?q='+encodeURIComponent(query));
-  const say=(fresh,title,ask,url)=>{
+  const say=(fresh,title,ask,url,brief)=>{
     if(!fresh.length)return;
-    const body=ask+'\n'+fresh.slice(0,3).map(x=>(x.by?'@'+x.by+' ':'')+'#'+x.n+' '+x.t).join('\n')+(fresh.length>3?'\n외 '+(fresh.length-3)+'개':'')+'\n'+repo;
+    const body=ask+'\n'+(brief?repo:fresh.slice(0,3).map(x=>(x.by?'@'+x.by+' ':'')+'#'+x.n+' '+x.t).join('\n')+(fresh.length>3?'\n외 '+(fresh.length-3)+'개':'')+'\n'+repo);
     notify(title,body,'issuro:'+repo+':'+fresh.map(x=>x.n).join(','),url);
   };
   const waits=p.waits.filter(x=>!old.w.includes(x.n)&&x.n>top),mines=p.mines.filter(x=>!old.m.includes(x.n)),w=waits.length,m=mines.length;
   const first=waits[0];
-  say(waits,w>1?'👀 승인을 기다리는 PR이 '+w+'개 왔어요!':w?'👀 '+(first.by?'@'+first.by+'님의 ':'')+'#'+first.n+' PR이 승인을 기다려요!':'','지금 한번 봐 주세요 🙌',go(waits,prQuery()));
+  say(waits,w>1?'👀 승인을 기다리는 PR이 '+w+'개 왔어요!':w?'👀 '+(first.by?'@'+first.by+'님의 ':'')+'#'+first.n+' PR이 승인을 기다려요!':'','지금 한번 봐 주세요 🙌',go(waits,prQuery()),w===1);  // 하나면 누구의 몇 번인지 제목에 있으니 되풀이하지 않는다
   say(mines,m>1?'🎉 내 PR '+m+'개가 승인됐어요!':'🎉 내 PR이 승인됐어요!','이제 머지해 주세요 🚀',go(mines,myPrQuery()));
 }
 // 탭을 보고 있지 않을 때: 이슈는 쉬고 PR만 확인한다. 이어서 실패하면 간격을 최대 10분까지 늘린다
