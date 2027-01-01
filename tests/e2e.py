@@ -720,11 +720,19 @@ try:
     # 시험 브라우저는 모르는 주소(github://)를 만나면 화면을 오류 페이지로 바꾸므로, 그 한 줄만 기록으로 바꿔 넣는다
     ph.route('**/js/open.js', lambda r: r.fulfill(status=200, body=r.fetch().text().replace("location.href='github://'+pr", "window.app='github://'+pr"), headers={'content-type': 'text/javascript'}))
     op = ph.new_page(); op.goto(APP + '/open.html?pr=t/r/9'); first = op.evaluate("[window.app,document.querySelector('#web').href,location.pathname]"); op.wait_for_url('https://github.com/t/r/pull/9', timeout=8000)
-    op.goto(APP + '/open.html?pr=t/r/9'); op.evaluate("setTimeout(()=>{for(const h of [true,false]){Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}},100)"); op.wait_for_selector('#dash', state='attached', timeout=8000)
+    op.goto(APP + '/open.html?pr=t/r/9'); op.evaluate("[[true,100],[false,1900]].forEach(([h,t])=>setTimeout(()=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))},t))"); op.wait_for_selector('#dash', state='attached', timeout=8000)
     back = op.evaluate('location.pathname'); op.close()
     check('아이폰 알림: GitHub 앱을 열고, 앱이 없으면 웹으로, 앱에 다녀오면 노선도로 간다', first == ['github://github.com/t/r/pull/9', 'https://github.com/t/r/pull/9', '/t/r'] and back == '/t/r', (first, back))
     op = ph.new_page(); op.goto(APP + '/manifest.json'); op.evaluate("u=>{setTimeout(()=>{location.href=u},50)}", APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
     check('아이폰 알림: 잘못된 주소면 이슈로 첫 화면으로 간다', op.url.startswith(APP + '/') and 'open.html' not in op.url, op.url); op.close()
+    # 아이폰이 주소를 무시하고 이슈로만 켰을 때: 서비스 워커가 적어 둔 PR로 이어서 가고, 한 번만 연다
+    ip = setup_ctx(br, (390, 844), has_touch=True, is_mobile=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148')
+    ip.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
+    ip.route('**/js/open.js', lambda r: r.fulfill(status=200, body=r.fetch().text().replace("location.href='github://'+pr", "window.app='github://'+pr"), headers={'content-type': 'text/javascript'}))
+    op = ip.new_page(); op.goto(APP + '/'); op.wait_for_selector('#dash', state='attached')
+    op.evaluate("async()=>{const at=Date.now();await (await caches.open('issuro-note')).put('/noted',new Response(JSON.stringify({to:'/open.html?pr=t/r/9&at='+at,at})));setTimeout(()=>document.dispatchEvent(new Event('visibilitychange')),50)}")
+    op.wait_for_function('window.app', timeout=8000); app = op.evaluate('window.app'); op.goto(APP + '/'); op.wait_for_timeout(3200)
+    check('아이폰 알림: 이슈로만 켜져도 누른 PR로 이어서 가고, 한 번만 연다', app == 'github://github.com/t/r/pull/9' and op.evaluate('window.app===undefined') and 'github.com' not in op.url, (app, op.url)); ip.close()
     ph.close()
     br.close()
 except Exception as e:

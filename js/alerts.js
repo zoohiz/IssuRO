@@ -117,3 +117,16 @@ function alertSwitch(){
 }
 // 노선도를 열 때: 등록이 끝나면 이미 그려 둔 스위치의 설명도 맞춘다
 async function syncPush(){await registerPush();for(const w of document.querySelectorAll('.menu-alert'))if(w.redraw)w.redraw();if(session.get(ALERT_WANT)==='1'){watchAllow();onAllowed()}}
+// 아이폰: 알림을 눌렀는데 이슈로만 켜졌을 때, 서비스 워커가 적어 둔 PR로 이어서 간다. 1분 안에 누른 것만, 한 번만 연다
+async function openNoted(){
+  try{
+    const r=await (await caches.open('issuro-note')).match('/noted');if(!r)return;
+    const n=await r.json();if(!(n.at>Number(store.get('issue-map:note-done')||0))||Date.now()-n.at>60e3||!/^\/open\.html\?/.test(n.to))return;
+    store.set('issue-map:note-done',String(n.at));location.replace(n.to);
+  }catch{}
+}
+if(/iPhone|iPod/.test(navigator.userAgent)&&'caches' in window){
+  // 적는 것이 화면보다 조금 늦을 수 있어 몇 번 본다
+  const look=()=>{if(!document.hidden)for(const t of [0,400,1200,2500])setTimeout(openNoted,t)};
+  look();document.addEventListener('visibilitychange',look);window.addEventListener('pageshow',e=>{if(e.persisted)look()});
+}

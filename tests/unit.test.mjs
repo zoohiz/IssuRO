@@ -168,7 +168,7 @@ test('서비스 워커: 알림을 누르면 아이폰은 앱을 여는 화면으
     return opened;
   };
   const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)', pc = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', pr = 'https://github.com/a-b/c.d/pull/12';
-  assert.deepEqual(click(iphone, pr), ['/open.html?pr=a-b/c.d/12']);
+  assert.match(click(iphone, pr).join(), /^\/open\.html\?pr=a-b\/c\.d\/12&at=\d+$/);
   assert.deepEqual(click(pc, pr), [pr]);
   assert.deepEqual([click(iphone, 'https://evil.example/a/b/pull/1'), click(pc, undefined)], [['/'], ['/']]);
 });
