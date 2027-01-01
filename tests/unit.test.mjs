@@ -158,3 +158,17 @@ test('서비스 워커: 새 코드는 바로 교체되고, 지울 알림이 없�
   await push({ clear: 'issuro:wait:1:9', title: '✅ #9 PR은 처리됐어요' });
   assert.equal(shown.length, 1, '지울 알림이 없으면 「처리됐어요」를 띄우지 않는다');
 });
+
+test('서비스 워커: 알림을 누르면 아이폰은 앱을 여는 화면으로, 다른 기기는 PR 주소로 간다', () => {
+  const click = (userAgent, url) => {
+    const on = {}, opened = [];
+    const self = { navigator: { userAgent }, addEventListener: (k, f) => { on[k] = f; }, clients: { openWindow: async (u) => { opened.push(u); } } };
+    new Function('self', readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))(self);
+    on.notificationclick({ notification: { close() {}, data: { url } }, waitUntil() {} });
+    return opened;
+  };
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)', pc = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', pr = 'https://github.com/a-b/c.d/pull/12';
+  assert.deepEqual(click(iphone, pr), ['/open.html?pr=a-b/c.d/12']);
+  assert.deepEqual(click(pc, pr), [pr]);
+  assert.deepEqual([click(iphone, 'https://evil.example/a/b/pull/1'), click(pc, undefined)], [['/'], ['/']]);
+});
