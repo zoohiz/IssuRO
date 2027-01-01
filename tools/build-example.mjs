@@ -21,7 +21,7 @@ html = html.replace(/<script defer src="[^"]+"><\/script>\n?/g, '');
 const safe = (code) => code.replace(/<\/script/gi, '<\\/script');
 html = html.replace('<link rel="stylesheet" href="/css/style.css">', () => `<style>\n${read('css/style.css')}\n</style>`);
 // 탭 아이콘도 파일 안에 넣는다 (다른 사이트에 올려도 IssuRO 로고가 나오게)
-html = html.replace(/<link rel="(?:icon|apple-touch-icon)"[^>]*>\n?/g, '');
+html = html.replace(/<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>\n?|<meta name="apple-mobile[^>]*>\n?/g, '');
 html = html.replace('<link rel="stylesheet"', () => `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(read('favicon.svg').trim())}">\n<link rel="stylesheet"`);
 html = html.replace(/<title>[^<]*<\/title>/, '<title>예시 노선도 | IssuRO</title>');
 html = html.replace(/href="\/"/g, `href="${HOME}"`);

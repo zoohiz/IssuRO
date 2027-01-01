@@ -1013,7 +1013,8 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .sync-tip::before{content:"";position:absolute;right:13px;top:-4px;width:9px;height:9px;background:inherit;transform:rotate(45deg)}
 .menu-sync:hover+.sync-tip,.menu-sync:focus-visible+.sync-tip,.sync-tip.show{opacity:1;visibility:visible}
 .menu-auto{margin:10px 2px 0;font-size:13.5px;line-height:1.5;color:#4A4A5E}
-.menu-sub{margin-bottom:4px}.menu-auto+.menu-item,.menu-alert+.menu-item{margin-top:14px}
+.menu-sub{margin-bottom:4px}.menu-auto+.menu-item,.menu-alert+.menu-item,.menu-home+.menu-item{margin-top:14px}
+.menu-home{margin-top:10px;padding-top:10px;border-top:1px solid var(--rule)}
 /* 예시 노선도에서만 쓰는 버튼 */
 #change[hidden],#change[hidden]+.h-sep{display:none}
 /* 저장소 탭: 띄워 둔 저장소를 오간다. 많으면 옆으로 넘기고 「저장소 추가」는 늘 보인다 */
@@ -1045,6 +1046,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .alert-toast b{font-weight:800}.alert-toast svg{flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .at-bell{width:42px;height:42px;padding:9px;border-radius:12px;background:#FFF0EA;color:#C2410C}
 .alert-toast span{display:block;margin-top:1px;font-size:13.5px;color:var(--muted)}
+.alert-toast.is-app{transform-origin:50% 0}.alert-toast.is-app::before{display:none}
 @keyframes alert-toast{0%,100%{opacity:0;transform:translateY(-8px) scale(.96)}7%,94%{opacity:1;transform:none}}
 @media(max-width:760px){.alert-toast{--tip:54px;left:12px;top:16px}}
 @media(prefers-reduced-motion:reduce){.alert-toast{animation:none}}

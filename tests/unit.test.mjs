@@ -129,3 +129,17 @@ test('예시 노선도 파일: 화면 코드를 모두 담은 HTML 하나로 만
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('홈 화면 앱: 매니페스트와 아이콘이 있고, 예시 노선도 파일에는 넣지 않는다', () => {
+  const at = (p) => new URL('../' + p, import.meta.url);
+  const m = JSON.parse(readFileSync(at('manifest.json'), 'utf8')), html = readFileSync(at('index.html'), 'utf8');
+  assert.equal(m.display, 'standalone'); assert.equal(m.start_url, '/');
+  for (const i of m.icons) {
+    const png = readFileSync(at(i.src.slice(1)));
+    assert.equal(png.readUInt32BE(16) + 'x' + png.readUInt32BE(20), i.sizes);
+  }
+  assert.match(html, /<link rel="manifest" href="\/manifest\.json">/); assert.match(html, /name="apple-mobile-web-app-capable" content="yes"/);
+  const out = path.join(mkdtempSync(path.join(tmpdir(), 'issuro-')), 'example.html');
+  execFileSync(process.execPath, [fileURLToPath(at('tools/build-example.mjs')), out]);
+  assert.doesNotMatch(readFileSync(out, 'utf8'), /rel="manifest"|apple-mobile/);
+});
