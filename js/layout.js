@@ -48,7 +48,7 @@ function drawBrief(){
   card('고쳐야 할 이슈','선행 번호가 틀렸거나 담당자가 없으면 노선도가 잘못 그려져요',chk);
   const more=$('brief-more');if(more)more.hidden=lastRanking.length<2&&rows.length<2;
 }
-// 「지금 확인할 것」 옆: 승인 안 된 PR · 승인된 내 PR. 칸은 처음부터 그려 두고, 값이 오면 숫자 · 상태 점 · 시각만 바꾼다
+// 「지금 확인할 것」 옆: 승인해야 할 PR · 승인된 내 PR. 칸은 처음부터 그려 두고, 값이 오면 숫자 · 상태 점 · 시각만 바꾼다
 let prFor='';
 function buildPrs(box){
   const pill=(id,mark,name,query,tip)=>{
@@ -60,7 +60,8 @@ function buildPrs(box){
     t.append(el('b',tip[0]),...tip.slice(1).map(x=>el('span',x)));wrap.append(a,t);box.append(wrap);
   };
   box.replaceChildren();
-  pill('wait','','승인 안 된 PR',prQuery(),['아직 승인이 없는 PR이에요','내가 올린 PR도 함께 세요.','누르면 GitHub에서 볼 수 있어요.']);
+  // 로그인하지 않으면 내 PR을 가려낼 수 없으니 「승인해야 할」이라고 하지 않는다
+  pill('wait','',authMode()==='none'?'승인 안 된 PR':'승인해야 할 PR',prQuery(),['아직 승인이 없는 PR이에요',authMode()==='none'?'누가 올렸든 모두 세요.':'내가 올린 PR은 빼고 세요.','누르면 GitHub에서 볼 수 있어요.']);
   box.append(el('span',undefined,'pr-ago'));
   if(authMode()==='none')return;  // 로그인하지 않으면 누가 나인지 알 수 없다
   const sep=el('span',undefined,'pr-sep');sep.setAttribute('aria-hidden','true');box.append(sep);

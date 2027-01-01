@@ -1013,14 +1013,24 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .sync-tip::before{content:"";position:absolute;right:13px;top:-4px;width:9px;height:9px;background:inherit;transform:rotate(45deg)}
 .menu-sync:hover+.sync-tip,.menu-sync:focus-visible+.sync-tip,.sync-tip.show{opacity:1;visibility:visible}
 .menu-auto{margin:10px 2px 0;font-size:13.5px;line-height:1.5;color:#4A4A5E}
-.menu-sub{margin-bottom:4px}.menu-auto+.menu-item{margin-top:14px}
+.menu-sub{margin-bottom:4px}.menu-auto+.menu-item,.menu-alert+.menu-item{margin-top:14px}
+/* PR 알림 스위치 */
+.menu-alert{margin-top:10px;padding-top:6px;border-top:1px solid var(--rule)}
+.alert-btn{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 2px;border:0;background:none;font-size:15px;font-weight:700;color:var(--ink);text-align:left}
+.alert-btn i{position:relative;flex:none;width:42px;height:24px;border-radius:99px;background:#8F8BA6;transition:background .15s}
+.alert-btn i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.alert-btn[aria-checked="true"] i{background:var(--primary)}.alert-btn[aria-checked="true"] i::after{transform:translateX(18px)}
+.alert-help{margin:0 2px;font-size:13px;line-height:1.5;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.alert-btn i,.alert-btn i::after{transition:none}}
 
 /* 「지금 확인할 것」은 노선도 바로 위. 접으면 카드마다 가장 급한 것 한 줄, 펼치면 5개까지 */
 .lay-hrow{margin:26px 0 12px}
 .lay-brief{margin-bottom:24px}
 .brief-card{padding:15px 20px 13px}
 .brief-card h3{font-size:16px;color:var(--ink);margin-bottom:9px}
-.brief-sub{font-size:13.5px;margin-bottom:8px}
+.brief-sub{font-size:13.5px;margin-bottom:14px}
+/* 옆 카드가 길어져도 줄을 늘리거나 가운데로 밀지 않고, 세 카드의 첫 줄 높이를 맞춘다 */
+.brief-list{align-content:start}
 .lay-brief:not(.is-open) .brief-list li:nth-child(n+2){display:none}
 .brief-check{display:flex;align-items:center;gap:9px;width:calc(100% + 12px);margin:0 -6px;padding:5px 6px;border:0;border-radius:8px;background:none;text-align:left;font-size:15px;line-height:1.6}
 .brief-check b{flex:none;color:var(--primary);font-weight:800}
@@ -1030,7 +1040,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .brief-toggle{margin-left:auto;border:0;background:none;padding:6px 4px;font-size:14.5px;font-weight:700;color:var(--primary)}
 .brief-toggle::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 3px 8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .brief-toggle[aria-expanded="true"]::after{margin-bottom:-1px;transform:rotate(225deg)}
-@media(max-width:760px){.lay-brief{gap:8px}.brief-card{padding:13px 15px 11px;border-radius:14px}.brief-card h3{font-size:15px;margin-bottom:8px}.brief-sub{font-size:13px;margin-bottom:5px}.lay-hrow .lay-h{flex:1}.brief-toggle{order:1}.lay-pr{order:2;flex-basis:100%}}
+@media(max-width:760px){.lay-brief{gap:8px}.brief-card{padding:13px 15px 11px;border-radius:14px}.brief-card h3{font-size:15px;margin-bottom:8px}.brief-sub{font-size:13px;margin-bottom:9px}.lay-hrow .lay-h{flex:1}.brief-toggle{order:1}.lay-pr{order:2;flex-basis:100%}}
 
 /* 스크롤바: 포트폴리오 · TIL과 같게. 기본 스크롤바를 숨기고 스크롤할 때만 보이는 얇은 회색 막대를 그린다 (js/scroll-thumb.js).
    화면 비율(--zoom)과 상관없이 같은 굵기로 보이게 줄어든 만큼 늘린다. 휴대폰은 기본 그대로 */

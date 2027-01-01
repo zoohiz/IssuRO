@@ -138,13 +138,13 @@ function authBox(onMap){
     // GitHub App 로그인은 저장소 고르기 목록에 비공개도 볼 수 있다고 적혀 있어 여기서 되풀이하지 않는다
     if(auth.mode!=='app')menu.append(el('p','공개 저장소만 볼 수 있어요. 비공개 저장소는 개인 토큰을 써 주세요.','menu-sub'));
     if(onMap)menu.querySelector('.menu-top').append(syncButton());
-    if(onMap)menu.append(autoNote());
+    if(onMap)menu.append(autoNote(),...(alertsCan()?[alertSwitch()]:[]));
     if(getToken())menu.append(menuButton('저장된 개인 토큰 쓰기',()=>useMode('token')));
     menu.append(outButton('로그아웃',logout));
   }else{
     btn.append(el('span','개인 토큰','who-name'));btn.setAttribute('aria-label','개인 토큰 메뉴');
     menu.append(menuTop('개인 토큰','개인 토큰으로 조회 중'),rateBox(),el('p','토큰 권한이 있으면 비공개 저장소도 볼 수 있어요.','menu-sub'));
-    if(onMap)menu.append(autoNote());
+    if(onMap)menu.append(autoNote(),...(alertsCan()?[alertSwitch()]:[]));
     if(auth.available)menu.append(auth.loggedIn?menuButton('GitHub 로그인으로 바꾸기',()=>useMode('oauth')):loginLink('GitHub로 로그인','menu-item gh-inline'));
     menu.append(outButton('개인 토큰 지우기',clearToken));
   }
