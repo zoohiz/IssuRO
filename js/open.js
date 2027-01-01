@@ -21,5 +21,16 @@
     // 앱에 다녀오면 노선도를 보여 준다. 켜지면서 잠깐 깜빡인 것은 다녀온 것이 아니다
     if(hid&&Date.now()-hid>1500){clearTimeout(timer);location.replace(map)}else hid=0;
   });
+  // 「이슈로로 가기」: 지하철이 IssuRO 역으로 되돌아간 다음 노선도를 연다
+  document.getElementById('back').onclick=e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey)return;
+    e.preventDefault();clearTimeout(timer);
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return location.replace(map);
+    document.querySelector('h1').textContent='IssuRO로 돌아가는 중이에요';document.querySelector('.else').style.visibility='hidden';
+    for(const [n,to] of [['.run span','translateX(0)'],['.rail i','scaleX(.12)']]){
+      const x=document.querySelector(n);x.animate([{transform:getComputedStyle(x).transform},{transform:to}],{duration:550,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'});
+    }
+    setTimeout(()=>location.replace(map),600);
+  };
   go();
 })();

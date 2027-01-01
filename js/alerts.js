@@ -113,7 +113,24 @@ function alertSwitch(){
     }finally{b.disabled=false}
   };
   b.onclick=e=>{e.stopPropagation();flip()};
+  if(/iPhone|iPod/.test(navigator.userAgent)&&alertsOn())w.append(testNote());
   w.flip=flip;w.redraw=()=>draw();draw();return w;
+}
+// 시험용(확인이 끝나면 지운다): 실제 PR 알림과 같은 모양 · 같은 코드로 하나 띄워서, 눌렀을 때 GitHub 앱이 켜지는지 본다
+function testNote(){
+  const t=el('button','시험 알림 보내기','btn test-note');t.type='button';t.style.cssText='width:100%;margin-top:8px';
+  t.onclick=async e=>{
+    e.stopPropagation();t.disabled=true;
+    try{
+      // 예전 서비스 워커가 남아 있으면 예전처럼 움직이므로, 새 코드로 바뀐 다음 띄운다
+      const reg=await pushReg();await reg.update().catch(()=>{});
+      for(let i=0;i<50&&(reg.installing||reg.waiting);i++)await new Promise(r=>setTimeout(r,100));
+      await reg.showNotification('👀 시험 알림이에요',{body:'누르면 GitHub 앱에서 PR #104가 열려야 해요.\nzoohiz/IssuRO',tag:'issuro:test',icon:'/apple-touch-icon.png',data:{url:'https://github.com/zoohiz/IssuRO/pull/104'}});
+      t.textContent='보냈어요 · 다시 보내기';
+    }catch{t.textContent='보내지 못했어요 · 다시 보내기'}
+    t.disabled=false;
+  };
+  return t;
 }
 // 노선도를 열 때: 등록이 끝나면 이미 그려 둔 스위치의 설명도 맞춘다
 async function syncPush(){await registerPush();for(const w of document.querySelectorAll('.menu-alert'))if(w.redraw)w.redraw();if(session.get(ALERT_WANT)==='1'){watchAllow();onAllowed()}}

@@ -715,6 +715,10 @@ try:
     check('당겨서 새로고침: 조금만 당기거나, 옆으로 밀거나, 맨 위가 아니면 하지 않는다', kept == [True] * 3, kept)
     pg.evaluate("scrollTo(0,0)"); pg._reqs.clear(); pg.evaluate(PULL, [0, 200]); held = pg.evaluate(DOWN); pg.wait_for_function(DOWN + "===''", timeout=8000); settled(pg)
     check('당겨서 새로고침: 내용이 내려온 채로 이슈와 PR을 새로 받고 제자리로 돌아간다', held == 'translateY(64px)' and pg.evaluate('window.stay===1') and any('/api/github/issues' in u for u in pg._reqs) and any('open-prs' in u for u in pg._reqs) and not pg._errs, (held, pg._reqs, pg._errs))
+    # 맨 위로 버튼: 내려가면 나타나고, 누르면 맨 위로 간 뒤 사라진다
+    pg.evaluate("scrollTo(0,0)"); pg.wait_for_function("!document.querySelector('.to-top').classList.contains('is-on')"); pg.evaluate("scrollTo(0,document.body.scrollHeight)"); pg.wait_for_selector('.to-top.is-on', timeout=5000)
+    tb = pg.locator('.to-top').bounding_box(); pg.click('.to-top'); pg.wait_for_function("scrollY===0&&!document.querySelector('.to-top').classList.contains('is-on')", timeout=8000)
+    check('맨 위로 버튼: 내려가면 나타나고, 누르면 맨 위로 간다', tb['width'] == 44 and tb['x'] + tb['width'] <= 390, tb)
     # 알림에서 온 화면: GitHub 앱이 없으면 웹으로 열고, 앱에 다녀오면 그 저장소의 노선도로 간다
     ph.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
     # 시험 브라우저는 모르는 주소(github://)를 만나면 화면을 오류 페이지로 바꾸므로, 그 한 줄만 기록으로 바꿔 넣는다
@@ -724,6 +728,8 @@ try:
     back = op.evaluate('location.pathname'); op.close()
     check('아이폰 알림: GitHub 앱을 열고, 앱이 없으면 웹으로, 앱에 다녀오면 노선도로 간다', first == ['github://github.com/t/r/pull/9', 'https://github.com/t/r/pull/9', '/t/r'] and back == '/t/r', (first, back))
     op = ph.new_page(); op.goto(APP + '/manifest.json'); op.evaluate("u=>{setTimeout(()=>{location.href=u},50)}", APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
+    op.goto(APP + '/open.html?pr=t/r/9'); op.click('#back'); turned = op.inner_text('h1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
+    check('아이폰 알림: 「이슈로로 가기」를 누르면 웹으로 넘어가지 않고 노선도로 간다', '돌아가는' in turned and 'github.com' not in op.url, (turned, op.url)); op.goto(APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
     check('아이폰 알림: 잘못된 주소면 이슈로 첫 화면으로 간다', op.url.startswith(APP + '/') and 'open.html' not in op.url, op.url); op.close()
     # 아이폰이 주소를 무시하고 이슈로만 켰을 때: 서비스 워커가 적어 둔 PR로 이어서 가고, 한 번만 연다
     ip = setup_ctx(br, (390, 844), has_touch=True, is_mobile=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148')
