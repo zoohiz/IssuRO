@@ -1237,16 +1237,6 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
   .donebox{font-size:17px}.donebox ul{margin-top:14px;gap:10px}
 }
 
-/* 휴대폰: 승인해야 할 PR · 승인된 내 PR을 누르면 펼쳐지는 목록 */
-.pr-list{flex-basis:100%;min-width:0;margin:2px 0 4px;padding:4px 0;list-style:none;background:#fff;border:1.5px solid var(--edge);border-radius:14px}
-.pr-list li+li{border-top:1px solid var(--rule)}
-.pr-list a{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 14px;color:var(--ink);font-size:14.5px;text-decoration:none}
-.pr-list b{flex:none;color:var(--primary)}
-.pr-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pr-by{flex:none;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--muted)}
-.pr-all{flex:1;text-align:center;font-weight:700;color:var(--primary)}
-.pr-pill[aria-expanded] .pr-go{transform:rotate(90deg)}.pr-pill[aria-expanded="true"] .pr-go{transform:rotate(-90deg)}
-
 /* 당겨서 새로고침 (휴대폰, js/pull.js). 포트폴리오 · TIL과 같은 표시: 당긴 만큼 살이 하나씩 켜지고, 놓으면 돈다 */
 .pull-spin{position:fixed;z-index:5;left:50%;width:24px;height:24px;margin-left:-12px;opacity:0;pointer-events:none}
 .pull-spin i{position:absolute;left:11px;top:0;width:2.5px;height:7px;border-radius:2px;background:#6b6880;transform-origin:50% 12px;transform:rotate(calc(var(--i) * 45deg));opacity:clamp(0,var(--on,0) - var(--i),1)}

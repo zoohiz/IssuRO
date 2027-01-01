@@ -66,16 +66,16 @@ const prQuery=()=>'is:pr is:open draft:false -review:approved'+(authMode()==='no
 const myPrQuery=()=>'is:pr is:open draft:false review:approved author:@me';
 const prKey=()=>PRCOUNT+identity()+':'+repo.toLowerCase();
 let prInfo;
-// 휴대폰에서 누르면 보여 줄 PR 목록 (최대 20개): n 번호 · t 제목 · by 올린 사람
-const prList=nodes=>(Array.isArray(nodes)?nodes:[]).filter(x=>x&&Number.isInteger(x.number)).map(x=>({n:x.number,t:String(x.title||''),by:x.author&&x.author.login||x.user&&x.user.login||''}));
+// PR이 딱 하나일 때 그 번호 (휴대폰에서 누르면 바로 그 PR로 간다)
+const onlyPr=(n,nodes)=>n===1&&nodes&&nodes[0]&&Number.isInteger(nodes[0].number)?nodes[0].number:null;
 function readPrs(){try{const p=JSON.parse(store.get(prKey())||'null');return p&&Number.isInteger(p.count)?p:null}catch{return null}}
 // 개인 토큰: 두 숫자를 한 번에 묻는다 (로그인했을 때는 서버가 같은 일을 한다)
 async function bothPrs(){
-  const s=x=>'repo:'+repo+' '+x,query='query($wait:String!,$mine:String!){wait:search(query:$wait,type:ISSUE,first:20){issueCount nodes{... on PullRequest{createdAt number title author{login}}}} mine:search(query:$mine,type:ISSUE,first:20){issueCount nodes{... on PullRequest{number title}}}}';
+  const s=x=>'repo:'+repo+' '+x,query='query($wait:String!,$mine:String!){wait:search(query:$wait,type:ISSUE,first:1){issueCount nodes{... on PullRequest{createdAt number}}} mine:search(query:$mine,type:ISSUE,first:1){issueCount nodes{... on PullRequest{number}}}}';
   try{
     const r=await fetch('https://api.github.com/graphql',{method:'POST',headers:headers(),cache:'no-store',body:JSON.stringify({query,variables:{wait:s(prQuery()+' sort:created-desc'),mine:s(myPrQuery())}})});
     const d=r.ok?(await r.json()).data:null,w=d&&d.wait,m=d&&d.mine;
-    return w&&m&&Number.isInteger(w.issueCount)&&Number.isInteger(m.issueCount)?{count:w.issueCount,newest:w.nodes&&w.nodes[0]?w.nodes[0].createdAt:null,mine:m.issueCount,list:prList(w.nodes),mineList:prList(m.nodes)}:null;
+    return w&&m&&Number.isInteger(w.issueCount)&&Number.isInteger(m.issueCount)?{count:w.issueCount,newest:w.nodes&&w.nodes[0]?w.nodes[0].createdAt:null,mine:m.issueCount,one:onlyPr(w.issueCount,w.nodes),mineOne:onlyPr(m.issueCount,m.nodes)}:null;
   }catch{return null}
 }
 let prAsk=0;
@@ -85,13 +85,13 @@ async function loadPrs(){
     if(authMode()==='oauth'){const r=await ghGet('open-prs',1);if(r.ok)p=await r.json()}
     else if(authMode()==='token')p=await bothPrs();
     if(!p&&authMode()!=='oauth'){
-      const r=await fetch('https://api.github.com/search/issues?q='+encodeURIComponent('repo:'+repo+' '+prQuery())+'&sort=created&order=desc&per_page=20',{headers:headers(),cache:'no-store'});
-      if(r.ok){const d=await r.json();p={count:d.total_count,newest:d.items&&d.items[0]?d.items[0].created_at:null,list:prList(d.items)}}
+      const r=await fetch('https://api.github.com/search/issues?q='+encodeURIComponent('repo:'+repo+' '+prQuery())+'&sort=created&order=desc&per_page=1',{headers:headers(),cache:'no-store'});
+      if(r.ok){const d=await r.json();p={count:d.total_count,newest:d.items&&d.items[0]?d.items[0].created_at:null,one:onlyPr(d.total_count,d.items)}}
     }
   }catch{}
   if(key!==prKey()||ask!==prAsk)return;  // 늦게 온 예전 답은 버린다
   // 확인하지 못했을 때 0개로 보이면 안 되므로 failed로 구분한다 (저장하지 않는다)
-  prInfo=p&&Number.isInteger(p.count)?{count:p.count,newest:p.newest||null,mine:Number.isInteger(p.mine)?p.mine:null,list:p.list||null,mineList:p.mineList||null}:{failed:true};
+  prInfo=p&&Number.isInteger(p.count)?{count:p.count,newest:p.newest||null,mine:Number.isInteger(p.mine)?p.mine:null,one:p.one||null,mineOne:p.mineOne||null}:{failed:true};
   if(prInfo.failed)store.del(key);else store.set(key,JSON.stringify(prInfo));
   drawPrs();
 }
@@ -248,8 +248,8 @@ async function autoCheck(){
   checking=true;checkedAt=Date.now();let changed=false;
   try{
     // 승인한 직후에는 GitHub 검색에 늦게 반영될 수 있어, 새로 불러온 다음 확인 때 PR 개수를 한 번 더 본다
-    // 예전에 저장한 값에는 승인된 내 PR이나 목록이 없으니 한 번 더 본다
-    if(prAgain||prInfo&&!prInfo.failed&&(prInfo.mine===undefined||prInfo.list===undefined)){prAgain=false;loadPrs()}
+    // 예전에 저장한 값에는 승인된 내 PR이나 PR 번호가 없으니 한 번 더 본다
+    if(prAgain||prInfo&&!prInfo.failed&&(prInfo.mine===undefined||prInfo.one===undefined)){prAgain=false;loadPrs()}
     const asks=[['latest',1,c.probe],...(c.branches||[]).map((b,n)=>['branches',n+1,b.etag])];
     for(const [kind,page,etag] of asks){
       const r=await ghGet(kind,page,etag);noteRate(r.headers);
