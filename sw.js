@@ -38,9 +38,6 @@ self.addEventListener('notificationclick',e=>{
   if(!pr)return e.waitUntil(self.clients.openWindow(url));
   // 아이폰은 이 주소를 무시하고 이슈로만 켤 때가 있다. 누른 PR을 적어 두면 켜진 이슈로가 보고 이어서 연다(js/alerts.js의 openNoted)
   const at=Date.now(),to='/open.html?pr='+pr[1]+'/'+pr[2]+'&at='+at;
-  const put=(k,v)=>self.caches?self.caches.open('issuro-note').then(c=>c.put(k,new Response(JSON.stringify(v)))).catch(()=>{}):Promise.resolve();
-  // log는 시험용 기록 (확인이 끝나면 지운다)
-  const log=[[at,'알림 누름']],mark=x=>{log.push([Date.now(),x]);return put('/log',log)};
-  const opened=self.clients.openWindow(to);
-  e.waitUntil(Promise.all([put('/noted',{to,at}).then(()=>mark('PR 적어 둠')),Promise.resolve(opened).then(w=>mark('화면 열기: '+(w?w.url.replace(/^https?:\/\/[^/]+/,'').slice(0,40):'응답 없음')),x=>mark('화면 열기 실패: '+x.message))]));
+  const noted=self.caches?self.caches.open('issuro-note').then(c=>c.put('/noted',new Response(JSON.stringify({to,at})))).catch(()=>{}):null;
+  e.waitUntil(Promise.all([noted,self.clients.openWindow(to)]));
 });

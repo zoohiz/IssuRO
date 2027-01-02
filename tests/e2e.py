@@ -723,14 +723,13 @@ try:
     ph.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
     # 시험 브라우저는 모르는 주소(github://)를 만나면 화면을 오류 페이지로 바꾸므로, 그 한 줄만 기록으로 바꿔 넣는다
     ph.route('**/js/open.js', lambda r: r.fulfill(status=200, body=r.fetch().text().replace("location.href='github://'+pr", "window.app='github://'+pr"), headers={'content-type': 'text/javascript'}))
-    op = ph.new_page(); op.goto(APP + '/open.html?pr=t/r/9'); first = op.evaluate("[window.app,document.querySelector('#web').href,location.pathname]"); op.wait_for_url('https://github.com/t/r/pull/9', timeout=8000)
+    op = ph.new_page(); op.goto(APP + '/open.html?pr=t/r/9'); first = op.evaluate("[window.app,document.querySelector('.spin').getAttribute('aria-label'),location.pathname]"); op.wait_for_url('https://github.com/t/r/pull/9', timeout=8000)
     vis = "h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'));return getComputedStyle(document.querySelector('main')).visibility}"
     op.goto(APP + '/open.html?pr=t/r/9'); seen = [op.evaluate(vis, True), op.evaluate(vis, False), op.evaluate(vis, True)]; op.wait_for_selector('#dash', state='attached', timeout=8000); back = op.evaluate('location.pathname'); op.close()
-    check('아이폰 알림: 앱으로 넘어가면 갈아타는 화면을 비우고, 잠깐 깜빡인 것이면 다시 보여 준다', seen == ['hidden', 'visible', 'hidden'], seen)
-    check('아이폰 알림: GitHub 앱을 열고, 앱이 없으면 웹으로, 앱에 다녀오면 노선도로 간다', first == ['github://github.com/t/r/pull/9', 'https://github.com/t/r/pull/9', '/t/r'] and back == '/t/r', (first, back))
+    check('아이폰 알림: 앱으로 넘어가면 이동 화면을 비우고, 잠깐 깜빡인 것이면 다시 보여 준다', seen == ['hidden', 'visible', 'hidden'], seen)
+    check('아이폰 알림: GitHub 앱을 열고, 앱이 없으면 웹으로, 앱에 다녀오면 노선도로 간다', first == ['github://github.com/t/r/pull/9', 'GitHub로 이동하는 중', '/t/r'] and back == '/t/r', (first, back))
     op = ph.new_page(); op.goto(APP + '/manifest.json'); op.evaluate("u=>{setTimeout(()=>{location.href=u},50)}", APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
-    op.goto(APP + '/open.html?pr=t/r/9'); op.click('#back'); turned = op.inner_text('h1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
-    check('아이폰 알림: 「이슈로로 가기」를 누르면 웹으로 넘어가지 않고 노선도로 간다', '돌아가는' in turned and 'github.com' not in op.url, (turned, op.url)); op.goto(APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
+    op.goto(APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
     check('아이폰 알림: 잘못된 주소면 이슈로 첫 화면으로 간다', op.url.startswith(APP + '/') and 'open.html' not in op.url, op.url); op.close()
     # 아이폰이 주소를 무시하고 이슈로만 켰을 때: 서비스 워커가 적어 둔 PR로 이어서 가고, 한 번만 연다
     ip = setup_ctx(br, (390, 844), has_touch=True, is_mobile=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148')
