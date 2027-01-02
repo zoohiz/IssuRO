@@ -28,9 +28,9 @@ for(const b of document.querySelectorAll('[data-guide]'))b.onclick=()=>{if(guide
 $('guide-close').onclick=()=>guide.close?guide.close():guide.removeAttribute('open');
 guide.addEventListener('click',e=>{if(e.target===guide)guide.close()});
 for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
-  const t=$(b.dataset.copy).textContent;
-  try{await navigator.clipboard.writeText(t);b.textContent='복사했어요'}catch{const r=document.createRange();r.selectNodeContents($(b.dataset.copy));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='선택했어요'}
-  setTimeout(()=>b.textContent='복사',1800);
+  const t=$(b.dataset.copy).textContent,was=b.dataset.was??=b.textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='복사했어요'}catch{const box=$(b.dataset.copy).closest('details');if(box)box.open=true;const r=document.createRange();r.selectNodeContents($(b.dataset.copy));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='선택했어요'}
+  setTimeout(()=>b.textContent=was,1800);
 };
 // 주소 정리: 저장소만 짧게. 마감일은 이 브라우저에 기억해 두므로, 기억하지 못했을 때만 주소에 남긴다
 function tidyUrl(){

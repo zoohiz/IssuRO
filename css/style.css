@@ -1258,7 +1258,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .order{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 16px;margin-top:8px;padding-top:8px;border-top:1px solid #EEEAF8;font-size:13.5px;line-height:1.5}
 .order-name{position:relative;padding-left:26px;font-weight:700;color:var(--ink);white-space:nowrap}
 .order-name::before{content:"";position:absolute;left:0;top:.75em;width:18px;border-top:4px solid var(--ink);transform:translateY(-50%)}
-.order.soft .order-name{color:var(--muted)}.order.soft .order-name::before{border-top:4px dotted #A9A6BA}
+.order.soft .order-name,.soft>.order-name{color:var(--muted)}.order.soft .order-name::before,.soft>.order-name::before{border-top:4px dotted #A9A6BA}
 .order-items{display:grid;gap:2px;min-width:0}
 .order-item{display:flex;align-items:baseline;gap:6px;min-width:0;max-width:100%;justify-self:start;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left}
 .order-item b{font-weight:700}.order-item .c-who{flex:none;max-width:45%;color:var(--muted)}
@@ -1267,3 +1267,14 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .order-item:hover .order-nm{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:600px){.order{column-gap:10px}.order-name{padding-left:22px}.order-name::before{width:15px}.order-item{gap:5px}}
 @media (hover:none){.order-item{padding:5px 0}.order-name{padding-top:5px}.order-name::before{top:calc(.75em + 5px)}}
+/* 선행 두 가지의 뜻 (담당자 노선 순서 위) */
+.order-key{display:flex;flex-wrap:wrap;gap:4px 24px;list-style:none;margin:-8px 0 18px;padding:0;font-size:14px;color:var(--muted)}.order-key .order-name{margin-right:8px}
+/* 이슈 만드는 법 */
+.guide .btn.solid{margin-top:14px}
+.guide-more{margin-top:12px}.guide-more summary{cursor:pointer;font-weight:600;color:var(--muted)}.guide-more summary:hover{color:var(--ink)}
+.guide-more ul{padding-left:20px;margin:8px 0 0}
+.guide-eg{color:var(--muted)}
+.guide-parts{margin:10px 0 18px;border:1px solid var(--rule);border-radius:12px}
+.guide-parts>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 16px;padding:12px 16px}.guide-parts>div+div{border-top:1px solid var(--rule)}
+.guide-parts dt{font-weight:700}.guide-parts dd{margin:0;font-weight:600}.guide-parts small{display:block;font-size:13.5px;font-weight:400;color:var(--muted)}
+@media(max-width:600px){.guide-parts>div{grid-template-columns:92px minmax(0,1fr);gap:4px 10px;padding:12px}}
