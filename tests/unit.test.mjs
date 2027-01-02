@@ -144,7 +144,7 @@ test('홈 화면 앱: 매니페스트와 아이콘이 있고, 예시 노선도 �
   assert.doesNotMatch(readFileSync(out, 'utf8'), /rel="manifest"|apple-mobile/);
 });
 
-test('서비스 워커: 새 코드는 바로 교체되고, 지울 알림이 없으면 아무것도 띄우지 않는다', async () => {
+test('서비스 워커: 새 코드는 바로 교체되고, 바꿀 알림이 없으면 아무것도 띄우지 않는다', async () => {
   const on = {}, shown = []; let skipped = false;
   const self = {
     addEventListener: (k, f) => { on[k] = f; }, skipWaiting: async () => { skipped = true; },
@@ -156,7 +156,7 @@ test('서비스 워커: 새 코드는 바로 교체되고, 지울 알림이 없�
   await push({ title: '승인을 기다려요', tag: 'issuro:wait:1:2', url: 'https://github.com/a/b/pull/2', at: Date.now() });
   assert.deepEqual(shown.map((n) => n.tag), ['issuro:wait:1:2']);
   await push({ clear: 'issuro:wait:1:9', title: '✅ #9 PR은 처리됐어요' });
-  assert.equal(shown.length, 1, '지울 알림이 없으면 「처리됐어요」를 띄우지 않는다');
+  assert.equal(shown.length, 1, '바꿀 알림이 없으면 「처리됐어요」를 띄우지 않는다');
 });
 
 test('아이폰 알림: Apple로 보낼 때만 열 주소를 넣고, 서비스 워커는 그 알림을 또 띄우지 않는다', async () => {
@@ -169,15 +169,17 @@ test('아이폰 알림: Apple로 보낼 때만 열 주소를 넣고, 서비스 �
   on.push({ notification: {}, data: { json: () => x }, waitUntil() { shown++; } }); assert.equal(shown, 0);
 });
 
-test('서비스 워커: 처리된 PR의 알림은 그 PR 주소를 이어받고, 다 지울 때까지 기다린다', async () => {
+test('서비스 워커: 처리된 PR의 알림은 그 PR 주소를 이어받고, 지우지 않고 소리 없이 남긴다', async () => {
   const on = {}, data = { url: 'https://github.com/a/b/pull/9' }; let notes = [{ data, close() { notes = []; } }], shown;
   const self = {
     addEventListener: (k, f) => { on[k] = f; },
-    registration: { showNotification: async (title, o) => { shown = o; notes = [{ ...o, close() { notes = []; } }]; }, getNotifications: async () => notes },
+    registration: { showNotification: async (title, o) => { shown = o; notes = [{ title, ...o, close() { notes = []; } }]; }, getNotifications: async () => notes },
   };
   new Function('self', readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))(self);
   let job; on.push({ data: { json: () => ({ clear: 'issuro:wait:1:9', title: '✅ #9 PR은 처리됐어요' }) }, waitUntil: (p) => { job = p; } }); await job;
-  assert.deepEqual(shown.data, data); assert.equal(notes.length, 0);
+  assert.deepEqual(shown.data, data); assert.equal(shown.tag, 'issuro:wait:1:9'); assert.equal(shown.silent, true);
+  await new Promise((r) => setTimeout(r, 1600));  // 예전에는 1.5초 뒤에 지웠다
+  assert.deepEqual(notes.map((n) => n.title), ['✅ #9 PR은 처리됐어요']);
 });
 
 test('서비스 워커: 알림을 누르면 아이폰은 앱을 여는 화면으로, 다른 기기는 PR 주소로 간다', () => {

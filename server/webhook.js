@@ -60,7 +60,7 @@ async function sendAll(cfg, push, subs, payload) {
   if (ok.length < subs.length) console.warn(`[push] ${subs.length}개 중 ${subs.length - ok.length}개를 보내지 못했어요 (${subs.filter((x) => !ok.includes(x)).map((x) => new URL(x.endpoint).hostname + ' ' + (done[subs.indexOf(x)].value || '응답 없음')).join(', ')})`);
   return ok;
 }
-// 이미 보낸 알림을 화면에서 지운다. 받은 브라우저에만 보낸다.
+// 이미 보낸 알림을 「처리된 PR이에요」로 바꾼다(sw.js의 doneNote). 받은 브라우저에만 보낸다.
 // Safari는 새 알림을 띄우지 않는 푸시가 몇 번 오면 알림을 아예 끊어서 보내지 않는다
 async function clear(cfg, push, x, kind, subs) {
   const got = await takeSent(push.store, tagOf(x, kind));
