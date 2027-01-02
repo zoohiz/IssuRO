@@ -159,6 +159,16 @@ test('서비스 워커: 새 코드는 바로 교체되고, 지울 알림이 없�
   assert.equal(shown.length, 1, '지울 알림이 없으면 「처리됐어요」를 띄우지 않는다');
 });
 
+test('아이폰 알림: Apple로 보낼 때만 열 주소를 넣고, 서비스 워커는 그 알림을 또 띄우지 않는다', async () => {
+  const { withAddress } = await import('../server/webhook.js');
+  const x = { title: 't', body: 'b', tag: 'g', url: 'https://github.com/a-b/c.d/pull/12' }, apple = 'https://web.push.apple.com/x';
+  assert.deepEqual(withAddress('https://issuro.test', apple, x), { ...x, web_push: 8030, notification: { title: 't', body: 'b', tag: 'g', navigate: 'https://issuro.test/open.html?pr=a-b/c.d/12' } });
+  assert.equal(withAddress('https://issuro.test', 'https://fcm.googleapis.com/x', x), x);
+  const on = {}; let shown = 0;
+  new Function('self', readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))({ addEventListener: (k, f) => { on[k] = f; }, registration: { showNotification: async () => { shown++; } } });
+  on.push({ notification: {}, data: { json: () => x }, waitUntil() { shown++; } }); assert.equal(shown, 0);
+});
+
 test('서비스 워커: 처리된 PR의 알림은 그 PR 주소를 이어받고, 다 지울 때까지 기다린다', async () => {
   const on = {}, data = { url: 'https://github.com/a/b/pull/9' }; let notes = [{ data, close() { notes = []; } }], shown;
   const self = {

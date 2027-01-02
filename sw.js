@@ -6,6 +6,7 @@ self.addEventListener('install',()=>self.skipWaiting());
 // 브라우저를 켜면 밀린 알림이 한꺼번에 온다. 「띄우기」와 「지우기」가 엇갈리지 않게 온 순서대로 하나씩 처리한다
 let line=Promise.resolve();
 self.addEventListener('push',e=>{
+  if(e.notification)return;  // 열 주소가 들어 있어 기기가 직접 띄우는 알림(server/webhook.js의 withAddress). 여기서 또 띄우면 그 주소가 사라진다
   let d={};try{d=e.data.json()}catch{}
   const job=line.then(()=>d.clear?clearNote(d):showNote(d));line=job.catch(()=>{});
   e.waitUntil(job.then(wipe=>wipe&&wipe()));

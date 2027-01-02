@@ -5,6 +5,7 @@
   const q=new URLSearchParams(location.search),m=/^([\w.-]+\/[\w.-]+)\/(\d+)$/.exec(q.get('pr')||'');
   if(!m)return location.replace('/');
   const pr='github.com/'+m[1]+'/pull/'+m[2],map='/'+m[1];let went=false,out=false,hid=0,timer;
+  if(/Macintosh|iPad/.test(navigator.userAgent))return location.replace('https://'+pr);  // Mac · 아이패드의 Safari도 이 주소로 온다. 앱 주소 대신 바로 웹으로 연다
   history.replaceState(null,'',map);  // 새로고침하면 앱을 또 여는 대신 그 저장소의 노선도가 나온다
   const home=()=>{clearTimeout(timer);location.replace(map)},show=on=>{document.querySelector('main').style.visibility=on?'':'hidden'};
   // 앱이 없으면 화면이 그대로 남아 있다. 그때는 웹으로 연다.

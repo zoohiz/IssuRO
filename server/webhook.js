@@ -33,8 +33,17 @@ export function signalOf(event, d) {
 }
 const tagOf = (x, kind) => `issuro:${kind}:${x.repoId}:${x.pr}`;
 
+const isApple = (endpoint) => /\.push\.apple\.com$/.test(new URL(endpoint).hostname);
+// 아이폰은 이슈로가 꺼져 있을 때 누른 알림을 서비스 워커에 알리지 않고 앱만 켤 때가 있다.
+// 그래서 Apple로 보내는 알림에는 열 주소를 함께 넣어 기기가 직접 열게 한다(Declarative Web Push, iOS 18.4부터).
+// 이 형식을 모르는 기기는 나머지 값을 읽어 예전처럼 서비스 워커가 띄운다
+export function withAddress(origin, endpoint, x) {
+  const pr = isApple(endpoint) && /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+\/)pull\/(\d+)$/.exec(x.url || '');
+  return pr ? { ...x, web_push: 8030, notification: { title: x.title, body: x.body, tag: x.tag, navigate: `${origin}/open.html?pr=${pr[1]}${pr[2]}` } } : x;
+}
+
 async function send(cfg, push, sub, payload) {
-  const d = webpush.generateRequestDetails({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(payload), {
+  const d = webpush.generateRequestDetails({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(withAddress(cfg.baseOrigin, sub.endpoint, payload)), {
     TTL: 24 * 3600, urgency: 'high',
     vapidDetails: { subject: cfg.secure ? cfg.baseOrigin : 'mailto:test@example.com', publicKey: push.publicKey, privateKey: push.privateKey },
   });
@@ -54,7 +63,7 @@ async function sendAll(cfg, push, subs, payload) {
 // Safari는 새 알림을 띄우지 않는 푸시가 몇 번 오면 알림을 아예 끊어서 보내지 않는다
 async function clear(cfg, push, x, kind, subs) {
   const got = await takeSent(push.store, tagOf(x, kind));
-  const to = subs.filter((s) => got.includes(subId(s.endpoint)) && !/\.push\.apple\.com$/.test(new URL(s.endpoint).hostname));
+  const to = subs.filter((s) => got.includes(subId(s.endpoint)) && !isApple(s.endpoint));
   return (await sendAll(cfg, push, to, { clear: tagOf(x, kind), title: `✅ #${x.pr} PR은 처리됐어요` })).length;
 }
 

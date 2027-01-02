@@ -743,6 +743,8 @@ try:
     op = ph.new_page(); op.add_init_script("Object.defineProperty(document,'hidden',{value:true,configurable:true})"); op.goto(APP + '/open.html?pr=t/r/9&at=9999999999999'); DONE = "[window.app||'',localStorage.getItem('issue-map:note-done')||'']"
     asleep = op.evaluate(DONE); op.evaluate(vis, False); awake = op.evaluate(DONE); op.evaluate("localStorage.removeItem('issue-map:note-done')"); op.close()
     check('아이폰 알림: 숨은 채로 열리면 처리한 것으로 적지 않고, 보이면 앱을 연다', asleep[0] == '' and asleep[1] != '9999999999999' and awake == ['github://github.com/t/r/pull/9', '9999999999999'], (asleep, awake))
+    mc = setup_ctx(br, user_agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.5 Safari/605.1.15'); mc.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
+    op = mc.new_page(); op.goto(APP + '/open.html?pr=t/r/9'); op.wait_for_url('https://github.com/t/r/pull/9', timeout=2000); check('Mac 알림: 앱 주소를 거치지 않고 바로 웹으로 연다', True); mc.close()
     op = ph.new_page(); op.goto(APP + '/manifest.json'); op.evaluate("u=>{setTimeout(()=>{location.href=u},50)}", APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
     op.goto(APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
     check('아이폰 알림: 잘못된 주소면 이슈로 첫 화면으로 간다', op.url.startswith(APP + '/') and 'open.html' not in op.url, op.url); op.close()
