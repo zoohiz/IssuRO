@@ -27,10 +27,16 @@ const guide=$('guide');
 for(const b of document.querySelectorAll('[data-guide]'))b.onclick=()=>{if(guide.showModal)guide.showModal();else guide.setAttribute('open','')};
 $('guide-close').onclick=()=>guide.close?guide.close():guide.removeAttribute('open');
 guide.addEventListener('click',e=>{if(e.target===guide)guide.close()});
+// 탭 두 개(AI로 · 직접)와 프롬프트 내용 펼치기
+const guideTabs=[...guide.querySelectorAll('[role=tab]')];
+const openGuideTab=t=>{for(const x of guideTabs){const on=x===t;x.setAttribute('aria-selected',String(on));x.tabIndex=on?0:-1;$(x.getAttribute('aria-controls')).classList.toggle('is-off',!on)}};
+for(const t of guideTabs){t.onclick=()=>openGuideTab(t);t.onkeydown=e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;const o=guideTabs.find(x=>x!==t);openGuideTab(o);o.focus()}}
+function peek(on){$('guide-prompt').hidden=!on;$('guide-peek').setAttribute('aria-expanded',String(on));$('guide-peek').textContent=on?'내용 접기':'내용 보기'}
+$('guide-peek').onclick=()=>peek($('guide-prompt').hidden);
 for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
-  const t=$(b.dataset.copy).textContent;
-  try{await navigator.clipboard.writeText(t);b.textContent='복사했어요'}catch{const r=document.createRange();r.selectNodeContents($(b.dataset.copy));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='선택했어요'}
-  setTimeout(()=>b.textContent='복사',1800);
+  const t=$(b.dataset.copy).textContent,was=b.dataset.was??=b.textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='복사했어요'}catch{peek(true);const r=document.createRange();r.selectNodeContents($(b.dataset.copy));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='선택했어요'}
+  setTimeout(()=>b.textContent=was,1800);
 };
 // 주소 정리: 저장소만 짧게. 마감일은 이 브라우저에 기억해 두므로, 기억하지 못했을 때만 주소에 남긴다
 function tidyUrl(){
