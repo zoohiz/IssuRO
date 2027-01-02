@@ -31,7 +31,7 @@ async function clearNote(d){
   await self.registration.showNotification(d.title,{tag:d.clear,silent:true,icon:ICON,data:old.data});
   return async()=>{await new Promise(r=>setTimeout(r,1500));for(const n of await self.registration.getNotifications({tag:d.clear}))n.close()};
 }
-// 아이폰은 알림에서 연 https 주소를 GitHub 앱으로 넘기지 않는다. 그래서 open.html을 거쳐 앱으로 간다(앱이 없으면 거기서 웹으로)
+// 아이폰은 알림에서 연 https 주소를 GitHub 앱으로 넘기지 않는다. 그래서 open.html을 거쳐 노선도로 가서, PR을 열지 묻는 창을 띄운다(js/ask-pr.js)
 const IPHONE=/iPhone|iPod/.test(self.navigator&&self.navigator.userAgent||'');
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
