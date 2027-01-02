@@ -1242,3 +1242,14 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .pull-spin i{position:absolute;left:11px;top:0;width:2.5px;height:7px;border-radius:2px;background:#6b6880;transform-origin:50% 12px;transform:rotate(calc(var(--i) * 45deg));opacity:clamp(0,var(--on,0) - var(--i),1)}
 .pull-spin.is-busy i{animation:pull-spin .8s linear infinite;animation-delay:calc(var(--i) * .1s - .8s)}
 @keyframes pull-spin{from{opacity:1}to{opacity:.2}}
+
+/* 「맨 위로」 버튼 (js/to-top.js). 화면 배율(--zoom)과 상관없이 같은 크기로 보인다 */
+.to-top{position:fixed;z-index:20;right:28px;bottom:28px;zoom:calc(1 / var(--zoom));display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid var(--rule);border-radius:50%;background:rgba(255,255,255,.95);color:var(--ink);box-shadow:0 6px 20px rgba(40,30,100,.14);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility .2s,border-color .2s,color .2s;-webkit-tap-highlight-color:transparent}
+.to-top.is-on{opacity:1;visibility:visible;transform:none}
+.to-top svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.to-top:focus-visible{border-radius:50%}
+@media(hover:hover){.to-top:hover{border-color:#B9AEF2;color:var(--primary)}}
+.to-top:active{background:var(--soft)}
+@media(max-width:860px){.to-top{right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){.to-top{transition:none}}
+@media print{.to-top{display:none}}

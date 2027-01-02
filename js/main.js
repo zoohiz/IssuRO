@@ -141,7 +141,8 @@ function saveDue(own){
   if(cached){
     list=assemble(cached.pages,cached.branches||[]);last=cached.at?whenKo(cached.at):cached.last||'';capped=!!cached.capped;render();
     setStatus(loadedText());
-    if(!(Date.now()-cached.at<30*60000))refresh();else{autoCheck();if(!prInfo)loadPrs()}
+    const fresh=session.get('issue-map:fresh')==='1';session.del('issue-map:fresh');  // GitHub에서 승인 · 머지하고 돌아왔다 (js/open.js)
+    if(fresh||!(Date.now()-cached.at<30*60000))refresh();else{autoCheck();if(!prInfo)loadPrs()}
   }else{
     firstLoad=true;render();
     // 불러오지 못했으면 기다리는 화면을 끝내고 안내 문구를 보여 준다
