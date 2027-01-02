@@ -89,9 +89,11 @@ const tour=(()=>{
   addEventListener('resize',()=>{if(box.open)place()});
   for(const b of document.querySelectorAll('[data-tour]'))b.onclick=open;
   // 계정마다 한 번. 로그인하지 않고 이미 봤으면, 그 뒤 처음 로그인한 계정은 본 것으로 넘긴다
-  function first(){
+  function first(n=0){
     if(!list.length||store.get(key()))return;
     if(auth.loggedIn&&store.get(TOUR)){store.set(key(),'1');store.del(TOUR);return}
+    // 처음 들어오면 노선이 조금 늦게 그려진다. 설명할 곳이 다 보일 때까지 기다리되, 1초가 지나면 보이는 것만 설명한다
+    if(n<10&&STEPS.some(s=>!s[0]())){setTimeout(first,100,n+1);return}
     open();
   }
   return {first};
