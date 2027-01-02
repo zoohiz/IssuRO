@@ -85,8 +85,8 @@ def setup_ctx(browser, vp=(1440, 900), bypass=True, **more):
     ctx.add_init_script("{const si=window.setInterval;window.setInterval=(f,t,...a)=>t===60000&&location.hash!=='#auto'?0:si(f,t,...a)}")
     # 지하철 화면을 4초 보여 주는 것도 시험마다 기다리지 않게 건너뛴다. 그 시험은 주소에 #ride를 붙인다
     ctx.add_init_script("{const st=window.setTimeout,on=location.hash==='#ride';window.setTimeout=(f,t,...a)=>st(f,f&&f.name==='rideDone'&&!on?0:t,...a)}")
-    # 처음 한 번 나오는 사용법 카드는 이미 본 것으로 둔다. 그 시험은 주소에 #howto를 붙인다
-    ctx.add_init_script("try{if(location.hash!=='#howto')localStorage.setItem('issue-map:howto:','1')}catch{}")
+    # 처음 한 번 나오는 튜토리얼은 이미 본 것으로 둔다. 그 시험은 주소에 #tour를 붙인다
+    ctx.add_init_script("try{if(location.hash!=='#tour')localStorage.setItem('issue-map:tour:','1')}catch{}")
     ctx.route('https://api.github.com/**', gh_route)
     ctx.route('https://avatars.githubusercontent.com/**', lambda r: r.fulfill(status=200, body=PNG, headers={'content-type': 'image/png'}))
     ctx.route('https://cdn.jsdelivr.net/**', lambda r: r.fulfill(status=200, body='', headers={'content-type': 'text/css'}))
@@ -743,15 +743,16 @@ try:
     op = ph.new_page(); op.goto(APP + '/manifest.json'); op.evaluate("u=>{setTimeout(()=>{location.href=u},50)}", APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
     op.goto(APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
     check('아이폰 알림: 잘못된 주소면 이슈로 첫 화면으로 간다', op.url.startswith(APP + '/') and 'open.html' not in op.url, op.url); op.close()
-    # 사용법 카드: 처음 한 번만 나오고, 키보드와 밀기로 넘긴다
-    hc = setup_ctx(br); hp = watch(hc.new_page()); hp.goto(APP + '/t/r#howto'); hp.wait_for_selector('#howto:not([hidden])', timeout=15000); cnt = lambda: hp.inner_text('#howto-count')
-    steps = [cnt()]; y = hp.evaluate('scrollY')
-    for k in ['Space', 'ArrowLeft', 'ArrowRight', 'Enter']: hp.keyboard.press(k); steps.append(cnt())
-    still = hp.evaluate('scrollY') == y; hp.keyboard.press('Space'); gone = not hp.locator('#howto').is_visible()
-    check('사용법 카드: 스페이스바 · 방향키 · Enter로 넘기고 끝나면 닫힌다', steps == ['1 / 3', '2 / 3', '1 / 3', '2 / 3', '3 / 3'] and still and gone and not hp._errs, (steps, still, gone, hp._errs))
-    hp.reload(); loaded(hp); hp.wait_for_timeout(300); again = hp.locator('#howto').is_visible(); hp.click('.actions [data-howto]'); back = hp.locator('#howto').is_visible(); hp.keyboard.press('Escape')
-    who = hp.evaluate("(()=>{const o=auth.login,r=[];const t=(l)=>{auth.login=l;$('howto').hidden=true;howto.first();r.push(!$('howto').hidden)};t('amy');t('amy');t('ben');t('ben');auth.login=o;$('howto').hidden=true;return r})()")
-    check('사용법 카드: 계정마다 한 번만 나오고, 「사용법」으로 다시 볼 수 있다', not again and back and who == [False, False, True, False], (again, back, who)); hc.close()
+    # 튜토리얼: 설명하는 곳만 밝게 보여 주고, 끝내거나 건너뛰면 그 계정에는 다시 나오지 않는다
+    hc = setup_ctx(br); hp = watch(hc.new_page()); hp.goto(APP + '/t/r#tour'); hp.wait_for_selector('#tour[open]', timeout=15000); cnt = lambda: hp.inner_text('#tour-count')
+    steps = [cnt()]; hp.wait_for_timeout(700)
+    lit = hp.evaluate("(()=>{const h=document.querySelector('#tour-hole').getBoundingClientRect(),r=document.querySelector('#lines .line-row').getBoundingClientRect();return h.left<=r.left&&h.right>=r.right&&h.top<=r.top&&h.bottom>=r.bottom})()")
+    for k in ['Space', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'Space']: hp.keyboard.press(k); steps.append(cnt())
+    last = hp.inner_text('#tour-next'); hp.keyboard.press('Space'); gone = not hp.locator('#tour').is_visible()
+    check('튜토리얼: 설명하는 곳을 비추고, 스페이스바 · 방향키 · Enter로 넘기면 끝난다', lit and steps == ['1 / 5', '2 / 5', '1 / 5', '2 / 5', '3 / 5', '4 / 5', '5 / 5'] and last == '시작하기' and gone and not hp._errs, (lit, steps, last, gone, hp._errs))
+    hp.reload(); loaded(hp); hp.wait_for_timeout(300); again = hp.locator('#tour').is_visible(); hp.click('.actions [data-tour]'); back = hp.locator('#tour').is_visible(); hp.click('#tour-skip'); skipped = not hp.locator('#tour').is_visible()
+    who = hp.evaluate("(()=>{const o={...auth},r=[];const t=l=>{auth.loggedIn=true;auth.login=l;tour.first();const on=$('tour').open;r.push(on);if(on)$('tour-skip').click()};t('amy');t('amy');t('ben');t('ben');Object.assign(auth,o);return r})()")
+    check('튜토리얼: 계정마다 한 번만 나오고, 「사용법」으로 다시 보고, 건너뛸 수 있다', not again and back and skipped and who == [False, False, True, False], (again, back, skipped, who)); hc.close()
     # 아이폰이 주소를 무시하고 이슈로만 켰을 때: 서비스 워커가 적어 둔 PR로 이어서 가고, 한 번만 연다
     ip = setup_ctx(br, (390, 844), has_touch=True, is_mobile=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148')
     ip.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))

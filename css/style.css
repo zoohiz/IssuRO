@@ -1280,11 +1280,13 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .guide-panels dt{font-weight:700}.guide-panels dd{margin:0}.guide-panels dl+p{margin-top:12px}
 .guide-panels code{white-space:nowrap}
 @media(max-width:600px){.guide-panels>.is-off{display:none}}
-/* 처음 한 번 보여 주는 사용법 카드 (js/howto.js) */
-.howto{margin:16px 0 20px;padding:18px 22px;background:#fff;border:1.5px solid #D5CCFB;border-radius:20px;cursor:pointer;touch-action:pan-y}
-.howto-pages{display:grid}.howto-page{grid-area:1/1;display:flex;align-items:center;gap:24px}.howto-page.is-off{visibility:hidden}
-.howto-page svg{flex:none;width:180px;height:72px}.howto-page h3{font-size:18px;font-weight:800;letter-spacing:-.02em}.howto-page p{margin-top:4px;color:var(--muted)}
-.howto-link{border:0;background:none;padding:0;font-weight:700;color:var(--primary);text-decoration:underline;text-underline-offset:3px}
-.howto-nav{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--muted)}.howto-nav #howto-close{margin-left:auto}.howto-nav .btn{padding:7px 14px;font-size:14px}.howto-keys{margin-left:8px}
-@media (hover:none){.howto-keys{display:none}}
-@media(max-width:760px){.actions [data-howto]{display:none}.howto{padding:16px}.howto-page{flex-direction:column;align-items:flex-start;gap:10px}.howto-page svg{width:150px;height:60px}.howto-page h3{font-size:17px}}
+/* 튜토리얼 (js/tour.js): 화면을 어둡게 하고 설명하는 곳만 밝게 둔다 */
+.tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;cursor:pointer;touch-action:none}
+.tour::backdrop{background:none}
+.tour-hole{position:absolute;border-radius:14px;box-shadow:0 0 0 3px #fff,0 0 0 9999px rgba(17,14,35,.72);transition:left .28s,top .28s,width .28s,height .28s;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
+.tour-pop{position:absolute;width:min(360px,calc(100% - 24px));padding:20px;background:#fff;color:var(--ink);border-radius:16px;box-shadow:0 18px 50px rgba(17,14,35,.35);cursor:default}
+.tour-pop h2{font-size:20px;font-weight:800;letter-spacing:-.02em}.tour-pop p{margin-top:6px;line-height:1.55;color:#4A4A5C}
+.tour-nav{display:flex;align-items:center;gap:8px;margin-top:18px}.tour-nav .btn{padding:8px 16px}#tour-count{margin-right:auto;font-size:14px;color:var(--muted)}
+.tour-skip{border:0;background:none;padding:8px 6px 8px 0;font-weight:600;color:var(--muted);text-decoration:underline;text-underline-offset:3px}.tour-skip:hover{color:var(--ink)}
+@media(max-width:760px){.actions [data-tour]{display:none}}
+@media(prefers-reduced-motion:reduce){.tour-hole{transition:none}}

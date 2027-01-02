@@ -153,5 +153,5 @@ function saveDue(own){
     // 불러오지 못했으면 기다리는 화면을 끝내고 안내 문구를 보여 준다
     await refresh();if(firstLoad){firstLoad=false;render()}
   }
-  howto.first();
+  tour.first();
 })();
