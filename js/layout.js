@@ -44,7 +44,10 @@ function drawBrief(){
   // 2) 고쳐야 할 이슈: 번호 오류 · 서로 기다림 · 담당자 없음 · 선행보다 먼저 시작
   const b=document.querySelector('#check .check-txt b'),sm=document.querySelector('#check .check-sum'),cn=((b&&b.textContent)||'').match(/(\d+)개/);
   const chk=el('button',undefined,'brief-check');chk.type='button';chk.onclick=()=>showTab('check-sec',true);
-  chk.append(el('b',cn?cn[1]+'개':'없음'),el('span',cn?'확인이 필요해요':'모두 잘 적혀 있어요','bc-one'),el('span',cn&&sm?sm.textContent:'모두 잘 적혀 있어요','bc-sum'),el('span','자세히 보기 →','bc-go'));
+  // 줄이 넘치면 숫자만 떨어지지 않고 「담당자 없음 4」처럼 항목째 넘어간다
+  const sum=el('span',cn&&sm?undefined:'모두 잘 적혀 있어요','bc-sum');
+  if(cn&&sm)sm.textContent.split(' · ').forEach((t,i,a)=>sum.append(el('span',t+(i<a.length-1?' ·':'')),' '));
+  chk.append(el('b',cn?cn[1]+'개':'없음'),el('span',cn?'확인이 필요해요':'모두 잘 적혀 있어요','bc-one'),sum,el('span','자세히 →','bc-go'));
   card('고쳐야 할 이슈','선행 번호가 틀렸거나 담당자가 없으면 노선도가 잘못 그려져요',chk);
   const more=$('brief-more');if(more)more.hidden=lastRanking.length<2&&rows.length<2;
 }
