@@ -205,7 +205,7 @@ button.stn:hover{transform:scale(1.15)}
 .feed .top b{font-weight:700}.feed .top em{font-style:normal;margin-left:auto;color:var(--muted);white-space:nowrap;font-size:12px}
 .feed .nm{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .feed .deep{display:block;font-size:12px;color:var(--check)}
-.feed.done,.feed.closed{background:#FAF9FE;border-left-style:dashed}.feed.done .nm,.feed.closed .nm{color:var(--muted);text-decoration:line-through;text-decoration-color:#B9BFC6}
+.feed.done,.feed.closed{background:#FAF9FE;border-left-color:color-mix(in srgb,var(--line) 40%,#fff)}.feed.done .nm,.feed.closed .nm{color:var(--muted);text-decoration:line-through;text-decoration-color:#B9BFC6}
 .feed.done{background:#F1F0F6}
 /* 끝난 선행은 사람 색과 상관없이 진한 초록 알약과 체크로 알아보게 한다 */
 .feed.done .top em{background:#1D6B33;color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:1px 10px 1px 8px;white-space:nowrap}
@@ -1253,3 +1253,17 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 @media(max-width:860px){.to-top{right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:44px;height:44px}}
 @media(prefers-reduced-motion:reduce){.to-top{transition:none}}
 @media print{.to-top{display:none}}
+
+/* 이슈 카드의 순서: 필수 선행은 이어진 선, 추천 선행은 점선. 번호 · 제목 · 담당자를 한 줄씩 보여 준다 */
+.order{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 16px;margin-top:8px;padding-top:8px;border-top:1px solid #EEEAF8;font-size:13.5px;line-height:1.5}
+.order-name{position:relative;padding-left:26px;font-weight:700;color:var(--ink);white-space:nowrap}
+.order-name::before{content:"";position:absolute;left:0;top:.75em;width:18px;border-top:4px solid var(--ink);transform:translateY(-50%)}
+.order.soft .order-name{color:var(--muted)}.order.soft .order-name::before{border-top:4px dotted #A9A6BA}
+.order-items{display:grid;gap:2px;min-width:0}
+.order-item{display:flex;align-items:baseline;gap:6px;min-width:0;max-width:100%;justify-self:start;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left}
+.order-item b{font-weight:700}.order-item .c-who{flex:none;max-width:45%;color:var(--muted)}
+.order-item .c-who,.order-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.order+.acts{margin-top:12px}
+.order-ok{flex:none;font-size:.93em;font-weight:700;color:#1D6B33}.order-item.is-done :is(b,.order-nm){color:var(--muted)}.order-item.is-done .order-nm{text-decoration:line-through;text-decoration-color:#B9BFC6}
+.order-item:hover .order-nm{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){.order{column-gap:10px}.order-name{padding-left:22px}.order-name::before{width:15px}.order-item{gap:5px}}
+@media (hover:none){.order-item{padding:5px 0}.order-name{padding-top:5px}.order-name::before{top:calc(.75em + 5px)}}
