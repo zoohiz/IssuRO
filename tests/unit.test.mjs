@@ -159,6 +159,17 @@ test('서비스 워커: 새 코드는 바로 교체되고, 지울 알림이 없�
   assert.equal(shown.length, 1, '지울 알림이 없으면 「처리됐어요」를 띄우지 않는다');
 });
 
+test('서비스 워커: 처리된 PR의 알림은 그 PR 주소를 이어받고, 다 지울 때까지 기다린다', async () => {
+  const on = {}, data = { url: 'https://github.com/a/b/pull/9' }; let notes = [{ data, close() { notes = []; } }], shown;
+  const self = {
+    addEventListener: (k, f) => { on[k] = f; },
+    registration: { showNotification: async (title, o) => { shown = o; notes = [{ ...o, close() { notes = []; } }]; }, getNotifications: async () => notes },
+  };
+  new Function('self', readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))(self);
+  let job; on.push({ data: { json: () => ({ clear: 'issuro:wait:1:9', title: '✅ #9 PR은 처리됐어요' }) }, waitUntil: (p) => { job = p; } }); await job;
+  assert.deepEqual(shown.data, data); assert.equal(notes.length, 0);
+});
+
 test('서비스 워커: 알림을 누르면 아이폰은 앱을 여는 화면으로, 다른 기기는 PR 주소로 간다', () => {
   const click = (userAgent, url) => {
     const on = {}, opened = [];

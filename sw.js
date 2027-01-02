@@ -8,7 +8,7 @@ let line=Promise.resolve();
 self.addEventListener('push',e=>{
   let d={};try{d=e.data.json()}catch{}
   const job=line.then(()=>d.clear?clearNote(d):showNote(d));line=job.catch(()=>{});
-  e.waitUntil(job);
+  e.waitUntil(job.then(wipe=>wipe&&wipe()));
 });
 async function showNote(d){
   if(d.about&&Date.now()-d.at>LATE&&await alreadyDone(d.about))return;
@@ -23,11 +23,12 @@ async function alreadyDone(about){
   }catch{return false}
 }
 // 처리된 PR의 알림 지우기. 푸시를 받고 아무것도 띄우지 않으면 브라우저가 「백그라운드에서 업데이트됨」을 대신 띄울 수 있어,
-// 소리 없이 「처리됐어요」로 바꾼 다음 곧바로 지운다. 이미 사라진 알림이면 아무것도 하지 않는다
+// 소리 없이 「처리됐어요」로 바꾼 다음 곧바로 지운다. 이미 사라진 알림이면 아무것도 하지 않는다.
+// 지우기 전에 누르거나 지우지 못하고 남아도 그 PR로 가도록 주소를 이어받는다. 지우는 일은 돌려줘서 끝날 때까지 서비스 워커가 깨어 있게 한다
 async function clearNote(d){
-  if(!(await self.registration.getNotifications({tag:d.clear})).length)return;
-  await self.registration.showNotification(d.title,{tag:d.clear,silent:true,icon:ICON});
-  setTimeout(async()=>{for(const n of await self.registration.getNotifications({tag:d.clear}))n.close()},1500);
+  const old=(await self.registration.getNotifications({tag:d.clear}))[0];if(!old)return;
+  await self.registration.showNotification(d.title,{tag:d.clear,silent:true,icon:ICON,data:old.data});
+  return async()=>{await new Promise(r=>setTimeout(r,1500));for(const n of await self.registration.getNotifications({tag:d.clear}))n.close()};
 }
 // 아이폰은 알림에서 연 https 주소를 GitHub 앱으로 넘기지 않는다. 그래서 open.html을 거쳐 앱으로 간다(앱이 없으면 거기서 웹으로)
 const IPHONE=/iPhone|iPod/.test(self.navigator&&self.navigator.userAgent||'');
