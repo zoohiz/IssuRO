@@ -723,10 +723,10 @@ try:
     ph.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
     # 시험 브라우저는 모르는 주소(github://)를 만나면 화면을 오류 페이지로 바꾸므로, 그 한 줄만 기록으로 바꿔 넣는다
     ph.route('**/js/open.js', lambda r: r.fulfill(status=200, body=r.fetch().text().replace("location.href='github://'+pr", "window.app='github://'+pr"), headers={'content-type': 'text/javascript'}))
-    op = watch(ph.new_page()); op.goto(APP + '/open.html?pr=t/r/9'); first = op.evaluate("[window.app,document.querySelector('#web').href,location.pathname]"); op.wait_for_url('https://github.com/t/r/pull/9', timeout=8000)
-    op._reqs.clear(); op.goto(APP + '/open.html?pr=t/r/9'); op.evaluate("[[true,100],[false,1900]].forEach(([h,t])=>setTimeout(()=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))},t))"); op.wait_for_selector('#dash', state='attached', timeout=8000)
-    back = op.evaluate('location.pathname'); op.wait_for_timeout(1500); new = any('open-prs' in u for u in op._reqs) and any('/api/github/issues' in u for u in op._reqs); op.close()
-    check('아이폰 알림: 돌아온 노선도는 이슈와 PR을 새로 받는다', new)
+    op = ph.new_page(); op.goto(APP + '/open.html?pr=t/r/9'); first = op.evaluate("[window.app,document.querySelector('#web').href,location.pathname]"); op.wait_for_url('https://github.com/t/r/pull/9', timeout=8000)
+    vis = "h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'));return getComputedStyle(document.querySelector('main')).visibility}"
+    op.goto(APP + '/open.html?pr=t/r/9'); seen = [op.evaluate(vis, True), op.evaluate(vis, False), op.evaluate(vis, True)]; op.wait_for_selector('#dash', state='attached', timeout=8000); back = op.evaluate('location.pathname'); op.close()
+    check('아이폰 알림: 앱으로 넘어가면 갈아타는 화면을 비우고, 잠깐 깜빡인 것이면 다시 보여 준다', seen == ['hidden', 'visible', 'hidden'], seen)
     check('아이폰 알림: GitHub 앱을 열고, 앱이 없으면 웹으로, 앱에 다녀오면 노선도로 간다', first == ['github://github.com/t/r/pull/9', 'https://github.com/t/r/pull/9', '/t/r'] and back == '/t/r', (first, back))
     op = ph.new_page(); op.goto(APP + '/manifest.json'); op.evaluate("u=>{setTimeout(()=>{location.href=u},50)}", APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
     op.goto(APP + '/open.html?pr=t/r/9'); op.click('#back'); turned = op.inner_text('h1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
