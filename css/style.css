@@ -411,7 +411,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .rate-login .gh-mark{width:14px;height:14px}
 .auth-notice{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;width:max-content;max-width:calc(calc(100 * var(--vw)) - 32px);background:var(--ink);color:#fff;border-radius:12px;padding:11px 18px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .auth-notice.error{background:#B3261E}.auth-notice.muted{background:#4A4A5C}
-#dash.is-example .actions .h-sep:nth-of-type(n+2){display:none}
+#dash.is-example .actions .h-sep:nth-of-type(n+3){display:none}
 .rank .badge{width:30px;height:30px;font-size:11px}.wait-who .badge,.wait-pill .badge{width:30px;height:30px;font-size:11px}
 
 /* 노선도 화면: 작은 화면 */
@@ -1280,3 +1280,11 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .guide-panels dt{font-weight:700}.guide-panels dd{margin:0}.guide-panels dl+p{margin-top:12px}
 .guide-panels code{white-space:nowrap}
 @media(max-width:600px){.guide-panels>.is-off{display:none}}
+/* 처음 한 번 보여 주는 사용법 카드 (js/howto.js) */
+.howto{margin:16px 0 20px;padding:18px 22px;background:#fff;border:1.5px solid #D5CCFB;border-radius:20px;cursor:pointer;touch-action:pan-y}
+.howto-pages{display:grid}.howto-page{grid-area:1/1;display:flex;align-items:center;gap:24px}.howto-page.is-off{visibility:hidden}
+.howto-page svg{flex:none;width:180px;height:72px}.howto-page h3{font-size:18px;font-weight:800;letter-spacing:-.02em}.howto-page p{margin-top:4px;color:var(--muted)}
+.howto-link{border:0;background:none;padding:0;font-weight:700;color:var(--primary);text-decoration:underline;text-underline-offset:3px}
+.howto-nav{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--muted)}.howto-nav #howto-close{margin-left:auto}.howto-nav .btn{padding:7px 14px;font-size:14px}.howto-keys{margin-left:8px}
+@media (hover:none){.howto-keys{display:none}}
+@media(max-width:760px){.actions [data-howto]{display:none}.howto{padding:16px}.howto-page{flex-direction:column;align-items:flex-start;gap:10px}.howto-page svg{width:150px;height:60px}.howto-page h3{font-size:17px}}

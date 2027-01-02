@@ -175,6 +175,7 @@ js/github.js          GitHub 조회 (로그인 시 서버 경유, ETag 재사용
 js/render.js          노선, 담당자 노선 순서, 가는 길, 표 그리기
 js/alerts.js          PR 알림 켜고 끄기 (프로필 메뉴의 스위치)
 js/to-top.js          「맨 위로」 버튼
+js/howto.js           처음 한 번 보여 주는 사용법 카드
 sw.js                 PR 알림을 받아 띄우는 서비스 워커
 open.html · js/open.js  아이폰에서 알림을 눌렀을 때 GitHub 앱을 여는 화면
 manifest.json         홈 화면에 추가했을 때 앱처럼 열리게 하는 설정 (아이폰 알림에 필요)
