@@ -173,7 +173,7 @@ function orderRow(kind,name,nums,m,go){
   for(const n of nums){
     const d=m.get(n);if(!d){items.append(missChip(n));continue}
     const b=el('button',undefined,'order-item');b.type='button';b.title=d.title;b.onclick=()=>go(d);
-    b.append(el('b',code(d)),el('span',bare(d),'order-nm'),el('span',nickOf(owner(d)),'c-who'));items.append(b);
+    b.append(el('b',code(d)),el('span',bare(d),'order-nm'),completed(d)?el('span','✓ 완료','order-ok'):el('span',nickOf(owner(d)),'c-who'));b.classList.toggle('is-done',completed(d));items.append(b);
   }
   row.append(el('span',name,'order-name'),items);return row;
 }
@@ -285,7 +285,7 @@ function renderPerson(focus){
     if(roots.length){const r=el('div',undefined,'rel');for(const d of roots)r.append(jump(d));nx.append(r)}
   }
   box.append(nx);
-  const labelsRow=el('div',undefined,'xlabels');labelsRow.append(el('span','들어오는 선행 이슈'),el('span'),el('span','남은 이슈'));box.append(labelsRow);
+  const labelsRow=el('div',undefined,'xlabels');labelsRow.append(el('span','필수 선행'),el('span'),el('span','남은 이슈'));box.append(labelsRow);
   const xline=el('div',undefined,'xline');
   const sorted=[...mine].sort((a,b)=>DETAIL_ORDER.indexOf(ph.get(a.number))-DETAIL_ORDER.indexOf(ph.get(b.number))||reach(b.number)-reach(a.number)||a.number-b.number);
   // 같은 노선 안의 선행 이슈는 그 이슈보다 위에 오도록 순서를 맞춘다 (서로 기다리는 경우는 원래 순서대로)
@@ -299,7 +299,7 @@ function renderPerson(focus){
     // 선행이 같은 노선의 바로 위 역이면 노선이 그대로 이어지니 카드로 또 그리지 않는다.
     // 사이에 다른 역이 끼어 있으면 그 역까지 끝내야 하는 것처럼 보이지 않게 카드로 보여 준다.
     const prevN=rows[rows.indexOf(i)-1]?.number,own=ds.filter(n=>n===prevN),outer=ds.filter(n=>n!==prevN);
-    if(!ds.length)feeds.append(el('span','선행 이슈 없음','nofeed'));
+    if(!ds.length)feeds.append(el('span','필수 선행 없음','nofeed'));
     else if(!outer.length)feeds.append(el('span','바로 위 '+own.map(n=>'#'+n).join(', ')+' 다음','nofeed'));
     for(const n of outer)feeds.append(feedCard(n,m));
     const hub=el('div',undefined,'hub');hub.append(station(i,person,p));
@@ -312,7 +312,7 @@ function renderPerson(focus){
     card.append(top,el('div',bare(i),'nm'));
     const loop=(cycleOf.get(i.number)||[]).filter(n=>n!==i.number);
     const pend=ds.filter(n=>!completed(m.get(n))),ul=opensAfter(i.number,next,m).filter(d=>!loop.includes(d.number));
-    if(pend.length)card.append(orderRow('must','필수 선행',pend,m,goTo));
+    if(ds.length)card.append(orderRow('must','필수 선행',[...pend,...ds.filter(n=>!pend.includes(n))],m,goTo));
     const soft=softLeft(i,m);if(soft.length&&p!=='work')card.append(orderRow('soft','추천 선행',soft,m,goTo));
     if(ul.length){const w=el('div',undefined,'rel open');w.append(el('span','이 이슈가 끝나면 시작할 수 있는 이슈','rl'));for(const d of ul)w.append(jump(d));card.append(w)}
     if(loop.length){const w=el('p',undefined,'loop-warn');w.append(el('b','서로 기다리고 있어요. '),code(i)+'와(과) '+loop.map(n=>'#'+n).join(', ')+'이(가) 서로를 선행으로 적어서 둘 다 시작할 수 없어요. 「고쳐야 할 이슈」에서 한쪽의 선행을 지워 주세요.');card.append(w)}
@@ -339,7 +339,7 @@ function drawWires(){
       const path=document.createElementNS(NS,'path');
       path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke-width','5');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
       path.setAttribute('stroke',getComputedStyle(c).getPropertyValue('--line').trim()||'#8E969F');
-      if(c.classList.contains('done')||c.classList.contains('closed')||c.classList.contains('missing')){path.setAttribute('stroke-dasharray','1 9');path.setAttribute('opacity','.6')}
+      if(c.classList.contains('done')||c.classList.contains('closed')||c.classList.contains('missing'))path.setAttribute('opacity','.3');  // 점선은 추천 선행에만 쓴다. 끝난 선행은 흐린 선
       svg.append(path);
     }
   }

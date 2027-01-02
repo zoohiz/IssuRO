@@ -205,7 +205,7 @@ button.stn:hover{transform:scale(1.15)}
 .feed .top b{font-weight:700}.feed .top em{font-style:normal;margin-left:auto;color:var(--muted);white-space:nowrap;font-size:12px}
 .feed .nm{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .feed .deep{display:block;font-size:12px;color:var(--check)}
-.feed.done,.feed.closed{background:#FAF9FE;border-left-style:dashed}.feed.done .nm,.feed.closed .nm{color:var(--muted);text-decoration:line-through;text-decoration-color:#B9BFC6}
+.feed.done,.feed.closed{background:#FAF9FE;border-left-color:color-mix(in srgb,var(--line) 40%,#fff)}.feed.done .nm,.feed.closed .nm{color:var(--muted);text-decoration:line-through;text-decoration-color:#B9BFC6}
 .feed.done{background:#F1F0F6}
 /* 끝난 선행은 사람 색과 상관없이 진한 초록 알약과 체크로 알아보게 한다 */
 .feed.done .top em{background:#1D6B33;color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:1px 10px 1px 8px;white-space:nowrap}
@@ -1263,6 +1263,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .order-item{display:flex;align-items:baseline;gap:6px;min-width:0;max-width:100%;justify-self:start;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left}
 .order-item b{font-weight:700}.order-item .c-who{flex:none;max-width:45%;color:var(--muted)}
 .order-item .c-who,.order-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.order+.acts{margin-top:12px}
+.order-ok{flex:none;font-size:.93em;font-weight:700;color:#1D6B33}.order-item.is-done :is(b,.order-nm){color:var(--muted)}.order-item.is-done .order-nm{text-decoration:line-through;text-decoration-color:#B9BFC6}
 .order-item:hover .order-nm{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:600px){.order{column-gap:10px}.order-name{padding-left:22px}.order-name::before{width:15px}.order-item{gap:5px}}
 @media (hover:none){.order-item{padding:5px 0}.order-name{padding-top:5px}.order-name::before{top:calc(.75em + 5px)}}
