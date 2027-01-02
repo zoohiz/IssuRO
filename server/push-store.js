@@ -55,7 +55,7 @@ export const mark = async (store, what, x) => (await command(store, ['SET', stat
 export const forget = (store, what, x) => command(store, ['DEL', stateKey(what, x)]);
 export const isMarked = async (store, what, x) => (await command(store, ['GET', stateKey(what, x)])) !== null;
 
-// 어느 브라우저에 보냈는지 기억해 두었다가, 처리된 PR의 알림을 그 브라우저에서만 지운다
+// 어느 브라우저에 보냈는지 기억해 두었다가, 처리된 PR의 알림을 그 브라우저에서만 「처리된 PR이에요」로 바꾼다
 const sentKey = (tag) => `issuro:push:sent:${tag}`;
 export async function saveSent(store, tag, ids) {
   if (!ids.length) return;
