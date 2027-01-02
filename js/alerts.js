@@ -113,44 +113,17 @@ function alertSwitch(){
     }finally{b.disabled=false}
   };
   b.onclick=e=>{e.stopPropagation();flip()};
-  if(/iPhone|iPod/.test(navigator.userAgent)&&alertsOn())w.append(testNote());
   w.flip=flip;w.redraw=()=>draw();draw();return w;
-}
-// 시험용(확인이 끝나면 지운다): 실제 PR 알림과 같은 모양 · 같은 코드로 하나 띄워서, 눌렀을 때 GitHub 앱이 켜지는지 본다
-function testNote(){
-  const t=el('button','시험 알림 보내기','btn test-note');t.type='button';t.style.cssText='width:100%;margin-top:8px';
-  t.onclick=async e=>{
-    e.stopPropagation();t.disabled=true;
-    try{
-      // 예전 서비스 워커가 남아 있으면 예전처럼 움직이므로, 새 코드로 바뀐 다음 띄운다
-      const reg=await pushReg();await reg.update().catch(()=>{});
-      for(let i=0;i<50&&(reg.installing||reg.waiting);i++)await new Promise(r=>setTimeout(r,100));
-      await reg.showNotification('👀 시험 알림이에요',{body:'누르면 GitHub 앱에서 PR #104가 열려야 해요.\nzoohiz/IssuRO',tag:'issuro:test',icon:'/apple-touch-icon.png',data:{url:'https://github.com/zoohiz/IssuRO/pull/104'}});
-      t.textContent='보냈어요 · 다시 보내기';
-    }catch{t.textContent='보내지 못했어요 · 다시 보내기'}
-    t.disabled=false;
-  };
-  // 마지막 시험에서 무슨 일이 있었는지 시간 순서로 보여 준다
-  const box=el('div'),out=el('p');out.style.cssText='margin:8px 0 0;font-size:12px;line-height:1.5;white-space:pre-line;color:var(--muted)';box.append(t,out);
-  (async()=>{
-    let l=[];try{l=JSON.parse(localStorage.getItem('issue-map:note-log')||'[]')}catch{}
-    try{const r=await (await caches.open('issuro-note')).match('/log');if(r)l=l.concat(await r.json())}catch{}
-    l.sort((a,b)=>a[0]-b[0]);const from=l.findLastIndex(x=>x[1]==='알림 누름');if(from<0)return;
-    out.textContent='시험 기록\n'+l.slice(from).slice(0,14).map(x=>'+'+((x[0]-l[from][0])/1000).toFixed(1)+'초 '+x[1]).join('\n');
-  })();
-  return box;
 }
 // 노선도를 열 때: 등록이 끝나면 이미 그려 둔 스위치의 설명도 맞춘다
 async function syncPush(){await registerPush();for(const w of document.querySelectorAll('.menu-alert'))if(w.redraw)w.redraw();if(session.get(ALERT_WANT)==='1'){watchAllow();onAllowed()}}
 // 아이폰: 알림을 눌렀는데 이슈로만 켜졌을 때, 서비스 워커가 적어 둔 PR로 이어서 간다. 1분 안에 누른 것만, 한 번만 연다.
 // 주소가 제대로 열리는 중일 수 있어, 누른 지 0.8초가 지나도 그대로일 때만 나선다
-// 시험용 기록 (확인이 끝나면 지운다)
-function noteLog(x){try{const k='issue-map:note-log',l=JSON.parse(localStorage.getItem(k)||'[]');l.push([Date.now(),x]);localStorage.setItem(k,JSON.stringify(l.slice(-30)))}catch{}}
 async function openNoted(){
   try{
     const r=await (await caches.open('issuro-note')).match('/noted');if(!r)return;
     const n=await r.json();if(!(n.at>Number(store.get('issue-map:note-done')||0))||Date.now()-n.at>60e3||Date.now()-n.at<800||!/^\/open\.html\?/.test(n.to))return;
-    store.set('issue-map:note-done',String(n.at));noteLog('이슈로가 이어서 엶');location.replace(n.to);
+    store.set('issue-map:note-done',String(n.at));location.replace(n.to);
   }catch{}
 }
 if(/iPhone|iPod/.test(navigator.userAgent)&&'caches' in window){
