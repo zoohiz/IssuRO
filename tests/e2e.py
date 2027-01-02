@@ -738,7 +738,7 @@ try:
     # 알림에서 온 화면: GitHub 앱이 없으면 웹으로 열고, 앱에 다녀오면 그 저장소의 노선도로 간다
     ph.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
     YES, NO = '.ask-pr a', '.ask-pr button'; op = watch(ph.new_page()); op.goto(APP + '/open.html?pr=t/r/9&at=5'); op.wait_for_selector(YES); first = [op.inner_text('.ask-pr h2'), op.inner_text('.ask-pr p'), op.get_attribute(YES, 'href'), 't/r' in op.url and '#' not in op.url]; loaded(op); op.wait_for_timeout(400); op.screenshot(path=OUT + '/13-ask-pr.png')
-    op.click(NO); shut = op.locator('.ask-pr').count() == 0 and op.locator('.line-row').count() >= 2; op.reload(); loaded(op); again = op.locator('.ask-pr').count()
+    op.click(NO); shut = not op.is_visible('.ask-pr') and op.locator('.line-row').count() >= 2; op.reload(); loaded(op); again = op.locator('.ask-pr').count()
     check('아이폰 알림: 노선도 위에서 GitHub로 열지 묻고, 취소하면 노선도가 남고 다시 묻지 않는다', first == ['‘GitHub’에서 열겠습니까?', 'PR #9\nt/r', 'https://github.com/t/r/pull/9', True] and shut and again == 0 and not op._errs, (first, shut, again, op._errs))
     op.goto(APP + '/open.html?pr=t/r/9'); op.click(YES); op.wait_for_url('https://github.com/t/r/pull/9', timeout=5000); check('아이폰 알림: 「열기」를 누르면 그 PR로 간다', True); op.close()
     vis = "h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"; DONE = "localStorage.getItem('issue-map:note-done')||''"
