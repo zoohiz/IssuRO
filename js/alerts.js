@@ -78,7 +78,7 @@ const ALERT_WANT='issue-map:alertwant';
 let toastTimer=0,watching=false,lastAllow='';
 function hideToast(){clearTimeout(toastTimer);const t=$('alert-toast');if(t)t.hidden=true}
 function askAllow(){
-  session.set(ALERT_WANT,'1');watchAllow();
+  session.set(ALERT_WANT,'1');watchAllow();lastAllow=Notification.permission;
   // 이미 떠 있을 때 다시 눌러도 처음부터 보여 준다. 시간은 style.css의 alert-toast 움직임과 같다
   const t=$('alert-toast');hideToast();void document.body.offsetWidth;
   if(asApp()){t.classList.add('is-app');t.querySelector('span').textContent='기기 설정에서 IssuRO 알림을 허용하면 켜져요'}
