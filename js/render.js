@@ -162,10 +162,21 @@ function chip(i){
 }
 function jump(d){
   const b=chip(d);
-  b.onclick=()=>{if(d.state==='open')selectPerson(group(d).includes(person)?person:owner(d),d.number,false);else selectIssue(d.number)};
+  b.onclick=()=>goTo(d);
   return b;
 }
+const goTo=d=>{if(d.state==='open')selectPerson(group(d).includes(person)?person:owner(d),d.number,false);else selectIssue(d.number)};
 function missChip(n){const a=el('a','#'+n+' 확인 필요','miss');a.href=issueUrl(n);a.target='_blank';a.rel='noopener';return a}
+// 이슈 사이의 순서 한 줄: 왼쪽에 이름(필수 선행 · 추천 선행 · 끝나면 시작), 오른쪽에 번호 · 제목 · 담당자
+function orderRow(kind,name,nums,m,go){
+  const row=el('div',undefined,'order '+kind),items=el('div',undefined,'order-items');
+  for(const n of nums){
+    const d=m.get(n);if(!d){items.append(missChip(n));continue}
+    const b=el('button',undefined,'order-item');b.type='button';b.title=d.title;b.onclick=()=>go(d);
+    b.append(el('b',code(d)),el('span',bare(d),'order-nm'),el('span',nickOf(owner(d)),'c-who'));items.append(b);
+  }
+  row.append(el('span',name,'order-name'),items);return row;
+}
 const opensAfter=(n,next,m)=>(next.get(n)||[]).filter(d=>deps(d).every(x=>x===n||completed(m.get(x))));
 function rootBlockers(issues,m){
   const out=new Map(),seen=new Set();
@@ -301,9 +312,9 @@ function renderPerson(focus){
     card.append(top,el('div',bare(i),'nm'));
     const loop=(cycleOf.get(i.number)||[]).filter(n=>n!==i.number);
     const pend=ds.filter(n=>!completed(m.get(n))),ul=opensAfter(i.number,next,m).filter(d=>!loop.includes(d.number));
-    if(pend.length){const w=el('div',undefined,'rel wait');w.append(el('span','필수 선행','rl must'));for(const n of pend)w.append(m.get(n)?jump(m.get(n)):missChip(n));card.append(w)}
-    const soft=softLeft(i,m);if(soft.length&&p!=='work'){const w=el('div',undefined,'rel soft');w.append(el('span','추천 선행','rl'));for(const n of soft)w.append(m.get(n)?jump(m.get(n)):missChip(n));card.append(w)}
-    if(ul.length){const w=el('div',undefined,'rel open');w.append(el('span','이 이슈가 끝나면 시작할 수 있는 이슈','rl'));for(const d of ul)w.append(jump(d));card.append(w)}
+    if(pend.length)card.append(orderRow('must','필수 선행',pend,m,goTo));
+    const soft=softLeft(i,m);if(soft.length&&p!=='work')card.append(orderRow('soft','추천 선행',soft,m,goTo));
+    if(ul.length)card.append(orderRow('next','끝나면 시작',ul.map(d=>d.number),m,goTo));
     if(loop.length){const w=el('p',undefined,'loop-warn');w.append(el('b','서로 기다리고 있어요. '),code(i)+'와(과) '+loop.map(n=>'#'+n).join(', ')+'이(가) 서로를 선행으로 적어서 둘 다 시작할 수 없어요. 「고쳐야 할 이슈」에서 한쪽의 선행을 지워 주세요.');card.append(w)}
     const acts=el('div',undefined,'acts'),btn=el('button','가는 길 보기');btn.type='button';btn.onclick=()=>selectIssue(i.number);
     const a=el('a','GitHub에서 열기');a.href=issueUrl(i.number);a.target='_blank';a.rel='noopener';acts.append(btn,a);card.append(acts);
@@ -367,7 +378,7 @@ function renderChain(){
   end.append(el('span',undefined,'mark'),el('h3',step?'도착: 고른 이슈':phase(i,m)==='ready'?'기다릴 것 없이 바로 시작할 수 있어요':'고른 이슈'));
   const cards=el('div',undefined,'leg-cards');cards.append(ticket(i,m));end.append(cards);panel.append(end);
   const soft=i.state==='open'&&phase(i,m)!=='work'?softLeft(i,m):[];
-  if(soft.length){const r=el('div',undefined,'rel soft');r.append(el('span','추천 선행','rl'));for(const n of soft)r.append(m.get(n)?chip(m.get(n)):missChip(n));panel.append(r)}
+  if(soft.length)panel.append(orderRow('soft','추천 선행',soft,m,d=>selectIssue(d.number)));
   if(finished.size)panel.append(el('p','이미 끝난 선행: '+[...finished.values()].map(code).join(', '),'note'));
   const {next,reach}=graph(list.filter(x=>x.state==='open'));
   const downstream=next.get(i.number)||[];
