@@ -694,6 +694,10 @@ try:
     pq.goto(APPP + '/push/on'); settled(pq); pq.click('#auth-slot .profile')
     pq.click('.alert-btn'); pq.wait_for_function("document.querySelector('.alert-btn').getAttribute('aria-checked')==='false'", timeout=8000); pq.wait_for_timeout(300)
     check('PR 알림을 끄면 모든 저장소의 알림이 멈춘다', opened(901, 'bob') == 0)
+    calls = pq.evaluate("""async()=>{const of=window.fetch,U=PushManager.prototype.subscribe;let n=0,subs=0;PushManager.prototype.subscribe=function(...a){subs++;return U.apply(this,a)};
+      window.fetch=(u,o)=>String(u).startsWith('/api/push')&&o&&o.method==='POST'?Promise.resolve(new Response(JSON.stringify(n++?{ok:true,id:901}:{code:'gone'}),{status:n>1?200:410})):of(u,o);
+      localStorage.setItem('fake-sub','1');const r=await registerRepo('push/on');window.fetch=of;PushManager.prototype.subscribe=U;localStorage.removeItem('fake-sub');dropPushed();return [r,n,subs]}""")
+    check('PR 알림: 푸시 주소가 없어졌으면 새로 만들어 다시 등록한다', calls == ['ok', 2, 1], calls)
     pq.click('.alert-btn'); pq.wait_for_timeout(200); pq.goto(APPP + '/?repo=push/on'); settled(pq); b = opened(901, 'bob'); pq.click('#auth-slot .profile'); pq.click('#auth-slot .menu-item.danger'); pq.wait_for_selector('#gh-login', timeout=8000)
     check('로그아웃하면 이 브라우저의 알림도 꺼진다', b == 1 and opened(901, 'bob') == 0, b); cq.close(); ctl(installs=[])
 

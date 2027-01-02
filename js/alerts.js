@@ -2,7 +2,7 @@
 // GitHub가 서버로 신호를 보내고(api/webhook.js) 서버가 이 브라우저로 밀어 준다(sw.js). 그래서 탭을 닫아도 온다.
 // 여기서는 켜고 끄기와, 지금 연 저장소를 알림 받을 곳으로 등록하는 일만 한다
 'use strict';
-const ALERTS='issue-map:alerts',DAY_MS=24*3600e3;
+const ALERTS='issue-map:alerts',RECHECK=3600e3;
 const alertsCan=()=>!!auth.push&&authMode()==='oauth'&&window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const alertsOn=()=>store.get(ALERTS)==='1'&&alertsCan()&&Notification.permission==='granted';
 const pushedKey=r=>PUSHED+identity()+':'+r.toLowerCase();
@@ -17,12 +17,12 @@ async function pushSub(reg){
   return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:want});
 }
 // 저장소 하나를 등록한다. 돌려주는 값: 'ok' · 'not_installed' · 'failed'
-// 이미 등록했으면 하루에 한 번만 다시 알려서 「아직 쓰고 있다」고 표시한다 (30일 동안 열지 않은 저장소는 서버가 보내지 않는다)
-async function registerRepo(r){
+// 이미 등록했으면 한 시간에 한 번만 다시 등록한다. 서버에서 등록이 빠졌어도 이때 이어진다 (30일 동안 열지 않은 저장소는 서버가 보내지 않는다)
+async function registerRepo(r,again){
   const key=pushedKey(r);
   try{
     const s=await pushSub(await pushReg()),mark=s.endpoint.slice(-24);
-    const old=JSON.parse(store.get(key)||'null');if(old&&old.id&&old.mark===mark&&Date.now()-old.at<DAY_MS)return 'ok';
+    const old=JSON.parse(store.get(key)||'null');if(old&&old.id&&old.mark===mark&&Date.now()-old.at<RECHECK)return 'ok';
     // 설치하지 않은 저장소는 10분에 한 번만 다시 확인한다
     if(old&&old.no&&Date.now()-old.at<600e3)return 'not_installed';
     const [owner,name]=r.split('/'),url='/api/push?owner='+encodeURIComponent(owner)+'&repo='+encodeURIComponent(name);
@@ -30,6 +30,8 @@ async function registerRepo(r){
     const res=await withLock(async()=>{const x=await ask({});return x.status===409?ask({'X-Auth-Retry':'1'}):x});
     const d=await res.json().catch(()=>null);
     if(res.ok){store.set(key,JSON.stringify({at:Date.now(),mark,id:d&&d.id}));return 'ok'}
+    // 푸시 서버에서 없어진 주소면 새로 만들어 한 번 더 등록한다
+    if(d&&d.code==='gone'&&!again){await s.unsubscribe();return registerRepo(r,true)}
     if(!d||d.code!=='not_installed')return 'failed';
     store.set(key,JSON.stringify({at:Date.now(),no:1}));return 'not_installed';
   }catch{return 'failed'}
