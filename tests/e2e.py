@@ -396,6 +396,7 @@ try:
     ex.evaluate("(()=>{const x=list.find(i=>i.number===14);x.assignees=[{login:'minsu'}];x.labels=['in progress'];render();selectPerson('minsu',undefined,false)})()"); ex.wait_for_timeout(200)
     check('사이에 다른 역이 끼면 선행을 카드로 보여 줌', '#8' in ex.locator('#detail .xrow[data-n="12"] .feed').first.inner_text())
     ex.reload(); ex.wait_for_selector('.line-row')
+    nums = ex.evaluate("[...document.querySelectorAll('.bc-sum span')].map(s=>[getComputedStyle(s).whiteSpace,/\\d/.test(s.textContent)])"); check('고쳐야 할 이슈 카드: 줄이 넘쳐도 숫자만 떨어지지 않는다', len(nums) >= 3 and all(n == ['nowrap', True] for n in nums), nums)
     check('예시: 이슈 정리 체크 (번호 못 찾음 · 서로 기다림 · 담당자 없음 · 선행 전 진행)', all(t in ex.inner_text('#check') for t in ['번호 오류', '서로 기다림', '담당자 없음', '선행보다 먼저 시작']))
     ex.click('.lay-tab[data-id="check-sec"]'); ex.wait_for_timeout(150); check('고쳐야 할 이슈 탭: 자동으로 펼침 · 이슈 #99 · #18 ↔ #19 표시', '#99' in ex.inner_text('#check') and '#18 ↔ #19' in ex.inner_text('#check'))
     check('고쳐야 할 이슈 탭: 접기 없이 늘 펼쳐 둔다', '접기' not in ex.inner_text('#check') and ex.locator('#check .check-body').is_visible() and ex.locator('#check button.check-head').count() == 0)
