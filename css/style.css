@@ -1259,7 +1259,6 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .order-name{position:relative;padding-left:26px;font-weight:700;color:var(--ink);white-space:nowrap}
 .order-name::before{content:"";position:absolute;left:0;top:.75em;width:18px;border-top:4px solid var(--ink);transform:translateY(-50%)}
 .order.soft .order-name{color:var(--muted)}.order.soft .order-name::before{border-top:4px dotted #A9A6BA}
-.order.next .order-name{color:#1D6B33}.order.next .order-name::before{border-top-color:#1D6B33}
 .order-items{display:grid;gap:2px;min-width:0}
 .order-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;min-width:0;max-width:100%;justify-self:start;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left}
 .order-item b{font-weight:700}.order-item .c-who{flex:none;color:var(--muted)}

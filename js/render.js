@@ -167,7 +167,7 @@ function jump(d){
 }
 const goTo=d=>{if(d.state==='open')selectPerson(group(d).includes(person)?person:owner(d),d.number,false);else selectIssue(d.number)};
 function missChip(n){const a=el('a','#'+n+' 확인 필요','miss');a.href=issueUrl(n);a.target='_blank';a.rel='noopener';return a}
-// 이슈 사이의 순서 한 줄: 왼쪽에 이름(필수 선행 · 추천 선행 · 끝나면 시작), 오른쪽에 번호 · 제목 · 담당자
+// 이슈 사이의 순서 한 줄: 왼쪽에 이름(필수 선행 · 추천 선행), 오른쪽에 번호 · 제목 · 담당자
 function orderRow(kind,name,nums,m,go){
   const row=el('div',undefined,'order '+kind),items=el('div',undefined,'order-items');
   for(const n of nums){
@@ -314,7 +314,7 @@ function renderPerson(focus){
     const pend=ds.filter(n=>!completed(m.get(n))),ul=opensAfter(i.number,next,m).filter(d=>!loop.includes(d.number));
     if(pend.length)card.append(orderRow('must','필수 선행',pend,m,goTo));
     const soft=softLeft(i,m);if(soft.length&&p!=='work')card.append(orderRow('soft','추천 선행',soft,m,goTo));
-    if(ul.length)card.append(orderRow('next','끝나면 시작',ul.map(d=>d.number),m,goTo));
+    if(ul.length){const w=el('div',undefined,'rel open');w.append(el('span','이 이슈가 끝나면 시작할 수 있는 이슈','rl'));for(const d of ul)w.append(jump(d));card.append(w)}
     if(loop.length){const w=el('p',undefined,'loop-warn');w.append(el('b','서로 기다리고 있어요. '),code(i)+'와(과) '+loop.map(n=>'#'+n).join(', ')+'이(가) 서로를 선행으로 적어서 둘 다 시작할 수 없어요. 「고쳐야 할 이슈」에서 한쪽의 선행을 지워 주세요.');card.append(w)}
     const acts=el('div',undefined,'acts'),btn=el('button','가는 길 보기');btn.type='button';btn.onclick=()=>selectIssue(i.number);
     const a=el('a','GitHub에서 열기');a.href=issueUrl(i.number);a.target='_blank';a.rel='noopener';acts.append(btn,a);card.append(acts);
