@@ -1260,8 +1260,9 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .order-name::before{content:"";position:absolute;left:0;top:.75em;width:18px;border-top:4px solid var(--ink);transform:translateY(-50%)}
 .order.soft .order-name{color:var(--muted)}.order.soft .order-name::before{border-top:4px dotted #A9A6BA}
 .order-items{display:grid;gap:2px;min-width:0}
-.order-item{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;min-width:0;max-width:100%;justify-self:start;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left}
-.order-item b{font-weight:700}.order-item .c-who{flex:none;color:var(--muted)}
-.order-nm{min-width:0}.order+.acts{margin-top:12px}
+.order-item{display:flex;align-items:baseline;gap:6px;min-width:0;max-width:100%;justify-self:start;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left}
+.order-item b{font-weight:700}.order-item .c-who{flex:none;max-width:45%;color:var(--muted)}
+.order-item .c-who,.order-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.order+.acts{margin-top:12px}
 .order-item:hover .order-nm{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){.order{column-gap:10px}.order-name{padding-left:22px}.order-name::before{width:15px}.order-item{gap:5px}}
 @media (hover:none){.order-item{padding:5px 0}.order-name{padding-top:5px}.order-name::before{top:calc(.75em + 5px)}}
