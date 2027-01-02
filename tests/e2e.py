@@ -737,16 +737,15 @@ try:
     check('맨 위로 버튼: 내려가면 나타나고, 누르면 맨 위로 간다', tb['width'] == 44 and tb['x'] + tb['width'] <= 390, tb)
     # 알림에서 온 화면: GitHub 앱이 없으면 웹으로 열고, 앱에 다녀오면 그 저장소의 노선도로 간다
     ph.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
-    # 시험 브라우저는 모르는 주소(github://)를 만나면 화면을 오류 페이지로 바꾸므로, 그 한 줄만 기록으로 바꿔 넣는다
-    ph.route('**/js/open.js', lambda r: r.fulfill(status=200, body=r.fetch().text().replace("location.href='github://'+pr", "window.app='github://'+pr"), headers={'content-type': 'text/javascript'}))
-    op = ph.new_page(); op.goto(APP + '/open.html?pr=t/r/9'); first = op.evaluate("[window.app,document.querySelector('.spin').getAttribute('aria-label'),location.pathname]"); op.wait_for_url('https://github.com/t/r/pull/9', timeout=8000)
-    vis = "h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'));return getComputedStyle(document.querySelector('main')).visibility}"
-    op.goto(APP + '/open.html?pr=t/r/9'); seen = [op.evaluate(vis, True), op.evaluate(vis, False), op.evaluate(vis, True)]; op.wait_for_selector('#dash', state='attached', timeout=8000); back = op.evaluate('location.pathname'); op.close()
-    check('아이폰 알림: 앱으로 넘어가면 이동 화면을 비우고, 잠깐 깜빡인 것이면 다시 보여 준다', seen == ['hidden', 'visible', 'hidden'], seen)
-    check('아이폰 알림: GitHub 앱을 열고, 앱이 없으면 웹으로, 앱에 다녀오면 노선도로 간다', first == ['github://github.com/t/r/pull/9', 'GitHub로 이동하는 중', '/t/r'] and back == '/t/r', (first, back))
-    op = ph.new_page(); op.add_init_script("Object.defineProperty(document,'hidden',{value:true,configurable:true})"); op.goto(APP + '/open.html?pr=t/r/9&at=9999999999999'); DONE = "[window.app||'',localStorage.getItem('issue-map:note-done')||'']"
-    asleep = op.evaluate(DONE); op.evaluate(vis, False); awake = op.evaluate(DONE); op.evaluate("localStorage.removeItem('issue-map:note-done')"); op.close()
-    check('아이폰 알림: 숨은 채로 열리면 처리한 것으로 적지 않고, 보이면 앱을 연다', asleep[0] == '' and asleep[1] != '9999999999999' and awake == ['github://github.com/t/r/pull/9', '9999999999999'], (asleep, awake))
+    op = ph.new_page(); op.goto(APP + '/open.html?pr=t/r/9&at=5'); first = op.evaluate("[document.querySelector('#num').textContent,document.querySelector('#repo').textContent,document.querySelector('#go').href,location.pathname]"); op.wait_for_timeout(2700); still = op.is_visible('#go'); op.screenshot(path=OUT + '/13-open-pr.png')
+    op.click('#go'); op.wait_for_url('https://github.com/t/r/pull/9', timeout=5000); op.goto(APP + '/open.html?pr=t/r/9'); op.click('#map'); op.wait_for_selector('#dash', state='attached', timeout=8000)
+    check('아이폰 알림: PR 버튼을 보여 주고, 누르면 그 PR로 간다. 노선도로도 갈 수 있다', first == ['PR #9', 't/r', 'https://github.com/t/r/pull/9', '/t/r'] and still and op.evaluate('location.pathname') == '/t/r', (first, still, op.url)); op.close()
+    vis = "h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"; DONE = "localStorage.getItem('issue-map:note-done')||''"
+    op = ph.new_page(); op.add_init_script("Object.defineProperty(document,'hidden',{value:true,configurable:true})"); op.goto(APP + '/open.html?pr=t/r/9&at=9999999999999')
+    asleep = op.evaluate(DONE); op.evaluate(vis, False); awake = op.evaluate(DONE); op.evaluate("localStorage.removeItem('issue-map:note-done')")
+    check('아이폰 알림: 숨은 채로 열리면 처리한 것으로 적지 않고, 보이면 적는다', asleep != '9999999999999' and awake == '9999999999999', (asleep, awake))
+    op.evaluate("document.querySelector('#go').addEventListener('click',e=>e.preventDefault())"); op.click('#go'); op.evaluate(vis, True); op.wait_for_timeout(1700); op.evaluate(vis, False); op.wait_for_selector('#dash', state='attached', timeout=8000)
+    check('아이폰 알림: GitHub 앱에 다녀오면 노선도가 보인다', op.evaluate('location.pathname') == '/t/r', op.url); op.close()
     mc = setup_ctx(br, user_agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.5 Safari/605.1.15'); mc.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
     op = mc.new_page(); op.goto(APP + '/open.html?pr=t/r/9'); op.wait_for_url('https://github.com/t/r/pull/9', timeout=2000); check('Mac 알림: 앱 주소를 거치지 않고 바로 웹으로 연다', True); mc.close()
     op = ph.new_page(); op.goto(APP + '/manifest.json'); op.evaluate("u=>{setTimeout(()=>{location.href=u},50)}", APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
@@ -766,14 +765,13 @@ try:
     # 아이폰이 주소를 무시하고 이슈로만 켰을 때: 서비스 워커가 적어 둔 PR로 이어서 가고, 한 번만 연다
     ip = setup_ctx(br, (390, 844), has_touch=True, is_mobile=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148')
     ip.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
-    ip.route('**/js/open.js', lambda r: r.fulfill(status=200, body=r.fetch().text().replace("location.href='github://'+pr", "window.app='github://'+pr"), headers={'content-type': 'text/javascript'}))
     op = ip.new_page(); op.goto(APP + '/'); op.wait_for_selector('#dash', state='attached')
     op.evaluate("async()=>{const at=Date.now();await (await caches.open('issuro-note')).put('/noted',new Response(JSON.stringify({to:'/open.html?pr=t/r/9&at='+at,at})));setTimeout(()=>document.dispatchEvent(new Event('visibilitychange')),50)}")
-    op.wait_for_function('window.app', timeout=8000); app = op.evaluate('window.app'); op.goto(APP + '/'); op.wait_for_timeout(3200)
-    check('아이폰 알림: 이슈로만 켜져도 누른 PR로 이어서 가고, 한 번만 연다', app == 'github://github.com/t/r/pull/9' and op.evaluate('window.app===undefined') and 'github.com' not in op.url, (app, op.url))
+    op.wait_for_selector('#go', timeout=8000); app = op.get_attribute('#go', 'href'); op.goto(APP + '/'); op.wait_for_timeout(3200)
+    check('아이폰 알림: 이슈로만 켜져도 누른 PR로 이어서 가고, 한 번만 연다', app == 'https://github.com/t/r/pull/9' and op.locator('#go').count() == 0, (app, op.url))
     # 홈 화면 앱에서는 웹이 위에 겹쳐 열리고 이 화면은 남는다(204로 흉내). 그 뒤에서 노선도로 바뀐다
     ip.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})"); ip.unroute('https://github.com/**'); ip.route('https://github.com/**', lambda r: r.fulfill(status=204))
-    op.goto(APP + '/open.html?pr=t/r/9'); op.wait_for_selector('#dash', state='attached', timeout=9000); check('아이폰 알림: 웹으로 열었다 닫으면 노선도가 보인다', 't/r' in op.url and 'open.html' not in op.url, op.url); ip.close()
+    op.goto(APP + '/open.html?pr=t/r/9'); op.click('#go'); op.wait_for_selector('#dash', state='attached', timeout=9000); check('아이폰 알림: 웹으로 열었다 닫으면 노선도가 보인다', 't/r' in op.url and 'open.html' not in op.url, op.url); ip.close()
     ph.close()
     br.close()
 except Exception as e:
