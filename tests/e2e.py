@@ -750,9 +750,9 @@ try:
     for k in ['Space', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'Space']: hp.keyboard.press(k); steps.append(cnt())
     last = hp.inner_text('#tour-next'); hp.keyboard.press('Space'); gone = not hp.locator('#tour').is_visible()
     check('튜토리얼: 설명하는 곳을 비추고, 스페이스바 · 방향키 · Enter로 넘기면 끝난다', lit and steps == ['1 / 5', '2 / 5', '1 / 5', '2 / 5', '3 / 5', '4 / 5', '5 / 5'] and last == '시작하기' and gone and not hp._errs, (lit, steps, last, gone, hp._errs))
-    hp.reload(); loaded(hp); hp.wait_for_timeout(300); again = hp.locator('#tour').is_visible(); hp.click('.actions [data-tour]'); back = hp.locator('#tour').is_visible(); hp.click('#tour-skip'); skipped = not hp.locator('#tour').is_visible()
+    hp.reload(); loaded(hp); hp.wait_for_timeout(300); again = hp.locator('#tour').is_visible(); hp.click('.actions [data-tour]'); back = hp.locator('#tour').is_visible(); hp.click('#tour-skip'); skipped = not hp.locator('#tour').is_visible(); hp.click('.actions [data-tour]'); hp.keyboard.press('Escape'); skipped = skipped and not hp.locator('#tour').is_visible()
     who = hp.evaluate("(()=>{const o={...auth},r=[];const t=l=>{auth.loggedIn=true;auth.login=l;tour.first();const on=$('tour').open;r.push(on);if(on)$('tour-skip').click()};t('amy');t('amy');t('ben');t('ben');Object.assign(auth,o);return r})()")
-    check('튜토리얼: 계정마다 한 번만 나오고, 「사용법」으로 다시 보고, 건너뛸 수 있다', not again and back and skipped and who == [False, False, True, False], (again, back, skipped, who)); hc.close()
+    check('튜토리얼: 계정마다 한 번만 나오고, 「사용법」으로 다시 보고, 버튼이나 Esc로 건너뛸 수 있다', not again and back and skipped and who == [False, False, True, False], (again, back, skipped, who)); hc.close()
     # 아이폰이 주소를 무시하고 이슈로만 켰을 때: 서비스 워커가 적어 둔 PR로 이어서 가고, 한 번만 연다
     ip = setup_ctx(br, (390, 844), has_touch=True, is_mobile=True, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148')
     ip.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
