@@ -42,7 +42,8 @@ export function withAddress(origin, endpoint, x) {
   return pr ? { ...x, web_push: 8030, notification: { title: x.title, body: x.body, tag: x.tag, navigate: `${origin}/open.html?pr=${pr[1]}${pr[2]}` } } : x;
 }
 
-async function send(cfg, push, sub, payload) {
+// 푸시 서버가 답한 상태 번호를 돌려준다 (2xx면 받아 준 것)
+export async function send(cfg, push, sub, payload) {
   const d = webpush.generateRequestDetails({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(withAddress(cfg.baseOrigin, sub.endpoint, payload)), {
     TTL: 24 * 3600, urgency: 'high',
     vapidDetails: { subject: cfg.secure ? cfg.baseOrigin : 'mailto:test@example.com', publicKey: push.publicKey, privateKey: push.privateKey },
@@ -50,13 +51,13 @@ async function send(cfg, push, sub, payload) {
   const r = await fetch(d.endpoint, { method: d.method, headers: d.headers, body: d.body, redirect: 'manual', signal: AbortSignal.timeout(6000) });
   // 브라우저에서 알림을 지웠으면 404 · 410이 온다
   if (r.status === 404 || r.status === 410) { await removeSub(push.store, sub.endpoint); await markGone(push.store, sub.endpoint); }
-  return r.ok;
+  return r.status;
 }
 // 보낸 브라우저만 돌려준다
 async function sendAll(cfg, push, subs, payload) {
   const done = await Promise.allSettled(subs.map((x) => send(cfg, push, x, payload)));
-  const ok = subs.filter((_, i) => done[i].status === 'fulfilled' && done[i].value);
-  if (ok.length < subs.length) console.warn(`[push] ${subs.length}개 중 ${subs.length - ok.length}개를 보내지 못했어요`);
+  const ok = subs.filter((_, i) => done[i].value >= 200 && done[i].value < 300);
+  if (ok.length < subs.length) console.warn(`[push] ${subs.length}개 중 ${subs.length - ok.length}개를 보내지 못했어요 (${subs.filter((x) => !ok.includes(x)).map((x) => new URL(x.endpoint).hostname + ' ' + (done[subs.indexOf(x)].value || '응답 없음')).join(', ')})`);
   return ok;
 }
 // 이미 보낸 알림을 화면에서 지운다. 받은 브라우저에만 보낸다.
