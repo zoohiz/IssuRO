@@ -3,6 +3,7 @@ import { getConfig, authActiveFor } from './config.js';
 import { json, methodNotAllowed, isSameOrigin } from './http.js';
 import { repoQuery } from './validate.js';
 import { askAsUser, callGitHub } from './as-user.js';
+import { send } from './webhook.js';
 import { pushConfig, validEndpoint, validKeys } from './push-config.js';
 import { addSub, removeSub, removeRepo, hasRepo, isMarked, isGone } from './push-store.js';
 
@@ -67,5 +68,8 @@ export async function handlePush(request) {
     if (await isGone(push.store, sub.endpoint)) return json({ code: 'gone' }, 410, headers);
     await addSub(push.store, repo.id, s.id, { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } });
   } catch { return json({ code: 'store_unavailable' }, 502, headers); }
-  return json({ ok: true, id: repo.id }, 200, headers);
+  // 막 켰을 때: 실제 PR 알림과 같은 길로 하나 보내, 이 기기까지 도착하는지 바로 보이게 한다
+  if (sub.hello !== true) return json({ ok: true, id: repo.id }, 200, headers);
+  const hello = await send(cfg, push, sub, { title: '🔔 PR 알림을 켰어요!', body: '새 소식이 오면 바로 알려 드릴게요.', tag: 'issuro:on' }).catch(() => 0);
+  return json({ ok: true, id: repo.id, hello }, 200, headers);
 }

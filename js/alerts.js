@@ -18,7 +18,8 @@ async function pushSub(reg){
 }
 // 저장소 하나를 등록한다. 돌려주는 값: 'ok' · 'not_installed' · 'failed'
 // 이미 등록했으면 한 시간에 한 번만 다시 등록한다. 서버에서 등록이 빠졌어도 이때 이어진다 (30일 동안 열지 않은 저장소는 서버가 보내지 않는다)
-async function registerRepo(r,again){
+let helloSent=0;  // 켰을 때 서버가 보낸 확인 알림의 결과 (푸시 서버가 답한 상태 번호, 0이면 보내지 못함)
+async function registerRepo(r,hello,again){
   const key=pushedKey(r);
   try{
     const s=await pushSub(await pushReg()),mark=s.endpoint.slice(-24);
@@ -26,21 +27,21 @@ async function registerRepo(r,again){
     // 설치하지 않은 저장소는 10분에 한 번만 다시 확인한다
     if(old&&old.no&&Date.now()-old.at<600e3)return 'not_installed';
     const [owner,name]=r.split('/'),url='/api/push?owner='+encodeURIComponent(owner)+'&repo='+encodeURIComponent(name);
-    const ask=h=>fetch(url,{method:'POST',headers:h,credentials:'same-origin',cache:'no-store',body:JSON.stringify(s)});
+    const ask=h=>fetch(url,{method:'POST',headers:h,credentials:'same-origin',cache:'no-store',body:JSON.stringify(hello?{...s.toJSON(),hello:true}:s)});
     const res=await withLock(async()=>{const x=await ask({});return x.status===409?ask({'X-Auth-Retry':'1'}):x});
     const d=await res.json().catch(()=>null);
-    if(res.ok){store.set(key,JSON.stringify({at:Date.now(),mark,id:d&&d.id}));return 'ok'}
+    if(res.ok){if(hello)helloSent=d&&d.hello||0;store.set(key,JSON.stringify({at:Date.now(),mark,id:d&&d.id}));return 'ok'}
     // 푸시 서버에서 없어진 주소면 새로 만들어 한 번 더 등록한다
-    if(d&&d.code==='gone'&&!again){await s.unsubscribe();return registerRepo(r,true)}
+    if(d&&d.code==='gone'&&!again){await s.unsubscribe();return registerRepo(r,hello,true)}
     if(!d||d.code!=='not_installed')return 'failed';
     store.set(key,JSON.stringify({at:Date.now(),no:1}));return 'not_installed';
   }catch{return 'failed'}
 }
 // 지금 저장소부터, 이어서 탭으로 띄워 둔 나머지 저장소도 등록한다. 화면에는 지금 저장소의 결과만 보여 준다
 let pushState='ok';
-async function registerPush(){
+async function registerPush(hello){
   if(!alertsOn()||!repo||repo==='example/issuro')return pushState='ok';
-  pushState=await registerRepo(repo);
+  pushState=await registerRepo(repo,hello);
   if(pushState!=='failed')(async()=>{for(const r of openTabs())if(!sameRepo(r,repo)&&alertsOn()&&openTabs().includes(r))await registerRepo(r)})();
   return pushState;
 }
@@ -108,10 +109,9 @@ function alertSwitch(){
       if(ok==='default'){draw('브라우저가 물어보면 「허용」을 눌러 주세요.');try{ok=await Notification.requestPermission()}catch{}}
       if(ok!=='granted'){draw(ok==='denied'?ALERT_BLOCKED:'알림을 허용하지 않아서 켜지 않았어요.');return}
       dropPushed();store.set(ALERTS,'1');draw('알림을 켜는 중이에요…');
-      if(await registerPush()==='failed'){await stopPush();draw('알림을 켜지 못했어요. 잠시 뒤 다시 시도해 주세요.');return}
-      draw();
-      // 켜자마자 하나 띄워 본다: 컴퓨터 설정에서 막혀 있으면 안 보이므로 바로 알 수 있다
-      if(pushState==='ok')(await pushReg()).showNotification('🔔 PR 알림을 켰어요!',{body:'새 소식이 오면 바로 알려 드릴게요.',tag:'issuro:on',icon:'/apple-touch-icon.png'}).catch(()=>{});
+      if(await registerPush(true)==='failed'){await stopPush();draw('알림을 켜지 못했어요. 잠시 뒤 다시 시도해 주세요.');return}
+      // 서버가 이 기기로 확인 알림을 하나 보낸다. 안 보이면 PR 알림도 오지 않는 상태다
+      draw(pushState!=='ok'?'':helloSent>=200&&helloSent<300?'확인 알림을 보냈어요. 안 보이면 브라우저를 완전히 껐다 켠 뒤 다시 켜 주세요.':'알림을 켰지만 이 기기로 보내지 못했어요('+(helloSent||'응답 없음')+'). 잠시 뒤 껐다 켜 주세요.');
     }finally{b.disabled=false}
   };
   b.onclick=e=>{e.stopPropagation();flip()};

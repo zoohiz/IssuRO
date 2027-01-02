@@ -677,8 +677,9 @@ try:
     a = sw(), opened(901, 'bob'); pq.click('.alert-btn')
     pq.wait_for_function("document.querySelector('.alert-btn').getAttribute('aria-checked')==='true'&&!document.querySelector('.alert-btn').disabled", timeout=8000); pq.screenshot(path=OUT + '/10-alert-switch.png')
     check('PR 알림: 처음에는 꺼져 있고, 켜면 메뉴가 열린 채로 켜진다', a == ('false', 0) and sw() == 'true' and pq.locator('#auth-slot .auth-menu').is_visible(), a)
+    said = pq.inner_text('.alert-help'); base = len(mstate()['pushes']); check('PR 알림: 켜면 서버가 이 기기로 확인 알림을 보낸다', base == 2 and '확인 알림' in said, (base, said))
     pq.goto('about:blank')
-    check('PR 알림: 탭을 닫아도 남의 새 PR만 보낸다', (opened(901, 'bob'), opened(901, 'alice')) == (1, 0) and len(mstate()['pushes']) == 1, mstate()['pushes'])
+    check('PR 알림: 탭을 닫아도 남의 새 PR만 보낸다', (opened(901, 'bob'), opened(901, 'alice')) == (1, 0) and len(mstate()['pushes']) == base + 1, mstate()['pushes'])
     pq.goto(APPP + '/?repo=push/off'); settled(pq); pq.click('#auth-slot .profile'); pq.wait_for_function("document.querySelector('.alert-help').textContent.includes('설치돼 있지 않아')", timeout=8000)
     check('PR 알림: GitHub App이 없는 저장소에서는 오지 않는다고 알려 주고, 다른 저장소 알림은 그대로다', sw() == 'true' and opened(902, 'bob') == 0 and opened(901, 'bob') == 1)
     # 저장소 탭: 닫으면 그 저장소의 알림만 멈추고, 탭을 누르면 로그인 확인 없이 저장해 둔 노선도가 바로 뜬다

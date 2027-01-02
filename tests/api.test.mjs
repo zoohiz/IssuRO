@@ -375,6 +375,10 @@ test('PR 알림: 올린 사람을 뺀 사람에게 새 PR을, 올린 사람에�
   const no = await on(alice, A, 'none'); assert.equal(no.status, 403); assert.equal((await no.json()).code, 'not_installed');
   for (const r of ['pub', 'priv']) { assert.equal((await on(alice, A, r)).status, 200); assert.equal((await on(bob, B, r)).status, 200); }
 
+  const C = new Browser('hello'), hi = await pushCall(alice, 'POST', 'pub', { ...C.sub, hello: true }), said = await hi.json();
+  assert.ok(said.hello >= 200 && said.hello < 300, '켠 브라우저로 확인 알림을 보낸다'); assert.deepEqual((await C.got()).map((x) => x.title), ['🔔 PR 알림을 켰어요!']);
+  assert.deepEqual([(await A.got()).length, (await pushCall(new Jar(), 'DELETE', 'pub', { endpoint: C.sub.endpoint })).status], [0, 200]);
+
   const pr = (who, extra = {}) => ({ number: 52, title: '로그인 고치기', state: 'open', draft: false, user: { login: who, id: ids[who] }, ...extra });
   const pub = { id: 501, full_name: 'push/pub', private: false }, priv = { id: 502, full_name: 'push/priv', private: true };
   const sent = async (...a) => (await hook(...a)).json();
