@@ -13,16 +13,19 @@
   const web=()=>{if(document.hidden)return;out=true;location.href='https://'+pr;if(navigator.standalone)setTimeout(home,1500)};
   const wait=()=>{clearTimeout(timer);timer=setTimeout(web,2500)};
   // 이슈로가 켜지는 중에는 화면이 아직 숨어 있을 수 있다. 보인 다음에 앱을 연다
-  const go=()=>{
+  const open=()=>{
     if(went||document.hidden)return;went=true;
     // 이 알림은 처리했다 (js/alerts.js가 또 열지 않게). 숨은 채로 끝나면 적지 않아, 켜진 이슈로가 이어서 연다
     try{const k='issue-map:note-done';localStorage.setItem(k,String(Math.max(Number(q.get('at'))||0,Number(localStorage.getItem(k))||0)))}catch{}
     location.href='github://'+pr;
     wait();
   };
+  // 홈 화면 앱은 알림을 누르면 앞으로 나오는 중에 이 화면이 열린다. 그때 바로 넘기면 GitHub 앱이 PR 대신 첫 화면을 띄울 때가 있어, 다 나온 뒤에 넘긴다
+  let ready;
+  const go=()=>{clearTimeout(ready);if(navigator.standalone)ready=setTimeout(open,700);else open()};
   document.addEventListener('visibilitychange',()=>{
     // 앱으로 넘어가면 이 화면을 비우고 뒤에서 노선도로 바꿔 둔다. 돌아왔을 때 이 화면이 다시 보이지 않는다
-    if(document.hidden){if(went){hid=Date.now();show(false);if(!out){clearTimeout(timer);timer=setTimeout(home,1500)}}return}
+    if(document.hidden){clearTimeout(ready);if(went){hid=Date.now();show(false);if(!out){clearTimeout(timer);timer=setTimeout(home,1500)}}return}
     if(!went)return go();
     // 뒤에서 못 바꿨으면 지금 바꾼다. 켜지면서 잠깐 깜빡인 것은 다녀온 것이 아니므로 그대로 이어 간다
     if(out||hid&&Date.now()-hid>1500)return home();

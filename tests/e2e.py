@@ -773,6 +773,9 @@ try:
     check('아이폰 알림: 이슈로만 켜져도 누른 PR로 이어서 가고, 한 번만 연다', app == 'github://github.com/t/r/pull/9' and op.evaluate('window.app===undefined') and 'github.com' not in op.url, (app, op.url))
     # 홈 화면 앱에서는 웹이 위에 겹쳐 열리고 이 화면은 남는다(204로 흉내). 그 뒤에서 노선도로 바뀐다
     ip.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})"); ip.unroute('https://github.com/**'); ip.route('https://github.com/**', lambda r: r.fulfill(status=204))
+    op.goto(APP + '/open.html?pr=t/r/9'); flip = "h=>{Object.defineProperty(document,'hidden',{value:h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
+    early = op.evaluate('window.app===undefined'); op.evaluate(flip, True); op.wait_for_timeout(900); away = op.evaluate('window.app===undefined'); op.evaluate(flip, False); op.wait_for_function('window.app', timeout=3000)
+    check('아이폰 알림: 홈 화면 앱에서는 화면이 다 나온 뒤에 GitHub 앱을 연다', early and away, (early, away))
     op.goto(APP + '/open.html?pr=t/r/9'); op.wait_for_selector('#dash', state='attached', timeout=9000); check('아이폰 알림: 웹으로 열었다 닫으면 노선도가 보인다', 't/r' in op.url and 'open.html' not in op.url, op.url); ip.close()
     ph.close()
     br.close()
