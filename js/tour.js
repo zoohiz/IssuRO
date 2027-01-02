@@ -50,6 +50,7 @@ const tour=(()=>{
     $('tour-title').textContent=title;$('tour-text').textContent=text;$('tour-count').textContent=(n+1)+' / '+steps.length;
     [...dots.children].forEach((d,i)=>d.className=i<n?'past':i===n?'now':'');
     for(const e of [pop,rail]){e.classList.remove('in');void e.offsetWidth;e.classList.add('in')}
+    pop.classList.toggle('no-keys',n>0);  // 키 안내는 첫 단계에만
     $('tour-skip').style.visibility=n===steps.length-1?'hidden':'';prev.style.visibility=n?'':'hidden';
     if(document.activeElement!==next&&(!n||n===steps.length-1))next.focus({preventScroll:true});  // 누른 버튼이 사라져도 키가 계속 먹게 한다
     next.textContent=n===steps.length-1?'시작하기':'다음';
