@@ -218,18 +218,11 @@
 - PR 본문에 "Closes #번호"를 적어요. 저장소의 기본 브랜치에 머지되면 이 이슈가 자동으로 닫혀요. 다른 브랜치에 머지했다면 직접 닫아 주세요. 닫힌 이슈는 완료로 봐요.
 - PR을 여러 개로 나누면 마지막 PR에만 "Closes #번호"를 적고, 나머지에는 "Refs #번호"를 적어요.
 - 일하다가 기다려야 할 이슈가 생기거나 없어지면 위의 "선행"도 고쳐요.</pre></div></details>
-  <h3>이슈에 적는 세 가지</h3>
-  <p class="guide-eg">「로그인 화면 만들기」라면</p>
-  <dl class="guide-parts">
-    <div><dt>할 일</dt><dd>이 이슈에서 직접 할 작업<small>아이디 입력 칸 만들기</small></dd></div>
-    <div><dt class="order-name">필수 선행</dt><dd>끝나야 시작할 수 있는 이슈<small>화면 디자인 확정 (없으면 시작을 못 해요)</small></dd></div>
-    <div class="soft"><dt class="order-name">추천 선행</dt><dd>먼저 끝나면 내 일이 줄어드는 이슈<small>공통 버튼 만들기 (없으면 임시 버튼으로 시작해요)</small></dd></div>
-  </dl>
   <details class="guide-more"><summary>직접 만들 때 적는 법</summary>
     <ul>
       <li><b>담당자</b>를 지정해요. 없으면 「미배정」 노선에 모여요.</li>
-      <li><b>필수 선행</b>은 본문의 <code>## 선행</code> 아래에 <code>- #12</code>처럼 적어요. 없으면 <code>없음</code>이라고 적어요.</li>
-      <li><b>추천 선행</b>은 <code>## 추천 선행</code> 아래에 똑같이 적어요. 없으면 안 적어도 돼요.</li>
+      <li><b>필수 선행</b>(끝나야 시작할 수 있는 이슈)은 본문의 <code>## 선행</code> 아래에 <code>- #12</code>처럼 적어요. 없으면 <code>없음</code>이라고 적어요.</li>
+      <li><b>추천 선행</b>(먼저 끝나면 내 일이 줄어드는 이슈)은 <code>## 추천 선행</code> 아래에 똑같이 적어요. 없으면 안 적어도 돼요.</li>
       <li><a href="https://github.com/zoohiz/IssuRO/blob/main/templates/task.md" target="_blank" rel="noopener">이슈 양식</a>을 내 저장소의 <code>.github/ISSUE_TEMPLATE/task.md</code>로 복사해 두면 칸이 미리 채워져요.</li>
     </ul>
   </details>
