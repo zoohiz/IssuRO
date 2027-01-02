@@ -172,3 +172,16 @@ test('서비스 워커: 알림을 누르면 아이폰은 앱을 여는 화면으
   assert.deepEqual(click(pc, pr), [pr]);
   assert.deepEqual([click(iphone, 'https://evil.example/a/b/pull/1'), click(pc, undefined)], [['/'], ['/']]);
 });
+
+test('선행과 먼저 하면 좋은 이슈를 나눠 읽는다', () => {
+  const src = readFileSync(new URL('../js/deps.js', import.meta.url), 'utf8');
+  const { parseDeps, parseSoft, phase, slim } = new Function('repo', src + ';return {parseDeps,parseSoft,phase,slim}')('a/b');
+  const body = '## 할 일\n- #3 참고\n\n## 선행\n- #5\n\n## 먼저 하면 좋은 이슈\n- #7\n- #5\n- #1\n\n## 완료 조건\n- #9';
+  assert.deepEqual(parseDeps(body, 1), [5]);
+  assert.deepEqual(parseSoft(body, 1), [7]);
+  assert.deepEqual(parseSoft('먼저 하면 좋은 이슈: #7, #8', 1), [7, 8]);
+  assert.deepEqual(parseDeps('먼저 하면 좋은 이슈: #7', 1), []);
+  // 안 끝났어도 기다리는 중이 되지 않는다
+  const a = slim({ number: 1, state: 'open', body: '### 먼저 하면 좋은 이슈\n- #7' }), b = slim({ number: 7, state: 'open', body: '' });
+  assert.equal(phase(a, new Map([[1, a], [7, b]])), 'ready');
+});
