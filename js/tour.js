@@ -3,7 +3,7 @@
 'use strict';
 const TOUR='issue-map:tour:';
 const tour=(()=>{
-  const box=$('tour'),hole=$('tour-hole'),pop=$('tour-pop'),next=$('tour-next'),prev=$('tour-prev');
+  const box=$('tour'),hole=$('tour-hole'),veil=$('tour-veil'),rail=$('tour-rail'),dots=$('tour-dots'),pop=$('tour-pop'),next=$('tour-next'),prev=$('tour-prev');
   const seen=e=>e&&e.getClientRects().length?e:null,all=q=>[...document.querySelectorAll(q)];
   // 눌러 볼 역: 첫 노선에서 지금 보이는 역 가운데 진행 중이거나 앞으로 할 이슈
   const stop=()=>{
@@ -23,20 +23,36 @@ const tour=(()=>{
     [()=>all('#dash [data-guide]').find(seen),'이슈는 여기서 준비해요','프롬프트를 복사해 AI에게 주면 노선도에 맞는 이슈를 만들어 줘요.'],
   ];
   let steps=[],at=0,timer=0,from=null,swiped=false;
+  // 어두운 막에 둥근 구멍을 낸다. 바깥 네모를 돈 다음 구멍을 도는 한 줄짜리 다각형이라 부드럽게 옮겨 간다
+  function cutout(x,y,w,h,R,W,H){
+    const p=[[0,0],[W,0],[W,H],[0,H],[0,0]],N=8;R=Math.min(R,w/2,h/2);
+    for(const [cx,cy,a] of [[x+R,y+R,2],[x+w-R,y+R,3],[x+w-R,y+h-R,0],[x+R,y+h-R,1]])
+      for(let i=0;i<=N;i++){const t=(a+i/N)*Math.PI/2;p.push([cx+R*Math.cos(t),cy+R*Math.sin(t)])}
+    p.push(p[5],[0,0]);return 'polygon(evenodd,'+p.map(q=>q.map(v=>v.toFixed(1)+'px').join(' ')).join(',')+')';
+  }
   function place(){
     const t=steps[at]&&steps[at][0]();if(!t)return;
-    const z=pageZoom(),W=innerWidth/z,H=innerHeight/z,r=rectOf(t),P=t.closest('svg')?6:8;
+    const z=pageZoom(),W=innerWidth/z,H=innerHeight/z,r=rectOf(t),card=t.matches('.brief-card'),P=card?0:t.closest('svg')?6:8;
     const x=Math.max(4,r.left-P),y=Math.max(4,r.top-P),w=Math.min(W-4,r.right+P)-x,h=Math.min(H-4,r.bottom+P)-y;
-    Object.assign(hole.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-    const pw=pop.offsetWidth,ph=pop.offsetHeight,G=14;
-    const top=y+h+G+ph<=H-8?y+h+G:y-G-ph>=8?y-G-ph:H-ph-16;
-    Object.assign(pop.style,{left:Math.min(Math.max(12,x+w/2-pw/2),W-pw-12)+'px',top:top+'px'});
+    const R=card?parseFloat(getComputedStyle(t).borderTopLeftRadius)||16:18;
+    veil.style.clipPath=cutout(x,y,w,h,R,W,H);
+    Object.assign(hole.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',borderRadius:R+'px'});
+    // 말풍선은 비춘 곳과 짧은 노선으로 잇는다. 아래가 좁으면 위에 둔다
+    const pw=pop.offsetWidth,ph=pop.offsetHeight,M=12,L=26;
+    const ax=w>200?x+44:x+w/2,down=y+h+L+ph<=H-M,up=!down&&y-L-ph>=M;
+    rail.hidden=!down&&!up;rail.classList.toggle('up',up);
+    Object.assign(rail.style,{left:ax+'px',top:(up?y-L:y+h)+'px',height:L+'px'});
+    Object.assign(pop.style,{left:Math.max(M,Math.min(ax-44,W-pw-M))+'px',top:(down?y+h+L:up?y-L-ph:H-M-ph)+'px'});
   }
   function go(n){
     if(n<0)return;if(n>=steps.length)return end();
     at=n;const [find,title,text]=steps[n];
     $('tour-title').textContent=title;$('tour-text').textContent=text;$('tour-count').textContent=(n+1)+' / '+steps.length;
-    prev.hidden=!n;next.textContent=n===steps.length-1?'시작하기':'다음';
+    [...dots.children].forEach((d,i)=>d.className=i<n?'past':i===n?'now':'');
+    for(const e of [pop,rail]){e.classList.remove('in');void e.offsetWidth;e.classList.add('in')}
+    $('tour-skip').style.visibility=n===steps.length-1?'hidden':'';prev.style.visibility=n?'':'hidden';
+    if(document.activeElement!==next&&(!n||n===steps.length-1))next.focus({preventScroll:true});  // 누른 버튼이 사라져도 키가 계속 먹게 한다
+    next.textContent=n===steps.length-1?'시작하기':'다음';
     const t=find();if(t)t.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
     place();
   }
@@ -48,6 +64,7 @@ const tour=(()=>{
   function open(){
     if(box.open||!box.showModal||document.querySelector('dialog[open]'))return;
     steps=STEPS.filter(s=>s[0]());if(!steps.length)return;
+    dots.replaceChildren(...steps.map(()=>document.createElement('li')));
     box.showModal();next.focus({preventScroll:true});go(0);
     clearInterval(timer);timer=setInterval(place,300);  // 켜 둔 동안 노선도가 새로 그려져도 따라간다
   }
