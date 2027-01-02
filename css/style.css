@@ -1298,6 +1298,7 @@ footer code{background:#ECE8FB;border-radius:4px;padding:1px 6px;font-size:12.5p
 .tour-btn:hover{background:#322F50;border-color:#A9A5C8}.tour-btn svg{width:17px;height:17px}#tour-skip{min-height:42px;gap:8px;padding:0 10px 0 16px}#tour-skip svg{display:none}
 .tour-btn.solid{min-width:108px;background:#fff;border-color:#fff;color:var(--ink)}.tour-btn.solid:hover{background:#E9E4FF;border-color:#E9E4FF}
 @media not all and (hover:hover) and (pointer:fine){.tour-keys,#tour-skip kbd{display:none}#tour-skip svg{display:block}}
+.no-keys .tour-keys,.no-keys #tour-skip kbd{display:none}.no-keys #tour-skip svg{display:block}
 .tour-btn:focus-visible{outline:2px solid #A99BFF;outline-offset:3px;border-radius:12px}
 .tour-top ol{display:flex;justify-content:space-between;width:150px;margin:0;padding:0;list-style:none;background:linear-gradient(#57537A,#57537A) center/100% 2px no-repeat}
 .tour-top li{width:11px;height:11px;border-radius:50%;background:var(--tour);border:2px solid #7E7AA0;transition:background .3s,border-color .3s,box-shadow .3s}
