@@ -230,7 +230,7 @@ button.stn:hover{transform:scale(1.15)}
 .dcard .acts a{color:var(--muted)}
 .rel{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin-top:8px}
 .rel .rl{font-size:12.5px;font-weight:700;margin-right:4px}
-.rel.wait .rl{color:#4A525B}.rel.open .rl{color:#1D6B33}.rel.soft .rl{color:var(--primary)}.rel.soft small{font-size:12.5px;color:var(--muted);margin-left:4px}
+.rel.wait .rl{color:#4A525B}.rel.open .rl{color:#1D6B33}.rel.soft .rl{color:var(--primary)}
 .rel a.miss{font-size:12.5px;color:var(--check);margin:2px}
 .nextup{margin-top:18px;padding:14px 16px 16px;border-radius:10px;background:color-mix(in srgb,var(--line) 7%,#fff);border:1.5px solid color-mix(in srgb,var(--line) 28%,#fff)}
 .nextup h4{font-size:15px;font-weight:800;margin-bottom:10px}
