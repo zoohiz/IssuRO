@@ -75,7 +75,7 @@ const ALERT_STATE={ok:ALERT_HELP,not_installed:'이 저장소에는 IssuRO GitHu
 // 한 번 차단하면 브라우저가 허용 창을 다시 띄워 주지 않는다. 그래서 바꾸는 방법을 주소창 아래에 잠깐 알려 주고,
 // 켜려고 했다는 것을 이 창에 기억해 두었다가 허용으로 바뀌는 순간 켠다 (안내가 사라졌거나 새로고침한 뒤에도)
 const ALERT_WANT='issue-map:alertwant';
-let toastTimer=0,watching=false;
+let toastTimer=0,watching=false,lastAllow='';
 function hideToast(){clearTimeout(toastTimer);const t=$('alert-toast');if(t)t.hidden=true}
 function askAllow(){
   session.set(ALERT_WANT,'1');watchAllow();
@@ -84,15 +84,24 @@ function askAllow(){
   if(asApp()){t.classList.add('is-app');t.querySelector('span').textContent='기기 설정에서 IssuRO 알림을 허용하면 켜져요'}
   t.hidden=false;toastTimer=setTimeout(hideToast,3400);
 }
+const redrawAlerts=()=>{for(const w of document.querySelectorAll('.menu-alert'))if(w.redraw)w.redraw()};
+// 사이트 설정에서 알림을 막거나 허용하면 스위치를 바로 맞춘다.
+// 켜 둔 채로 막았다가 다시 허용했으면 브라우저가 예전 구독을 지운 뒤라서, 새로 등록해 이어 준다
+async function onAllowChange(){
+  if(!alertsCan()||Notification.permission===lastAllow)return;
+  lastAllow=Notification.permission;redrawAlerts();
+  if(lastAllow!=='granted')return;
+  if(store.get(ALERTS)==='1'){session.del(ALERT_WANT);hideToast();await registerPush(true);redrawAlerts()}else onAllowed();
+}
 function onAllowed(){
   if(session.get(ALERT_WANT)!=='1'||!alertsCan()||Notification.permission!=='granted')return;
   const w=document.querySelector('.menu-alert');if(!w)return;
   session.del(ALERT_WANT);hideToast();if(!alertsOn())w.flip();
 }
 async function watchAllow(){
-  if(watching)return;watching=true;
-  addEventListener('focus',onAllowed);  // 바뀐 것을 알려 주지 않는 브라우저에서는 화면으로 돌아올 때 확인한다
-  try{(await navigator.permissions.query({name:'notifications'})).onchange=onAllowed}catch{}
+  if(watching||!alertsCan())return;watching=true;lastAllow=Notification.permission;
+  addEventListener('focus',onAllowChange);  // 바뀐 것을 알려 주지 않는 브라우저에서는 화면으로 돌아올 때 확인한다
+  try{(await navigator.permissions.query({name:'notifications'})).onchange=onAllowChange}catch{}
 }
 // 프로필 메뉴의 알림 스위치
 function alertSwitch(){
@@ -118,7 +127,7 @@ function alertSwitch(){
   w.flip=flip;w.redraw=()=>draw();draw();return w;
 }
 // 노선도를 열 때: 등록이 끝나면 이미 그려 둔 스위치의 설명도 맞춘다
-async function syncPush(){await registerPush();for(const w of document.querySelectorAll('.menu-alert'))if(w.redraw)w.redraw();if(session.get(ALERT_WANT)==='1'){watchAllow();onAllowed()}}
+async function syncPush(){watchAllow();await registerPush();redrawAlerts();onAllowed()}
 // 아이폰: 알림을 눌렀는데 이슈로만 켜졌을 때, 서비스 워커가 적어 둔 PR로 이어서 간다. 1분 안에 누른 것만, 한 번만 연다.
 // 주소가 제대로 열리는 중일 수 있어, 누른 지 0.8초가 지나도 그대로일 때만 나선다
 async function openNoted(){
