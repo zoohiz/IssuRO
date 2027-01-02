@@ -382,7 +382,7 @@ try:
     ex.evaluate("selectPerson('minsu',undefined,false)"); ex.wait_for_timeout(200)
     check('같은 노선의 선행이 바로 위 역이면 카드로 다시 그리지 않음', ex.locator('#detail .xrow[data-n="12"] .feed').count() == 0 and ex.locator('#detail .xrow').evaluate_all('rs=>rs.map(r=>r.dataset.n)')[:2] == ['8', '12'])
     ex.evaluate("selectPerson('jiwoo',undefined,false)"); soft = ex.inner_text('#detail .xrow[data-n="16"] .dcard'); ex.evaluate('selectIssue(16,false)')
-    check('먼저 하면 좋은 이슈: 바로 시작 그대로 두고 안내만 한다', all(t in soft for t in ['바로 시작', '먼저 하면 좋은 이슈', '#14']) and '먼저 끝나야 하는' not in soft and '먼저 하면 좋은 이슈' in ex.inner_text('#chain-body') and ex.evaluate("document.querySelector('.stn[data-code=\"#16\"]').dataset.soft").startswith('먼저 하면 좋은 이슈'), soft)
+    check('추천 선행: 바로 시작 그대로 두고 안내만 한다', all(t in soft for t in ['바로 시작', '추천 선행', '#14']) and '필수 선행' not in soft and '추천 선행' in ex.inner_text('#chain-body') and ex.evaluate("document.querySelector('.stn[data-code=\"#16\"]').dataset.soft").startswith('추천 선행'), soft)
     ex.evaluate("selectPerson('minsu',undefined,false)")
     ex.evaluate("(()=>{const x=list.find(i=>i.number===14);x.assignees=[{login:'minsu'}];x.labels=['in progress'];render();selectPerson('minsu',undefined,false)})()"); ex.wait_for_timeout(200)
     check('사이에 다른 역이 끼면 선행을 카드로 보여 줌', '#8' in ex.locator('#detail .xrow[data-n="12"] .feed').first.inner_text())

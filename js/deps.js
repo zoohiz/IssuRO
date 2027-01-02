@@ -2,11 +2,11 @@
 'use strict';
 
 // ---------- 선행 관계 ----------
-const DEP_HEAD=/^#{1,6}\s*(?:선행(?:\s*이슈)?|의존(?:\s*(?:이슈|관계))?|depends\s+on|dependencies|blocked\s+by|prerequisites?)\s*:?\s*$/i;
+const DEP_HEAD=/^#{1,6}\s*(?:(?:필수\s*)?선행(?:\s*이슈)?|의존(?:\s*(?:이슈|관계))?|depends\s+on|dependencies|blocked\s+by|prerequisites?)\s*:?\s*$/i;
 const DEP_INLINE=/(?:depends\s+on|blocked\s+by|선행\s*(?:이슈)?\s*[:：])\s*(.+)/i;
 // 꼭 기다릴 필요는 없지만 먼저 끝나 있으면 편한 이슈. 상태(기다리는 중 등)에는 영향을 주지 않고 안내로만 보여 준다
-const SOFT_HEAD=/^#{1,6}\s*먼저\s*하면\s*좋은\s*(?:이슈|일|것)\s*:?\s*$/;
-const SOFT_INLINE=/먼저\s*하면\s*좋은\s*(?:이슈|일|것)\s*[:：]\s*(.+)/;
+const SOFT_HEAD=/^#{1,6}\s*추천\s*선행(?:\s*이슈)?\s*:?\s*$/;
+const SOFT_INLINE=/추천\s*선행\s*(?:이슈)?\s*[:：]\s*(.+)/;
 function refs(text,out){
   for(const m of text.matchAll(/(?:^|[^\w&\/])#(\d+)\b/g))out.add(+m[1]);
   const esc=repo.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -18,6 +18,7 @@ function parseRefs(body,self,head,inline){
     const line=raw.trim();
     if(/^#{1,6}\s/.test(line)){inSection=head.test(line);continue}
     if(inSection)refs(line,out);
+    if(inline!==SOFT_INLINE&&SOFT_INLINE.test(line))continue;  // 「추천 선행: #7」을 선행으로 읽지 않는다
     const m=line.match(inline);if(m)refs(m[1],out);
   }
   out.delete(self);return [...out];
@@ -26,7 +27,7 @@ const parseDeps=(body,self)=>parseRefs(body,self,DEP_HEAD,DEP_INLINE);
 // 선행에도 적혀 있으면 선행으로만 본다
 const parseSoft=(body,self)=>{const hard=parseDeps(body,self);return parseRefs(body,self,SOFT_HEAD,SOFT_INLINE).filter(n=>!hard.includes(n))};
 const deps=i=>Array.isArray(i.d)?i.d:(i.d=parseDeps(i.body,i.number));
-const softLeft=(i,m)=>(i.o||[]).filter(n=>!completed(m.get(n)));  // 먼저 하면 좋은 이슈 가운데 아직 안 끝난 것
+const softLeft=(i,m)=>(i.o||[]).filter(n=>!completed(m.get(n)));  // 추천 선행 가운데 아직 안 끝난 것
 const slim=i=>({number:i.number,title:i.title||'',state:i.state,state_reason:i.state_reason,d:parseDeps(i.body,i.number),o:parseSoft(i.body,i.number),
   assignees:(i.assignees||[]).map(a=>({login:a.login,avatar_url:a.avatar_url})),labels:(i.labels||[]).map(l=>typeof l==='string'?l:l.name)});
 

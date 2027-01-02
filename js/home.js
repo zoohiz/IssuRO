@@ -502,7 +502,7 @@ function exampleData(){
     I(13,'정산 리포트','jiwoo','open',dep(12)),
     I(14,'관리자 대시보드','dohyun','open'),
     I(15,'배포 파이프라인','minsu','open',dep(99)),
-    I(16,'모니터링 알림','jiwoo','open','### 먼저 하면 좋은 이슈\n- #14'),
+    I(16,'모니터링 알림','jiwoo','open','### 추천 선행\n- #14'),
     I(17,'접근성 점검',null,'open'),
     I(18,'알림 템플릿','dohyun','open',dep(19)),
     I(19,'알림 문구 정리','seoyeon','open',dep(18)),

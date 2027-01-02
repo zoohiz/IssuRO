@@ -230,7 +230,9 @@ button.stn:hover{transform:scale(1.15)}
 .dcard .acts a{color:var(--muted)}
 .rel{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin-top:8px}
 .rel .rl{font-size:12.5px;font-weight:700;margin-right:4px}
-.rel.wait .rl{color:#4A525B}.rel.open .rl{color:#1D6B33}.rel.soft .rl{color:var(--primary)}
+.rel.wait .rl{color:#4A525B}.rel.open .rl{color:#1D6B33}
+/* 필수 선행은 채운 이름표, 추천 선행은 테두리만 있는 이름표 */
+.rel.wait>.rl.must,.rel.soft .rl{border-radius:999px;padding:1px 9px;border:1.5px solid #4A525B}.rel.wait>.rl.must{background:#4A525B;color:#fff}.rel.soft .rl{color:#4A525B}
 .rel a.miss{font-size:12.5px;color:var(--check);margin:2px}
 .nextup{margin-top:18px;padding:14px 16px 16px;border-radius:10px;background:color-mix(in srgb,var(--line) 7%,#fff);border:1.5px solid color-mix(in srgb,var(--line) 28%,#fff)}
 .nextup h4{font-size:15px;font-weight:800;margin-bottom:10px}
