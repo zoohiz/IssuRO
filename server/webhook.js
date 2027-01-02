@@ -4,7 +4,7 @@ import webpush from 'web-push';
 import { getConfig } from './config.js';
 import { json, methodNotAllowed } from './http.js';
 import { pushConfig, validEndpoint } from './push-config.js';
-import { subId, subsOf, removeSub, firstTime, mark, forget, isMarked, saveSent, takeSent, KEEP_MS } from './push-store.js';
+import { subId, subsOf, removeSub, markGone, firstTime, mark, forget, isMarked, saveSent, takeSent, KEEP_MS } from './push-store.js';
 
 // GitHub가 보낸 게 맞는지: 비밀값으로 만든 서명을 비교한다
 export function validSignature(raw, header, secret) {
@@ -22,7 +22,7 @@ export function signalOf(event, d) {
   if (pr.draft || pr.state !== 'open') return null;
   const url = `https://github.com/${repo.full_name}/pull/${pr.number}`;
   if (event === 'pull_request' && ['opened', 'reopened', 'ready_for_review'].includes(d.action)) {
-    return { ...about, kind: 'wait', url, title: `👀 @${author.login}님의 #${pr.number} PR이 승인을 기다려요!`, body: `지금 한번 봐 주세요 🙌\n${repo.full_name}` };
+    return { ...about, kind: 'wait', url, title: '👀 승인을 기다려요!', body: `@${author.login}님의 #${pr.number} PR이에요. 지금 한번 봐 주세요 🙌\n${repo.full_name}` };
   }
   if (event === 'pull_request_review' && d.action === 'submitted' && String(d.review?.state).toLowerCase() === 'approved') {
     // 비공개 저장소의 PR 제목은 푸시 서버로 내보내지 않는다
@@ -33,14 +33,23 @@ export function signalOf(event, d) {
 }
 const tagOf = (x, kind) => `issuro:${kind}:${x.repoId}:${x.pr}`;
 
+const isApple = (endpoint) => /\.push\.apple\.com$/.test(new URL(endpoint).hostname);
+// 아이폰은 이슈로가 꺼져 있을 때 누른 알림을 서비스 워커에 알리지 않고 앱만 켤 때가 있다.
+// 그래서 Apple로 보내는 알림에는 열 주소를 함께 넣어 기기가 직접 열게 한다(Declarative Web Push, iOS 18.4부터).
+// 이 형식을 모르는 기기는 나머지 값을 읽어 예전처럼 서비스 워커가 띄운다
+export function withAddress(origin, endpoint, x) {
+  const pr = isApple(endpoint) && /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+\/)pull\/(\d+)$/.exec(x.url || '');
+  return pr ? { ...x, web_push: 8030, notification: { title: x.title, body: x.body, tag: x.tag, navigate: `${origin}/open.html?pr=${pr[1]}${pr[2]}` } } : x;
+}
+
 async function send(cfg, push, sub, payload) {
-  const d = webpush.generateRequestDetails({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(payload), {
+  const d = webpush.generateRequestDetails({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(withAddress(cfg.baseOrigin, sub.endpoint, payload)), {
     TTL: 24 * 3600, urgency: 'high',
     vapidDetails: { subject: cfg.secure ? cfg.baseOrigin : 'mailto:test@example.com', publicKey: push.publicKey, privateKey: push.privateKey },
   });
   const r = await fetch(d.endpoint, { method: d.method, headers: d.headers, body: d.body, redirect: 'manual', signal: AbortSignal.timeout(6000) });
   // 브라우저에서 알림을 지웠으면 404 · 410이 온다
-  if (r.status === 404 || r.status === 410) await removeSub(push.store, sub.endpoint);
+  if (r.status === 404 || r.status === 410) { await removeSub(push.store, sub.endpoint); await markGone(push.store, sub.endpoint); }
   return r.ok;
 }
 // 보낸 브라우저만 돌려준다
@@ -54,8 +63,8 @@ async function sendAll(cfg, push, subs, payload) {
 // Safari는 새 알림을 띄우지 않는 푸시가 몇 번 오면 알림을 아예 끊어서 보내지 않는다
 async function clear(cfg, push, x, kind, subs) {
   const got = await takeSent(push.store, tagOf(x, kind));
-  const to = subs.filter((s) => got.includes(subId(s.endpoint)) && !/\.push\.apple\.com$/.test(new URL(s.endpoint).hostname));
-  return (await sendAll(cfg, push, to, { clear: tagOf(x, kind), title: `✅ #${x.pr} PR은 처리됐어요` })).length;
+  const to = subs.filter((s) => got.includes(subId(s.endpoint)) && !isApple(s.endpoint));
+  return (await sendAll(cfg, push, to, { clear: tagOf(x, kind), title: `✅ 처리된 PR이에요 (#${x.pr})` })).length;
 }
 
 async function act(cfg, push, x) {

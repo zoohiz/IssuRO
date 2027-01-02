@@ -383,7 +383,7 @@ test('PR 알림: 올린 사람을 뺀 사람에게 새 PR을, 올린 사람에�
   assert.deepEqual(await sent('pull_request', { action: 'opened', pull_request: pr('bob'), repository: pub }, { id: 'same' }), { sent: 0, repeated: true }, '같은 신호는 한 번만');
   const [first, ...rest] = await A.got(), { at, ...shown } = first;
   assert.ok(Math.abs(Date.now() - at) < 10000 && !rest.length);
-  assert.deepEqual([shown], [{ title: '👀 @bob님의 #52 PR이 승인을 기다려요!', body: '지금 한번 봐 주세요 🙌\npush/pub', tag: 'issuro:wait:501:52', url: 'https://github.com/push/pub/pull/52', about: { repo: 501, pr: 52, kind: 'wait' } }]);
+  assert.deepEqual([shown], [{ title: '👀 승인을 기다려요!', body: '@bob님의 #52 PR이에요. 지금 한번 봐 주세요 🙌\npush/pub', tag: 'issuro:wait:501:52', url: 'https://github.com/push/pub/pull/52', about: { repo: 501, pr: 52, kind: 'wait' } }]);
   assert.deepEqual(await B.got(), [], '내가 올린 PR은 나에게 알리지 않는다');
 
   const review = (state, extra) => ({ action: 'submitted', review: { state }, pull_request: pr('bob', extra), repository: pub });
@@ -425,6 +425,7 @@ test('PR 알림: 올린 사람을 뺀 사람에게 새 PR을, 올린 사람에�
   assert.deepEqual(await opened(81, pub), { sent: 1 });
   await control({ pushGone: [] });
   assert.deepEqual(await opened(82, pub), { sent: 1 }, 'a는 지워졌다');
+  const dead = await on(bob, A, 'pub'); assert.equal(dead.status, 410); assert.equal((await dead.json()).code, 'gone', '없어진 주소로는 다시 등록하지 않고 새로 만들라고 알린다');
   assert.equal((await pushCall(new Jar(), 'DELETE', 'pub', { endpoint: B.sub.endpoint })).status, 200, '로그인이 만료돼도 끌 수 있다');
   for (const repository of [pub, priv]) assert.deepEqual(await opened(83, repository), { sent: 0 });
   await control({ installs: [] });

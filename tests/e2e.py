@@ -694,6 +694,10 @@ try:
     pq.goto(APPP + '/push/on'); settled(pq); pq.click('#auth-slot .profile')
     pq.click('.alert-btn'); pq.wait_for_function("document.querySelector('.alert-btn').getAttribute('aria-checked')==='false'", timeout=8000); pq.wait_for_timeout(300)
     check('PR 알림을 끄면 모든 저장소의 알림이 멈춘다', opened(901, 'bob') == 0)
+    calls = pq.evaluate("""async()=>{const of=window.fetch,U=PushManager.prototype.subscribe;let n=0,subs=0;PushManager.prototype.subscribe=function(...a){subs++;return U.apply(this,a)};
+      window.fetch=(u,o)=>String(u).startsWith('/api/push')&&o&&o.method==='POST'?Promise.resolve(new Response(JSON.stringify(n++?{ok:true,id:901}:{code:'gone'}),{status:n>1?200:410})):of(u,o);
+      localStorage.setItem('fake-sub','1');const r=await registerRepo('push/on');window.fetch=of;PushManager.prototype.subscribe=U;localStorage.removeItem('fake-sub');dropPushed();return [r,n,subs]}""")
+    check('PR 알림: 푸시 주소가 없어졌으면 새로 만들어 다시 등록한다', calls == ['ok', 2, 1], calls)
     pq.click('.alert-btn'); pq.wait_for_timeout(200); pq.goto(APPP + '/?repo=push/on'); settled(pq); b = opened(901, 'bob'); pq.click('#auth-slot .profile'); pq.click('#auth-slot .menu-item.danger'); pq.wait_for_selector('#gh-login', timeout=8000)
     check('로그아웃하면 이 브라우저의 알림도 꺼진다', b == 1 and opened(901, 'bob') == 0, b); cq.close(); ctl(installs=[])
 
@@ -740,6 +744,11 @@ try:
     op.goto(APP + '/open.html?pr=t/r/9'); seen = [op.evaluate(vis, True), op.evaluate(vis, False), op.evaluate(vis, True)]; op.wait_for_selector('#dash', state='attached', timeout=8000); back = op.evaluate('location.pathname'); op.close()
     check('아이폰 알림: 앱으로 넘어가면 이동 화면을 비우고, 잠깐 깜빡인 것이면 다시 보여 준다', seen == ['hidden', 'visible', 'hidden'], seen)
     check('아이폰 알림: GitHub 앱을 열고, 앱이 없으면 웹으로, 앱에 다녀오면 노선도로 간다', first == ['github://github.com/t/r/pull/9', 'GitHub로 이동하는 중', '/t/r'] and back == '/t/r', (first, back))
+    op = ph.new_page(); op.add_init_script("Object.defineProperty(document,'hidden',{value:true,configurable:true})"); op.goto(APP + '/open.html?pr=t/r/9&at=9999999999999'); DONE = "[window.app||'',localStorage.getItem('issue-map:note-done')||'']"
+    asleep = op.evaluate(DONE); op.evaluate(vis, False); awake = op.evaluate(DONE); op.evaluate("localStorage.removeItem('issue-map:note-done')"); op.close()
+    check('아이폰 알림: 숨은 채로 열리면 처리한 것으로 적지 않고, 보이면 앱을 연다', asleep[0] == '' and asleep[1] != '9999999999999' and awake == ['github://github.com/t/r/pull/9', '9999999999999'], (asleep, awake))
+    mc = setup_ctx(br, user_agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.5 Safari/605.1.15'); mc.route('https://github.com/**', lambda r: r.fulfill(status=200, body='<title>web</title>', headers={'content-type': 'text/html'}))
+    op = mc.new_page(); op.goto(APP + '/open.html?pr=t/r/9'); op.wait_for_url('https://github.com/t/r/pull/9', timeout=2000); check('Mac 알림: 앱 주소를 거치지 않고 바로 웹으로 연다', True); mc.close()
     op = ph.new_page(); op.goto(APP + '/manifest.json'); op.evaluate("u=>{setTimeout(()=>{location.href=u},50)}", APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
     op.goto(APP + '/open.html?pr=//evil.example/1'); op.wait_for_selector('#dash', state='attached', timeout=8000)
     check('아이폰 알림: 잘못된 주소면 이슈로 첫 화면으로 간다', op.url.startswith(APP + '/') and 'open.html' not in op.url, op.url); op.close()

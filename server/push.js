@@ -4,7 +4,7 @@ import { json, methodNotAllowed, isSameOrigin } from './http.js';
 import { repoQuery } from './validate.js';
 import { askAsUser, callGitHub } from './as-user.js';
 import { pushConfig, validEndpoint, validKeys } from './push-config.js';
-import { addSub, removeSub, removeRepo, hasRepo, isMarked } from './push-store.js';
+import { addSub, removeSub, removeRepo, hasRepo, isMarked, isGone } from './push-store.js';
 
 const body = async (gh) => (gh?.status === 200 ? gh.json().catch(() => null) : null);
 
@@ -63,6 +63,9 @@ export async function handlePush(request) {
   const ok = await installedFor(cfg, s.at, repo);
   if (ok === null) return json({ code: 'upstream_error' }, 502, headers);
   if (!ok) return json({ code: 'not_installed' }, 403, headers);
-  try { await addSub(push.store, repo.id, s.id, { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }); } catch { return json({ code: 'store_unavailable' }, 502, headers); }
+  try {
+    if (await isGone(push.store, sub.endpoint)) return json({ code: 'gone' }, 410, headers);
+    await addSub(push.store, repo.id, s.id, { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } });
+  } catch { return json({ code: 'store_unavailable' }, 502, headers); }
   return json({ ok: true, id: repo.id }, 200, headers);
 }

@@ -4,8 +4,8 @@
 (()=>{
   const q=new URLSearchParams(location.search),m=/^([\w.-]+\/[\w.-]+)\/(\d+)$/.exec(q.get('pr')||'');
   if(!m)return location.replace('/');
-  try{const k='issue-map:note-done';localStorage.setItem(k,String(Math.max(Number(q.get('at'))||0,Number(localStorage.getItem(k))||0)))}catch{}  // 이 알림은 처리했다 (js/alerts.js가 또 열지 않게)
   const pr='github.com/'+m[1]+'/pull/'+m[2],map='/'+m[1];let went=false,out=false,hid=0,timer;
+  if(/Macintosh|iPad/.test(navigator.userAgent))return location.replace('https://'+pr);  // Mac · 아이패드의 Safari도 이 주소로 온다. 앱 주소 대신 바로 웹으로 연다
   history.replaceState(null,'',map);  // 새로고침하면 앱을 또 여는 대신 그 저장소의 노선도가 나온다
   const home=()=>{clearTimeout(timer);location.replace(map)},show=on=>{document.querySelector('main').style.visibility=on?'':'hidden'};
   // 앱이 없으면 화면이 그대로 남아 있다. 그때는 웹으로 연다.
@@ -15,6 +15,8 @@
   // 이슈로가 켜지는 중에는 화면이 아직 숨어 있을 수 있다. 보인 다음에 앱을 연다
   const go=()=>{
     if(went||document.hidden)return;went=true;
+    // 이 알림은 처리했다 (js/alerts.js가 또 열지 않게). 숨은 채로 끝나면 적지 않아, 켜진 이슈로가 이어서 연다
+    try{const k='issue-map:note-done';localStorage.setItem(k,String(Math.max(Number(q.get('at'))||0,Number(localStorage.getItem(k))||0)))}catch{}
     location.href='github://'+pr;
     wait();
   };

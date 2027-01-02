@@ -29,6 +29,11 @@ export async function removeSub(store, endpoint) {
   await command(store, ['DEL', subKey(id), ownKey(id)]);
 }
 
+// 푸시 서버가 없어진 주소라고 답한 브라우저. 같은 주소로 다시 등록하려 하면 새 주소를 만들라고 알려 준다
+const goneKey = (endpoint) => `issuro:push:gone:${subId(endpoint)}`;
+export const markGone = (store, endpoint) => command(store, ['SET', goneKey(endpoint), '1', 'EX', TTL]);
+export const isGone = async (store, endpoint) => (await command(store, ['GET', goneKey(endpoint)])) !== null;
+
 // 저장소 하나만 빼기 (저장소 탭을 닫았을 때)
 export async function removeRepo(store, endpoint, repoId) {
   const id = subId(endpoint);
